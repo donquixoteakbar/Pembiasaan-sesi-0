@@ -1,0 +1,160 @@
+  /* ==========================================
+     1. VARIABEL TEMA WARNA (7 BAWAAN + KUSTOM BEBAS)
+     ========================================== */
+  :root, [data-theme="daylight"] {
+    --paper: #f8fafc;
+    --paper2: #eef2f6;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --green: #0284c7;
+    --green-dark: #0369a1;
+    --gold: #f59e0b;
+    --line: #cbd5e1;
+    --th-surah: #e0f2fe;
+    --th-surah-ink: #075985;
+    --th-ayat: #f1f5f9;
+    --card-bg: #ffffff;
+    --modal-bg: #f8fafc;
+    --nav-bg: #ffffff;
+    --cell-bg: #ffffff;
+    --sticky-bg: #ffffff;
+    --tbl-font: 13px;
+    --cell-w: 44px;
+    --cell-h: 46px;
+  }
+
+  [data-theme="toska"] {
+    --paper: #f4fbf9;
+    --paper2: #e3f4ef;
+    --ink: #133c35;
+    --muted: #4b776f;
+    --green: #0d9488;
+    --green-dark: #0f766e;
+    --gold: #d97706;
+    --line: #bae0d8;
+    --th-surah: #ccfbf1;
+    --th-surah-ink: #115e59;
+    --th-ayat: #e6f7f4;
+    --card-bg: #ffffff;
+    --modal-bg: #f4fbf9;
+    --nav-bg: #ffffff;
+    --cell-bg: #ffffff;
+    --sticky-bg: #ffffff;
+  }
+
+  [data-theme="zamrud"] {
+    --paper: #f6f3eb;
+    --paper2: #ebe6d8;
+    --ink: #20241f;
+    --muted: #62695f;
+    --green: #22442c;
+    --green-dark: #162e1d;
+    --gold: #b08a45;
+    --line: #c9c3b5;
+    --th-surah: #e3e8e0;
+    --th-surah-ink: #1b3623;
+    --th-ayat: #eeebe2;
+    --card-bg: #ffffff;
+    --modal-bg: #f6f3eb;
+    --nav-bg: #ffffff;
+    --cell-bg: #ffffff;
+    --sticky-bg: #fbf9f4;
+  }
+
+  [data-theme="safir"] {
+    --paper: #f1f5f9;
+    --paper2: #e2e8f0;
+    --ink: #0f172a;
+    --muted: #475569;
+    --green: #1e3a8a;
+    --green-dark: #172554;
+    --gold: #d97706;
+    --line: #cbd5e1;
+    --th-surah: #dbeafe;
+    --th-surah-ink: #1e40af;
+    --th-ayat: #eff6ff;
+    --card-bg: #ffffff;
+    --modal-bg: #f1f5f9;
+    --nav-bg: #ffffff;
+    --cell-bg: #ffffff;
+    --sticky-bg: #f8fafc;
+  }
+
+  [data-theme="pesantren"] {
+    --paper: #fbf7f0;
+    --paper2: #f1e6d2;
+    --ink: #362417;
+    --muted: #785c46;
+    --green: #6b3e26;
+    --green-dark: #4a2816;
+    --gold: #c68b2c;
+    --line: #d6c3a5;
+    --th-surah: #efe0c9;
+    --th-surah-ink: #4a2816;
+    --th-ayat: #f7efe2;
+    --card-bg: #fffdf9;
+    --modal-bg: #fbf7f0;
+    --nav-bg: #fffdf9;
+    --cell-bg: #fffdf9;
+    --sticky-bg: #fdf9f2;
+  }
+
+  [data-theme="rose"] {
+    --paper: #fdf6f7;
+    --paper2: #f5e6e8;
+    --ink: #381d22;
+    --muted: #7d565d;
+    --green: #7c2d3b;
+    --green-dark: #571d27;
+    --gold: #c48b3f;
+    --line: #dfc5c9;
+    --th-surah: #f5dce0;
+    --th-surah-ink: #5e1f2a;
+    --th-ayat: #faecee;
+    --card-bg: #ffffff;
+    --modal-bg: #fdf6f7;
+    --nav-bg: #ffffff;
+    --cell-bg: #ffffff;
+    --sticky-bg: #fff9fa;
+  }
+
+  [data-theme="malam"] {
+    --paper: #121714;
+    --paper2: #19211c;
+    --ink: #e4ebe6;
+    --muted: #98a89d;
+    --green: #2e6b43;
+    --green-dark: #14291c;
+    --gold: #d4af37;
+    --line: #2d3b32;
+    --th-surah: #1f3627;
+    --th-surah-ink: #a7e3b9;
+    --th-ayat: #18241d;
+    --card-bg: #1a241e;
+    --modal-bg: #141c17;
+    --nav-bg: #18211b;
+    --cell-bg: #161f19;
+    --sticky-bg: #19241d;
+  }
+
+  /* ==========================================
+     2. DASAR & ANTI-SELECT TEXT (v2.1)
+     ========================================== */
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input, textarea, select, .selectable-text {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none;
+    height: 100%; overflow: hidden;
+  }
+  .hidden { display: none !important; }
