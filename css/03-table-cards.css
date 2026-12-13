@@ -1,0 +1,208 @@
+  /* ==========================================
+     6. AREA TABEL PENILAIAN & BINGKAI CAPAIAN MURID
+     ========================================== */
+  .workspace {
+    flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+    background: var(--paper); position: relative; padding-bottom: 82px;
+  }
+  .sheet { background: var(--card-bg); width: max-content; min-width: 100%; }
+
+  table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+  th, td {
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 0; text-align: center; vertical-align: middle; height: var(--cell-h);
+  }
+  thead th { position: sticky; top: 0; z-index: 15; }
+  th.surah {
+    background: var(--th-surah); color: var(--th-surah-ink); font-family: Georgia, serif;
+    font-size: calc(var(--tbl-font) + 1px); font-weight: 800; height: 34px; padding: 0 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  th.cell-head {
+    top: 34px; background: var(--th-ayat); font-size: calc(var(--tbl-font) - 1px);
+    min-width: var(--cell-w); max-width: var(--cell-w); height: 30px; color: var(--ink);
+    cursor: pointer;
+  }
+  th.cell-head.pressing { background: var(--gold) !important; color: #fff !important; }
+
+  th.num-head, td.num-cell {
+    position: sticky; left: 0; z-index: 10; background: var(--paper2);
+    width: 34px; min-width: 34px; max-width: 34px; font-size: calc(var(--tbl-font) - 1px);
+    font-weight: 700; color: var(--muted);
+  }
+  th.num-head { z-index: 25; top: 0; border-bottom: 2px solid var(--line); }
+
+  th.name-head, td.name-cell {
+    position: sticky; left: 34px; z-index: 10; background: var(--sticky-bg);
+    width: 148px; min-width: 148px; max-width: 148px;
+    border-right: 2px solid var(--line); text-align: left; padding: 4px 8px;
+  }
+  th.name-head {
+    z-index: 25; top: 0; background: var(--paper2);
+    font-size: var(--tbl-font); font-weight: 800; color: var(--ink);
+    border-bottom: 2px solid var(--line);
+  }
+  td.name-cell { cursor: pointer; position: sticky; overflow: hidden; }
+  td.name-cell.pressing { background: var(--th-surah) !important; }
+
+  .student-name {
+    font-size: var(--tbl-font); font-weight: 700; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .subtext { font-size: calc(var(--tbl-font) - 3px); color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+  .att-badge {
+    display: inline-block; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9px;
+  }
+  .att-H { background: #dcfce7; color: #166534; }
+  .att-S { background: #fef3c7; color: #92400e; }
+  .att-I { background: #dbeafe; color: #1e40af; }
+  .att-A { background: #fee2e2; color: #991b1b; }
+
+  /* Kilau Mumtaz 100% di Layar Utama */
+  tr.mumtaz-row td.name-cell {
+    background: linear-gradient(90deg, #fefce8 0%, #fef9c3 100%);
+  }
+  [data-theme="malam"] tr.mumtaz-row td.name-cell {
+    background: linear-gradient(90deg, #292512 0%, #3a3214 100%);
+  }
+  tr.mumtaz-row td.name-cell::after {
+    content: ""; position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.35), transparent);
+    animation: shimmerSweep 3.8s infinite; pointer-events: none;
+  }
+  @keyframes shimmerSweep {
+    0% { left: -120%; }
+    45%, 100% { left: 150%; }
+  }
+
+  /* SEL PENILAIAN + RIPPLE EFFECT */
+  td.cell {
+    width: var(--cell-w); min-width: var(--cell-w); max-width: var(--cell-w);
+    cursor: pointer; background: var(--cell-bg); position: relative; overflow: hidden;
+    transition: background-color 0.15s;
+  }
+  td.cell.pressing { transform: scale(0.92); box-shadow: inset 0 0 0 2px var(--gold); }
+  .mark {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%; font-weight: 900; font-size: calc(var(--tbl-font) + 2px);
+    position: relative; z-index: 2;
+  }
+  td.cell.good { background-color: #dcfce7; }
+  td.cell.good .mark { color: #15803d; }
+  td.cell.mid { background-color: #dbeafe; }
+  td.cell.mid .mark { color: #1d4ed8; }
+  td.cell.bad { background-color: #fee2e2; }
+  td.cell.bad .mark { color: #b91c1c; }
+  td.cell.note { background-color: #e2e8f0; }
+  td.cell.note .mark { color: #475569; }
+
+  [data-theme="malam"] td.cell.good { background-color: #163822; }
+  [data-theme="malam"] td.cell.good .mark { color: #86efac; }
+  [data-theme="malam"] td.cell.mid { background-color: #172b47; }
+  [data-theme="malam"] td.cell.mid .mark { color: #93c5fd; }
+  [data-theme="malam"] td.cell.bad { background-color: #3f181a; }
+  [data-theme="malam"] td.cell.bad .mark { color: #fca5a5; }
+  [data-theme="malam"] td.cell.note { background-color: #28302c; }
+  [data-theme="malam"] td.cell.note .mark { color: #cbd5e1; }
+
+  .ripple-wave {
+    position: absolute; border-radius: 50%; transform: scale(0);
+    background: rgba(2, 132, 199, 0.35);
+    animation: rippleAnim 0.45s linear; pointer-events: none; z-index: 1;
+  }
+  @keyframes rippleAnim {
+    to { transform: scale(2.8); opacity: 0; }
+  }
+
+  th.mark-head {
+    top: 0; background: var(--paper2); border-left: 2px solid var(--line);
+    min-width: 54px; font-size: var(--tbl-font); font-weight: 800; color: var(--ink);
+  }
+  td.pct-cell {
+    background: var(--sticky-bg); border-left: 2px solid var(--line);
+    min-width: 54px; position: relative; font-size: calc(var(--tbl-font) - 1px);
+  }
+  .pct-bar {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: rgba(34, 197, 94, 0.18); z-index: 1; transition: width 0.3s ease;
+  }
+  .pct-text { position: relative; z-index: 2; color: var(--ink); }
+
+  /* ==========================================
+     7. EDISI EMAS MUMTAZ 100%, PERAK 75-99% & FOTO PROFIL MURID
+     ========================================== */
+  .student-avatar-sm {
+    width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    border: 1.5px solid var(--line); background: var(--paper2);
+  }
+  .student-avatar-lg {
+    width: 68px; height: 68px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    background: #ffffff; cursor: pointer;
+  }
+  .avatar-ring-gold {
+    border: 3px solid #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 4px 12px rgba(180, 83, 9, 0.35);
+  }
+  .avatar-ring-silver {
+    border: 3px solid #94a3b8 !important;
+    box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.35);
+  }
+  .avatar-ring-std {
+    border: 2.5px solid var(--green) !important;
+  }
+
+  .card.tier-mumtaz {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%) !important;
+    border: 2px solid #d97706 !important;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.18);
+    color: #451a03 !important;
+  }
+  .card.tier-silver {
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    border: 2px solid #64748b !important;
+    color: #0f172a !important;
+  }
+  .tier-badge-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 12px; font-size: 10px; font-weight: 800;
+  }
+  .tier-badge-gold { background: #b45309; color: #fef3c7; }
+  .tier-badge-silver { background: #475569; color: #f8fafc; }
+  .tier-badge-std { background: var(--green); color: #ffffff; }
+
+  /* Grafik Perkembangan Geser Horizontal */
+  .trend-scroll-wrap {
+    display: flex; gap: 8px; align-items: flex-end;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 8px 4px 6px 4px; scroll-behavior: smooth;
+  }
+  .trend-bar-col {
+    min-width: 38px; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+
+  /* ==========================================
+     8. NAVIGASI BAWAH & TOMBOL UNDO
+     ========================================== */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+    background: var(--nav-bg); border-top: 1.5px solid var(--line);
+    display: flex; z-index: 50; box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  }
+  .nav-btn {
+    flex: 1; border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .nav-btn span.ico { font-size: 20px; line-height: 1; }
+  .nav-btn:active { color: var(--green); background: var(--paper); }
+
+  .fab-undo {
+    position: fixed; bottom: 76px; right: 14px; z-index: 55;
+    background: var(--gold); color: #fff; border: 2px solid #fff;
+    border-radius: 24px; padding: 9px 15px; font-size: 12px; font-weight: 800;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25); cursor: pointer;
+    display: flex; align-items: center; gap: 5px; transition: transform 0.2s, opacity 0.2s;
+  }
+  .fab-undo.hidden-fab { transform: translateY(20px); opacity: 0; pointer-events: none; }
