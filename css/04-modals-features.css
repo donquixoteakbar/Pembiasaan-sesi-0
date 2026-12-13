@@ -1,0 +1,234 @@
+  /* ==========================================
+     9. MODAL, PRATINJAU CETAK, CROPPER & ZOOM FOTO
+     ========================================== */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(2px); z-index: 100; display: none;
+    align-items: flex-end; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay.center-modal { align-items: center; padding: 14px; }
+
+  .modal {
+    background: var(--modal-bg); color: var(--ink); width: 100%; max-width: 560px;
+    max-height: 92vh; border-radius: 20px 20px 0 0; overflow: hidden;
+    display: flex; flex-direction: column;
+    animation: slideUpSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .overlay.center-modal .modal {
+    border-radius: 18px; max-height: 90vh;
+  }
+  .modal.mushaf-open {
+    animation: mushafUnfold 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: center bottom;
+  }
+  @keyframes slideUpSpring {
+    from { transform: translateY(45px); opacity: 0.5; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes mushafUnfold {
+    0% { transform: perspective(900px) rotateX(18deg) scale(0.92); opacity: 0; }
+    100% { transform: perspective(900px) rotateX(0deg) scale(1); opacity: 1; }
+  }
+
+  .modal-header {
+    padding: 13px 15px; background: var(--card-bg); border-bottom: 1.5px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .modal-header h3 { margin: 0; font-size: 15px; color: var(--green); font-weight: 800; flex: 1; }
+  .btn-close {
+    background: var(--paper2); border: 1px solid var(--line); color: var(--ink);
+    width: 34px; height: 34px; border-radius: 50%; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .btn-back-page {
+    background: var(--th-surah); border: 1px solid var(--green); color: var(--th-surah-ink);
+    padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .modal-body { padding: 14px 16px 26px 16px; overflow-y: auto; flex: 1; }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px; margin-bottom: 11px;
+  }
+
+  /* Layar Pratinjau (Preview) Dokumen / Gambar */
+  .preview-viewport {
+    width: 100%; height: 54vh; overflow: auto; background: #cbd5e1;
+    border-radius: 10px; border: 1.5px solid var(--line);
+    display: flex; align-items: flex-start; justify-content: center; padding: 12px;
+  }
+  .preview-viewport img {
+    display: block; max-width: 100%; height: auto;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22); border-radius: 4px;
+    transform-origin: top center; transition: width 0.2s ease;
+  }
+
+  /* Cropper Foto Profil Murid */
+  .crop-stage-box {
+    width: 240px; height: 240px; margin: 0 auto 12px auto;
+    border-radius: 16px; overflow: hidden; position: relative;
+    border: 2px solid var(--green); background: #0f172a; touch-action: none;
+  }
+  .crop-circle-guide {
+    position: absolute; inset: 14px; border-radius: 50%;
+    border: 2.5px dashed #facc15; box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.48);
+    pointer-events: none;
+  }
+
+  /* Fullscreen Photo Zoom Viewer */
+  #photoViewerOverlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); z-index: 260;
+    display: none; flex-direction: column;
+  }
+  #photoViewerOverlay.show { display: flex; }
+  .viewer-topbar {
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+    color: #fff; background: rgba(0,0,0,0.4);
+  }
+  .viewer-stage {
+    flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .viewer-stage img {
+    max-width: 92%; max-height: 75vh; border-radius: 14px; object-fit: contain;
+    transition: transform 0.2s ease; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+
+  /* ==========================================
+     10. DASBOR PIMPINAN LEMBAGA (READ-ONLY)
+     ========================================== */
+  #pimpinanApp {
+    position: fixed; inset: 0; background: var(--paper); z-index: 190;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .pimpinan-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #0369a1 100%);
+    color: #fff; padding: 14px 16px; border-bottom: 3px solid #f59e0b;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .pimpinan-body {
+    flex: 1; overflow-y: auto; padding: 14px 16px 36px 16px;
+  }
+  .readonly-pill {
+    display: inline-block; background: #fef3c7; color: #92400e;
+    border: 1px solid #f59e0b; font-size: 10px; font-weight: 800;
+    padding: 2px 8px; border-radius: 10px;
+  }
+
+  /* ==========================================
+     11. KOMPONEN SETELAN, KALENDER, MUSHAF & SIMAK
+     ========================================== */
+  .settings-list-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card-bg); border: 1.5px solid var(--line);
+    border-radius: 13px; padding: 13px 14px; margin-bottom: 9px;
+    cursor: pointer; text-align: left; width: 100%; transition: transform 0.1s;
+  }
+  .settings-list-item:active { transform: scale(0.985); border-color: var(--green); }
+  .settings-ico {
+    width: 40px; height: 40px; border-radius: 11px; background: var(--th-surah);
+    color: var(--th-surah-ink); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .settings-txt { flex: 1; min-width: 0; }
+  .settings-txt b { display: block; font-size: 14px; color: var(--ink); }
+  .settings-txt small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .settings-arrow { font-size: 16px; color: var(--muted); font-weight: 800; }
+
+  .sub-tabs {
+    display: flex; gap: 5px; background: var(--paper2); padding: 4px;
+    border-radius: 11px; border: 1px solid var(--line); margin-bottom: 12px;
+  }
+  .sub-tab-btn {
+    flex: 1; padding: 8px 6px; border: none; border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .sub-tab-btn.active { background: var(--green); color: #fff; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+  .cal-day-name { font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card-bg); color: var(--muted); font-size: 13px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .cal-cell.empty { border: none; background: transparent; cursor: default; }
+  .cal-cell.filled { background: #dcfce7; color: #166534; border-color: #86efac; font-weight: 800; }
+  .cal-cell.filled::after {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: #16a34a; margin-top: 2px;
+  }
+  .cal-cell.active-date { border: 2.5px solid var(--gold) !important; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
+
+  .ayat-reader-box {
+    background: #fffdf7; border: 1.5px solid var(--gold); border-radius: 12px;
+    padding: 14px 12px; direction: rtl; text-align: right;
+    font-family: "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+    color: #111827; line-height: 2.25;
+  }
+  .ayat-verse-item { padding: 8px 4px; border-bottom: 1px dashed #e5dec9; }
+  .ayat-verse-item:last-child { border-bottom: none; }
+  .ayat-num-badge {
+    display: inline-block; font-size: 15px; color: #b45309;
+    margin: 0 5px; font-family: sans-serif; font-weight: 800;
+  }
+  .tj-ghunnah { color: #15803d; font-weight: bold; }
+  .tj-qalqalah { color: #0369a1; font-weight: bold; }
+  .tj-mad { color: #b91c1c; font-weight: bold; }
+  .word-masked {
+    background: #cbd5e1; color: transparent !important; border-radius: 6px;
+    padding: 0 6px; cursor: pointer; transition: all 0.2s;
+  }
+  .word-masked.revealed { background: #fef08a; color: #111827 !important; }
+
+  .simak-card-stage { touch-action: pan-y; transition: transform 0.22s ease, opacity 0.22s ease; }
+  .simak-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .simak-nav button {
+    padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--green);
+    background: var(--card-bg); color: var(--green); font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .simak-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .simak-btn {
+    padding: 12px 6px; border-radius: 11px; border: 1.5px solid var(--line);
+    background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 800;
+    text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+  }
+  .simak-btn.good { background: #dcfce7; border-color: #22c55e; color: #166534; }
+  .simak-btn.mid { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
+  .simak-btn.bad { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .simak-btn.note { background: #e2e8f0; border-color: #94a3b8; color: #334155; }
+
+  .sig-pad-canvas {
+    width: 100%; height: 130px; background: #ffffff; border: 2px dashed var(--green);
+    border-radius: 10px; touch-action: none; display: block; cursor: crosshair;
+  }
+
+  .juz-scroll-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+  .juz-pill {
+    padding: 6px 11px; border-radius: 16px; border: 1px solid var(--line);
+    background: var(--card-bg); color: var(--ink); font-size: 11px; font-weight: 800;
+    white-space: nowrap; cursor: pointer;
+  }
+  .juz-pill.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    max-height: 200px; overflow-y: auto; padding: 6px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 9px;
+  }
+  .preset-chk {
+    display: flex; align-items: flex-start; gap: 6px; padding: 7px;
+    background: var(--card-bg); border: 1px solid var(--line); border-radius: 8px; font-size: 11px; cursor: pointer;
+  }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .stat-box {
+    background: var(--card-bg); border: 1px solid var(--line);
+    border-radius: 11px; padding: 11px; text-align: center;
+  }
+  .stat-box b { font-size: 20px; color: var(--green); display: block; }
+  .stat-box small { font-size: 11px; color: var(--muted); }
+
+  .guide-chapter {
+    background: var(--card-bg); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px; margin-bottom: 11px; line-height: 1.65;
+  }
+  .guide-chapter h4 { margin: 0 0 6px 0; color: var(--green); font-size: 1.04em; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+  .guide-chapter p, .guide-chapter ul, .guide-chapter ol { margin: 4px 0; padding-left: 18px; }
