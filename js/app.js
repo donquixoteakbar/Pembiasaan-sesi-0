@@ -1,646 +1,550 @@
 // ==========================================
-// PANGGUNG 3D HEADER FULL-WIDTH (THREE.JS 60 FPS - 4 ADEGAN)
+// 1. BOOTSTRAP UTAMA APLIKASI SAAT HALAMAN DIMUAT
 // ==========================================
-let threeAnimId = null;
-let threeRenderer = null;
-let threeScene = null;
-let threeCamera = null;
-let threeResizeTimer = null;
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    // 1. Muat cache offline (20 avatar & teks Mushaf) dari IndexedDB
+    await initOfflineCachesFromIDB();
 
-function disposeThreeScene() {
-  if (threeAnimId) {
-    cancelAnimationFrame(threeAnimId);
-    threeAnimId = null;
+    // 2. Muat state & media lokal terakhir
+    const savedState = await JurnalDB.get('app_state_v21');
+    const savedMedia = await JurnalDB.get('app_media_v21');
+
+    if (savedMedia && typeof savedMedia === 'object') {
+      localMedia = { ...localMedia, ...savedMedia };
+      if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+    }
+
+    if (savedState && typeof savedState === 'object') {
+      state = { ...state, ...savedState };
+      await pulihkanMediaDariCloud(state);
+    }
+
+    terapkanTemaDanUkuran();
+    pasangGesturTombolKeluarFullscreen();
+
+    // Pre-cache seluruh 20 gambar avatar ke IndexedDB di latar belakang (0 egress berulang)
+    setTimeout(() => {
+      precacheAllAvatarsToIDB();
+    }, 800);
+
+    // Selalu buka Layar Awal Minimalis terlebih dahulu (dengan kartu Lanjut Cepat jika sudah login)
+    renderLayarAwal();
+  } catch (err) {
+    console.error('Init error:', err);
+    renderLayarAwal();
   }
-  if (threeScene) {
-    threeScene.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        if (Array.isArray(obj.material)) {
-          obj.material.forEach(m => {
-            if (m.map) m.map.dispose();
-            m.dispose();
-          });
-        } else {
-          if (obj.material.map) obj.material.map.dispose();
-          obj.material.dispose();
-        }
-      }
-    });
-    threeScene = null;
-  }
-  if (threeRenderer) {
-    try { threeRenderer.dispose(); } catch (e) {}
-    threeRenderer = null;
-  }
-}
-
-function buatTeksturTeks3D(teks, warna = '#fde047', fontSpec = 'bold 58px Amiri, serif') {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = warna;
-  ctx.font = fontSpec;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(teks, c.width / 2, c.height / 2);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function buatTeksturKiswahKabah() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-
-  // Kain hitam Kiswah
-  ctx.fillStyle = '#111827';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Sabuk kaligrafi emas (Hizam) di sepertiga atas
-  ctx.fillStyle = '#eab308';
-  ctx.fillRect(0, 52, 256, 26);
-  ctx.fillStyle = '#854d0e';
-  ctx.fillRect(0, 56, 256, 18);
-
-  // Ornamen tulisan kaligrafi emas pada sabuk
-  ctx.fillStyle = '#fef08a';
-  ctx.font = 'bold 14px Amiri, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('لَا إِلَٰهَ إِلَّا اللَّهُ مُحَمَّدٌ رَسُولُ اللَّهِ', 128, 70);
-
-  // Medali emas di bawah sabuk
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(36, 102, 46, 32);
-  ctx.strokeRect(174, 102, 46, 32);
-
-  // Pintu Ka'bah (Multazam) keemasan
-  ctx.fillStyle = '#ca8a04';
-  ctx.fillRect(108, 108, 40, 86);
-  ctx.strokeStyle = '#fef08a';
-  ctx.strokeRect(112, 112, 32, 78);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function initThreeBg(mode = 2) {
-  const container = document.getElementById('canvas-container');
-  if (!container || typeof THREE === 'undefined') return;
-
-  disposeThreeScene();
-  container.innerHTML = '';
-  container.style.opacity = '0.92';
-
-  const parentHdr = container.parentElement;
-  const width = (parentHdr && parentHdr.clientWidth) || window.innerWidth;
-  const height = (parentHdr && parentHdr.clientHeight) || 88;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-  camera.position.set(0, 0.2, 8);
-
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  container.appendChild(renderer.domElement);
-
-  threeScene = scene;
-  threeCamera = camera;
-  threeRenderer = renderer;
-
-  // Hitung lebar ruang 3D yang terlihat penuh dari ujung kiri ke ujung kanan layar
-  const vFov = (camera.fov * Math.PI) / 180;
-  const visHeight = 2 * Math.tan(vFov / 2) * camera.position.z;
-  const visWidth = visHeight * (width / height);
-  const halfW = visWidth / 2;
-
-  // Pencahayaan lembut agar objek 3D berdimensi penuh
-  const ambLight = new THREE.AmbientLight(0xffffff, 0.85);
-  scene.add(ambLight);
-  const dirLight = new THREE.DirectionalLight(0xfef08a, 0.9);
-  dirLight.position.set(4, 6, 5);
-  scene.add(dirLight);
-
-  let clock = 0;
-
-  // ==========================================================
-  // MODE 1: PEMANDANGAN 3D BERGERAK (BUKIT, AWAN, MENTARI, BURUNG)
-  // ==========================================================
-  if (mode === 1) {
-    const hills = [];
-    const clouds = [];
-    const birds = [];
-
-    // Matahari / rembulan bercahaya di langit
-    const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(0.68, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.72 })
-    );
-    sun.position.set(halfW * 0.58, 1.05, -2.5);
-    scene.add(sun);
-
-    const sunHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.75, 1.08, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
-    );
-    sunHalo.position.copy(sun.position);
-    scene.add(sunHalo);
-
-    // 2 Lapis bukit bergelombang membentang penuh selebar layar
-    const hillColors = [0x0f766e, 0x15803d];
-    hillColors.forEach((col, layer) => {
-      const segs = 48;
-      const hillW = visWidth * 2.2;
-      const geo = new THREE.PlaneGeometry(hillW, 2.4, segs, 4);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i);
-        const vy = pos.getY(i);
-        if (vy > 0) {
-          const wave = Math.sin(vx * (0.7 + layer * 0.35) + layer) * 0.45 + Math.cos(vx * 0.35) * 0.25;
-          pos.setY(i, vy + wave);
-        }
-      }
-      geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(
-        geo,
-        new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: layer === 0 ? 0.42 : 0.55 })
-      );
-      mesh.position.set(0, -1.35 - layer * 0.22, -1.8 + layer * 0.9);
-      scene.add(mesh);
-      hills.push({ mesh, speed: 0.008 + layer * 0.007, span: visWidth * 0.55 });
-    });
-
-    // Awan 3D melintas dari kiri ke kanan selebar layar
-    const cloudCount = 6;
-    for (let i = 0; i < cloudCount; i++) {
-      const grp = new THREE.Group();
-      const cMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32 });
-      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), cMat);
-      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), cMat);
-      const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), cMat);
-      b2.position.set(0.28, -0.05, 0);
-      b3.position.set(-0.26, -0.06, 0);
-      grp.add(b1, b2, b3);
-      grp.position.set(-halfW + (i / cloudCount) * visWidth * 1.2, 0.55 + (i % 3) * 0.32, -1.2 + (i % 2) * 0.6);
-      scene.add(grp);
-      clouds.push({ grp, speed: 0.012 + (i % 3) * 0.004 });
-    }
-
-    // Kawanan burung terbang melintasi langit
-    for (let i = 0; i < 5; i++) {
-      const wingL = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.03, 0.04),
-        new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.65 })
-      );
-      const wingR = wingL.clone();
-      wingL.position.x = -0.08;
-      wingR.position.x = 0.08;
-      const bird = new THREE.Group();
-      bird.add(wingL, wingR);
-      bird.position.set(-halfW * 0.8 + i * 1.1, 0.45 + (i % 2) * 0.35, 0.4);
-      scene.add(bird);
-      birds.push({ bird, wingL, wingR, phase: i * 1.3, speed: 0.022 });
-    }
-
-    const animate1 = () => {
-      threeAnimId = requestAnimationFrame(animate1);
-      clock += 0.04;
-      sunHalo.scale.setScalar(1 + Math.sin(clock * 0.6) * 0.06);
-
-      hills.forEach(h => {
-        h.mesh.position.x -= h.speed;
-        if (h.mesh.position.x < -h.span) h.mesh.position.x = 0;
-      });
-
-      clouds.forEach(c => {
-        c.grp.position.x += c.speed;
-        if (c.grp.position.x > halfW + 1.2) c.grp.position.x = -halfW - 1.2;
-      });
-
-      birds.forEach(b => {
-        b.bird.position.x += b.speed;
-        b.bird.position.y += Math.sin(clock + b.phase) * 0.004;
-        const flap = Math.sin(clock * 3.2 + b.phase) * 0.45;
-        b.wingL.rotation.z = flap;
-        b.wingR.rotation.z = -flap;
-        if (b.bird.position.x > halfW + 1) b.bird.position.x = -halfW - 1;
-      });
-
-      renderer.render(scene, camera);
-    };
-    animate1();
-    return;
-  }
-
-  // ==========================================================
-  // MODE 2: KA'BAH & SEKELILINGNYA BERGERAK (TAWAF FULL HEADER)
-  // ==========================================================
-  if (mode === 2) {
-    const kabahGroup = new THREE.Group();
-    kabahGroup.position.set(halfW * 0.15, -0.35, 0.3);
-    kabahGroup.rotation.x = 0.26;
-    scene.add(kabahGroup);
-
-    // Pelataran marmer putih Mataf membentang luas
-    const mataf = new THREE.Mesh(
-      new THREE.CylinderGeometry(visWidth * 0.52, visWidth * 0.55, 0.12, 48),
-      new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.36 })
-    );
-    mataf.position.y = -0.82;
-    kabahGroup.add(mataf);
-
-    // Cincin garis marmer melingkari Ka'bah
-    for (let r = 1.6; r <= 3.6; r += 0.65) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(r, r + 0.04, 48),
-        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = -0.74;
-      kabahGroup.add(ring);
-    }
-
-    // Kubus Ka'bah dengan tekstur Kiswah & sabuk kaligrafi emas
-    const kiswahTex = buatTeksturKiswahKabah();
-    const kabahBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.32, 1.48, 1.32),
-      new THREE.MeshLambertMaterial({ map: kiswahTex })
-    );
-    kabahGroup.add(kabahBox);
-
-    // Hijr Ismail (dinding setengah lingkaran di sisi Ka'bah)
-    const hijr = new THREE.Mesh(
-      new THREE.TorusGeometry(0.85, 0.07, 10, 28, Math.PI),
-      new THREE.MeshLambertMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.85 })
-    );
-    hijr.rotation.x = Math.PI / 2;
-    hijr.rotation.z = -Math.PI / 2;
-    hijr.position.set(-0.78, -0.68, 0);
-    kabahGroup.add(hijr);
-
-    // Jamaah Tawaf (titik cahaya emas-putih berputar mengelilingi Ka'bah)
-    const pilgrims = [];
-    const totalPilgrims = 68;
-    const pGeo = new THREE.SphereGeometry(0.055, 8, 8);
-    for (let i = 0; i < totalPilgrims; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: i % 3 === 0 ? 0xfef08a : 0xffffff,
-        transparent: true,
-        opacity: 0.78
-      });
-      const dot = new THREE.Mesh(pGeo, mat);
-      const radius = 1.35 + (i % 5) * 0.34 + Math.random() * 0.14;
-      const angle = (i / totalPilgrims) * Math.PI * 2 + Math.random() * 0.3;
-      const speed = 0.014 - (i % 5) * 0.0014;
-      kabahGroup.add(dot);
-      pilgrims.push({ dot, radius, angle, speed });
-    }
-
-    // Pilar lengkung Masjidil Haram di latar belakang selebar layar
-    const archCount = Math.max(7, Math.floor(visWidth / 1.4));
-    for (let i = 0; i < archCount; i++) {
-      const ax = -halfW + (i + 0.5) * (visWidth / archCount);
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 1.8, 0.14),
-        new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.22 })
-      );
-      pillar.position.set(ax, 0.1, -2.4);
-      scene.add(pillar);
-    }
-
-    const animate2 = () => {
-      threeAnimId = requestAnimationFrame(animate2);
-      clock += 0.015;
-      kabahGroup.rotation.y += 0.0045;
-      kabahGroup.position.x = Math.sin(clock * 0.5) * (halfW * 0.25);
-
-      pilgrims.forEach(p => {
-        p.angle += p.speed; // Tawaf berlawanan arah jarum jam
-        p.dot.position.set(
-          Math.cos(p.angle) * p.radius,
-          -0.68,
-          Math.sin(p.angle) * p.radius
-        );
-      });
-
-      renderer.render(scene, camera);
-    };
-    animate2();
-    return;
-  }
-
-  // ==========================================================
-  // MODE 3: MASJID 3D BERGERAK (KUBAH EMAS, MENARA & GERBANG FULL HEADER)
-  // ==========================================================
-  if (mode === 3) {
-    const mosqueGroup = new THREE.Group();
-    mosqueGroup.position.set(0, -0.55, -0.4);
-    scene.add(mosqueGroup);
-
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.34 });
-    const domeMat = new THREE.MeshLambertMaterial({ color: 0xfacc15, transparent: true, opacity: 0.62 });
-    const trimMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.55 });
-
-    // Bangunan utama masjid membentang selebar layar
-    const mainHallW = Math.min(visWidth * 0.92, 13);
-    const hall = new THREE.Mesh(new THREE.BoxGeometry(mainHallW, 1.35, 1.8), wallMat);
-    mosqueGroup.add(hall);
-
-    // Kubah utama besar di tengah
-    const mainDome = new THREE.Mesh(
-      new THREE.SphereGeometry(1.15, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      domeMat
-    );
-    mainDome.position.set(0, 0.62, 0);
-    mosqueGroup.add(mainDome);
-
-    // Ujung bulan sabit emas di atas kubah utama
-    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.45, 8), trimMat);
-    finial.position.set(0, 1.92, 0);
-    mosqueGroup.add(finial);
-
-    // 2 Kubah pendamping kiri & kanan
-    [-mainHallW * 0.25, mainHallW * 0.25].forEach(dx => {
-      const subDome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.68, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        domeMat
-      );
-      subDome.position.set(dx, 0.65, 0.1);
-      mosqueGroup.add(subDome);
-    });
-
-    // 2 Menara tinggi di sisi kiri & kanan layar
-    [-mainHallW * 0.45, mainHallW * 0.45].forEach(mx => {
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 2.75, 16), wallMat);
-      tower.position.set(mx, 0.72, 0.2);
-      mosqueGroup.add(tower);
-
-      const balcony = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 16), trimMat);
-      balcony.position.set(mx, 1.45, 0.2);
-      mosqueGroup.add(balcony);
-
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 16), domeMat);
-      cap.position.set(mx, 2.38, 0.2);
-      mosqueGroup.add(cap);
-    });
-
-    // Deretan pintu lengkung serambi masjid
-    const doorCount = Math.max(5, Math.floor(mainHallW / 1.3));
-    for (let i = 0; i < doorCount; i++) {
-      const px = -mainHallW * 0.38 + (i / (doorCount - 1)) * (mainHallW * 0.76);
-      const arch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.24, 0.75, 14),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.28 })
-      );
-      arch.position.set(px, -0.28, 0.92);
-      mosqueGroup.add(arch);
-    }
-
-    // Cahaya bintang bertaburan di atas masjid selebar layar
-    const starsGeo = new THREE.BufferGeometry();
-    const sCount = 55;
-    const sPos = new Float32Array(sCount * 3);
-    for (let i = 0; i < sCount * 3; i += 3) {
-      sPos[i] = (Math.random() - 0.5) * visWidth * 1.2;
-      sPos[i + 1] = Math.random() * 2.4;
-      sPos[i + 2] = -2 + Math.random() * 2;
-    }
-    starsGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-    const stars = new THREE.Points(
-      starsGeo,
-      new THREE.PointsMaterial({ color: 0xfef08a, size: 0.11, transparent: true, opacity: 0.65 })
-    );
-    scene.add(stars);
-
-    const animate3 = () => {
-      threeAnimId = requestAnimationFrame(animate3);
-      clock += 0.012;
-      mosqueGroup.position.x = Math.sin(clock * 0.6) * (halfW * 0.18);
-      mosqueGroup.rotation.y = Math.sin(clock * 0.45) * 0.16;
-      stars.rotation.y += 0.0012;
-      renderer.render(scene, camera);
-    };
-    animate3();
-    return;
-  }
-
-  // ==========================================================
-  // MODE 4: HURUF HIJAIYAH (SAMBUNG & TERPISAH), NOMOR ARAB & HARAKAT 3D
-  // ==========================================================
-  const arabicTokens = [
-    // Huruf hijaiyah terpisah (tunggal)
-    'ا', 'ب', 'ت', 'ج', 'ح', 'ر', 'س', 'ص', 'ع', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'هـ', 'ي',
-    // Huruf hijaiyah nyambung (kata/potongan sambung)
-    'بِسْمِ', 'نُورٌ', 'قُرْآن', 'حَمْد', 'سَلَام', 'رَحْمَة', 'عِلْم', 'فَلَاح', 'كَرِيم',
-    // Nomor / Angka Arab
-    '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠',
-    // Harakat / Tanda baca Arab
-    'ـَ', 'ـِ', 'ـُ', 'ـً', 'ـّ', 'ـْ'
-  ];
-
-  const palette = ['#fef08a', '#ffffff', '#bae6fd', '#fde047', '#bbf7d0'];
-  const textures = arabicTokens.map((tok, idx) =>
-    buatTeksturTeks3D(tok, palette[idx % palette.length], 'bold 62px Amiri, serif')
-  );
-
-  const floatingItems = [];
-  const totalItems = 34;
-
-  for (let i = 0; i < totalItems; i++) {
-    const tex = textures[i % textures.length];
-    const mat = new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0.72 + (i % 3) * 0.09,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.58), mat);
-
-    plane.position.set(
-      (Math.random() - 0.5) * visWidth * 1.15,
-      (Math.random() - 0.5) * visHeight * 1.4,
-      -2.2 + Math.random() * 3.8
-    );
-    plane.rotation.set(
-      (Math.random() - 0.5) * 0.5,
-      (Math.random() - 0.5) * 0.7,
-      (Math.random() - 0.5) * 0.35
-    );
-
-    scene.add(plane);
-    floatingItems.push({
-      mesh: plane,
-      vx: (Math.random() - 0.5) * 0.014,
-      vy: 0.007 + Math.random() * 0.011,
-      vrx: (Math.random() - 0.5) * 0.014,
-      vry: (Math.random() - 0.5) * 0.022,
-      vrz: (Math.random() - 0.5) * 0.008
-    });
-  }
-
-  const animate4 = () => {
-    threeAnimId = requestAnimationFrame(animate4);
-    floatingItems.forEach(item => {
-      const m = item.mesh;
-      m.position.x += item.vx;
-      m.position.y += item.vy;
-      m.rotation.x += item.vrx;
-      m.rotation.y += item.vry;
-      m.rotation.z += item.vrz;
-
-      if (m.position.y > visHeight * 0.85) {
-        m.position.y = -visHeight * 0.85;
-        m.position.x = (Math.random() - 0.5) * visWidth * 1.1;
-      }
-      if (m.position.x > halfW + 0.9) m.position.x = -halfW - 0.9;
-      if (m.position.x < -halfW - 0.9) m.position.x = halfW + 0.9;
-    });
-    renderer.render(scene, camera);
-  };
-  animate4();
-}
-
-// Sesuaikan ulang lebar panggung 3D saat layar diputar (portrait / landscape)
-window.addEventListener('resize', () => {
-  clearTimeout(threeResizeTimer);
-  threeResizeTimer = setTimeout(() => {
-    const mainApp = document.getElementById('mainApp');
-    if (mainApp && !mainApp.classList.contains('hidden')) {
-      initThreeBg(state.bgHeader || 2);
-    }
-  }, 250);
 });
 
-// ==========================================
-// MODE LAYAR PENUH & TOMBOL KELUAR MELAYANG BISA DIGESER
-// ==========================================
-function toggleFocusMode() {
-  const app = document.getElementById('mainApp');
-  if (!app) return;
-  const active = app.classList.toggle('focus-mode');
-  if (active) {
-    showToast('⛶ Mode Layar Penuh aktif. Ketuk tombol ✕ melayang untuk kembali.');
+function masukKeAplikasi() {
+  document.getElementById('welcomeScreen').classList.add('hidden');
+  document.getElementById('pimpinanDashboard').classList.add('hidden');
+  document.getElementById('appMain').classList.remove('hidden');
+
+  const roBanner = document.getElementById('readOnlyBanner');
+  const roText = document.getElementById('readOnlyBannerText');
+  if (roBanner) {
+    if (isPeerReadOnlyMode) {
+      roBanner.classList.remove('hidden');
+      if (roText) {
+        roText.textContent = isPimpinanMode
+          ? `🏛️ Mode Pantau Pimpinan (Read-Only) • Kelas ${state.kelas || ''}`
+          : `👁️ Mode Pantau Rekan Guru (Read-Only)`;
+      }
+    } else {
+      roBanner.classList.add('hidden');
+    }
+  }
+
+  terapkanTemaDanUkuran();
+  perbaruiHeaderUI();
+  renderTabel();
+  updateUndoFab();
+
+  if (typeof initThreeBg === 'function') {
+    initThreeBg(state.bgHeader || 2);
+  }
+
+  // Cek pembaruan server & pengumuman lembaga di latar belakang
+  if (!isPeerReadOnlyMode && state.syncId) {
+    setTimeout(() => cekUpdateDariServer(true), 900);
+  } else if (state.kodeLembaga) {
+    setTimeout(() => sinkronkanKopDanPengumumanLembaga(state.kodeLembaga), 900);
   }
 }
 
-function initDraggableFocusExit() {
-  const btn = document.getElementById('btnExitFocusFloat');
+// ==========================================
+// 2. HEADER UI, PENGUMUMAN PIMPINAN & NAVIGASI TANGGAL
+// ==========================================
+function perbaruiHeaderUI() {
+  const sekEl = document.getElementById('hdrSekolah');
+  const klsEl = document.getElementById('hdrKelas');
+  const gruEl = document.getElementById('hdrGuru');
+  const logoEl = document.getElementById('hdrLogo');
+  const fotoEl = document.getElementById('hdrFoto');
+  const tgtEl = document.getElementById('hdrTargetBadge');
+  const dateLbl = document.getElementById('btnCurrentDateLabel');
+
+  if (sekEl) sekEl.textContent = state.sekolah || 'Jurnal Hafalan Al-Qur\'an';
+
+  if (klsEl) {
+    const p = parseKelasValue(state.kelas);
+    const info = formatKelasLengkap(p.tingkat, p.rombel);
+    klsEl.textContent = `Kelas ${info.short} (${info.fullName})`;
+  }
+
+  if (gruEl) gruEl.textContent = state.guru || 'Guru Pembimbing';
+
+  if (logoEl) {
+    if (localMedia.logo) {
+      logoEl.src = localMedia.logo;
+      logoEl.classList.remove('hidden');
+    } else {
+      logoEl.classList.add('hidden');
+    }
+  }
+
+  if (fotoEl) {
+    const gSrc = getGuruPhotoSrc();
+    fotoEl.src = gSrc || getAvatarImageSrc('cowok/couple_02_cowok_koko_putih_peci_hitam.png');
+  }
+
+  if (tgtEl) {
+    if (state.targetDate) {
+      const diff = Math.ceil((new Date(state.targetDate) - new Date(getTodayYMD())) / (1000 * 60 * 60 * 24));
+      tgtEl.classList.remove('hidden');
+      tgtEl.textContent = diff >= 0 ? `🎯 H-${diff} Khatam` : `🎯 Target Lewat`;
+    } else {
+      tgtEl.classList.add('hidden');
+    }
+  }
+
+  if (dateLbl) {
+    const isToday = currentDate === getTodayYMD();
+    dateLbl.textContent = isToday
+      ? `📅 Hari Ini (${formatTanggalPendek(currentDate)})`
+      : `📅 ${formatTanggalIndo(currentDate)}`;
+  }
+}
+
+function renderBannerPengumumanLembaga(ann) {
+  const el = document.getElementById('leaderAnnouncementBanner');
+  if (!el) return;
+  if (!ann || !ann.text) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.innerHTML = `
+    <div style="flex:1; min-width:0;">
+      <b>📣 Info Pimpinan:</b> ${escapeHTML(ann.text)}
+      <span style="font-size:10px; opacity:0.8;">— ${escapeHTML(ann.author || '')}</span>
+    </div>
+    <button type="button" style="background:none; border:none; font-weight:900; color:#78350f; cursor:pointer;"
+      onclick="document.getElementById('leaderAnnouncementBanner').classList.add('hidden')">✕</button>
+  `;
+}
+
+function geserTanggal(deltaDays) {
+  const parts = currentDate.split('-').map(Number);
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  dt.setDate(dt.getDate() + deltaDays);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  currentDate = `${y}-${m}-${d}`;
+  ensureDayHistory(currentDate);
+  perbaruiHeaderUI();
+  renderTabel();
+}
+
+function fokusKeTabel() {
+  tutupModal();
+  const wrap = document.getElementById('tableWrap');
+  if (wrap) wrap.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+}
+
+// ==========================================
+// 3. MODE LAYAR PENUH & TOMBOL KELUAR BISA DIGESER
+// ==========================================
+function toggleFullscreenMode() {
+  const isFs = document.body.classList.toggle('fullscreen-mode');
+  const exitBtn = document.getElementById('btnExitFullscreenFloat');
+  if (exitBtn) {
+    exitBtn.classList.toggle('hidden', !isFs);
+  }
+  if (isFs) {
+    showToast('⛶ Mode Layar Penuh aktif. Ketuk tombol ✕ (bisa digeser) untuk keluar.');
+  }
+}
+
+function pasangGesturTombolKeluarFullscreen() {
+  const btn = document.getElementById('btnExitFullscreenFloat');
   if (!btn) return;
-
-  let isDragging = false;
-  let hasMoved = false;
-  let startX = 0, startY = 0;
-  let origLeft = 0, origTop = 0;
-
-  const onStart = (clientX, clientY) => {
-    isDragging = true;
-    hasMoved = false;
-    const rect = btn.getBoundingClientRect();
-    startX = clientX;
-    startY = clientY;
-    origLeft = rect.left;
-    origTop = rect.top;
-  };
-
-  const onMove = (clientX, clientY) => {
-    if (!isDragging) return;
-    const dx = clientX - startX;
-    const dy = clientY - startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) hasMoved = true;
-    if (hasMoved) {
-      const maxX = window.innerWidth - btn.offsetWidth - 6;
-      const maxY = window.innerHeight - btn.offsetHeight - 6;
-      const nextX = Math.max(6, Math.min(maxX, origLeft + dx));
-      const nextY = Math.max(6, Math.min(maxY, origTop + dy));
-      btn.style.left = nextX + 'px';
-      btn.style.top = nextY + 'px';
-      btn.style.right = 'auto';
-    }
-  };
-
-  const onEnd = () => {
-    if (isDragging && !hasMoved) {
-      toggleFocusMode();
-    }
-    isDragging = false;
-  };
+  let dragging = false;
+  let moved = false;
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
   btn.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
-    onStart(t.clientX, t.clientY);
+    const r = btn.getBoundingClientRect();
+    dragging = true;
+    moved = false;
+    startX = t.clientX;
+    startY = t.clientY;
+    origLeft = r.left;
+    origTop = r.top;
   }, { passive: true });
 
   btn.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
     const t = e.touches[0];
-    onMove(t.clientX, t.clientY);
-  }, { passive: true });
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+    if (moved) {
+      if (e.cancelable) e.preventDefault();
+      const maxX = window.innerWidth - btn.offsetWidth - 8;
+      const maxY = window.innerHeight - btn.offsetHeight - 8;
+      const nx = Math.min(maxX, Math.max(8, origLeft + dx));
+      const ny = Math.min(maxY, Math.max(8, origTop + dy));
+      btn.style.left = nx + 'px';
+      btn.style.top = ny + 'px';
+      btn.style.right = 'auto';
+    }
+  }, { passive: false });
 
-  btn.addEventListener('touchend', onEnd);
-  btn.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
-  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
-  window.addEventListener('mouseup', () => { if (isDragging) onEnd(); });
+  btn.addEventListener('touchend', (e) => {
+    dragging = false;
+    if (moved && e.cancelable) {
+      e.preventDefault();
+    }
+  });
 }
 
 // ==========================================
-// EFEK KONFETI PERAYAAN MUMTAZ 100%
+// 4. PROFIL LENGKAP SANTRI & PERBESAR FOTO (AMAN TANDA PETIK)
+// ==========================================
+function bukaProfilLengkapMurid(stId) {
+  const st = (state.students || []).find(s => s.id === stId);
+  if (!st) return;
+
+  const cols = getAllCols();
+  const dayRec = ensureDayHistory(currentDate);
+  const marks = dayRec.marks || {};
+  const att = (dayRec.attendance || {})[st.id] || 'H';
+  const done = hitungTuntasCount(st.id, marks);
+  const pct = hitungPersen(st.id, marks, cols.length);
+  const isMumtaz = cols.length > 0 && pct === 100;
+  const photoSrc = getStudentPhotoSrc(st);
+  const dis = isPeerReadOnlyMode ? 'disabled' : '';
+
+  const avatarEl = photoSrc
+    ? `<img src="${photoSrc}" alt="Foto Santri" onclick="perbesarFotoMurid(${st.id})"
+        style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
+    : `<div style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+        ${escapeHTML((st.name || '?')[0].toUpperCase())}
+      </div>`;
+
+  const surahSummaryHTML = (state.surahs || []).map(s => {
+    const rList = s.ranges || [];
+    let sDone = 0;
+    rList.forEach((_, rIdx) => {
+      const v = marks[`${st.id}_${s.id}_${rIdx}`];
+      if (v === 'good' || v === 'mid') sDone++;
+    });
+    const sPct = rList.length > 0 ? Math.round((sDone / rList.length) * 100) : 0;
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--line); font-size:12px;">
+        <span><b>${escapeHTML(s.name)}</b> <small style="color:var(--muted);">(${sDone}/${rList.length})</small></span>
+        <b style="color:${sPct === 100 ? '#15803d' : 'var(--green)'};">${sPct}%</b>
+      </div>
+    `;
+  }).join('');
+
+  showModal(`👤 Profil Rapor Santri`, `
+    <div class="card" style="text-align:center; ${isMumtaz ? 'background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b;' : ''}">
+      ${avatarEl}
+      ${photoSrc ? `<div style="font-size:10px; color:var(--muted); margin-top:3px;">(Ketuk foto untuk memperbesar)</div>` : ''}
+      <h3 style="margin:6px 0 2px 0; font-size:16px; color:var(--ink);">${isMumtaz ? '👑 ' : ''}${escapeHTML(st.name)}</h3>
+      <div style="font-size:12px; font-weight:800; color:${isMumtaz ? '#b45309' : 'var(--green)'};">
+        Capaian: ${pct}% (${done}/${cols.length} blok tuntas)
+      </div>
+
+      ${!isPeerReadOnlyMode ? `
+        <div style="display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-small" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
+          <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
+          <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="card">
+      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">📋 Kehadiran (${formatTanggalPendek(currentDate)})</b>
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+        ${[
+          { c: 'H', lbl: 'Hadir' },
+          { c: 'S', lbl: 'Sakit' },
+          { c: 'I', lbl: 'Izin' },
+          { c: 'A', lbl: 'Alpa' }
+        ].map(item => `
+          <button type="button" class="btn-small ${att === item.c ? '' : 'alt'}" style="padding:7px 4px;"
+            onclick="ubahKehadiranMurid(${st.id}, '${item.c}')" ${dis}>${item.c} • ${item.lbl}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>Nama Panggilan di Tabel (Opsional)</label>
+        <input type="text" id="profNickname_${st.id}" class="form-control" value="${escapeHTML(st.nickname || '')}" placeholder="Kosongkan untuk tampil nama lengkap" ${dis}>
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>Catatan Perkembangan / Tajwid Santri</label>
+        <textarea id="profNotes_${st.id}" class="form-control" style="min-height:60px;" placeholder="Catatan khusus guru untuk wali murid..." ${dis}>${escapeHTML(st.notes || '')}</textarea>
+      </div>
+      ${!isPeerReadOnlyMode ? `
+        <button type="button" class="btn" style="margin-bottom:0;" onclick="simpanCatatanProfilMurid(${st.id})">💾 Simpan Profil &amp; Catatan</button>
+      ` : ''}
+    </div>
+
+    <button type="button" class="btn gold" onclick="bukaPratinjauPiagamMurid(${st.id})">🏅 Cetak Piagam / Rapor Santri (JPG)</button>
+
+    <div class="card">
+      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:4px;">📖 Rincian Capaian Per Surah</b>
+      ${surahSummaryHTML || '<small style="color:var(--muted);">Belum ada surah target.</small>'}
+    </div>
+  `);
+}
+
+function perbesarFotoMurid(stId) {
+  const st = (state.students || []).find(s => s.id === stId);
+  if (!st) return;
+  const src = getStudentPhotoSrc(st);
+  if (!src) return;
+
+  showModal(`🖼️ Foto Profil Santri`, `
+    <div style="text-align:center; padding:8px 0;">
+      <img src="${src}" alt="Foto Besar" style="width:240px; height:240px; border-radius:20px; object-fit:cover; border:3px solid var(--green); box-shadow:0 8px 24px rgba(0,0,0,0.18);">
+      <h3 style="margin:12px 0 0 0; font-size:16px; color:var(--ink);">${escapeHTML(st.name)}</h3>
+    </div>
+  `, { center: true, onBack: () => bukaProfilLengkapMurid(stId) });
+}
+
+function prosesUploadFotoMurid(event, stId) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = async function() {
+      const size = 240;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      c.getContext('2d').drawImage(img, 0, 0, size, size);
+      const dataUrl = c.toDataURL('image/jpeg', 0.82);
+
+      const st = (state.students || []).find(s => s.id === stId);
+      if (st) st.avatarCode = '';
+      if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+      localMedia.studentPhotos[stId] = dataUrl;
+      await JurnalDB.set('app_media_v21', localMedia);
+      renderTabel();
+      await saveState(false);
+      bukaProfilLengkapMurid(stId);
+      showToast('✅ Foto profil santri diperbarui & disinkronkan!', 'online');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+async function ubahKehadiranMurid(stId, code) {
+  if (isPeerReadOnlyMode) return;
+  pushUndoSnapshot();
+  const dayRec = ensureDayHistory(currentDate);
+  dayRec.attendance[stId] = code;
+  dayRec.touched = true;
+  renderTabel();
+  await saveState(false);
+  bukaProfilLengkapMurid(stId);
+}
+
+async function simpanCatatanProfilMurid(stId) {
+  if (isPeerReadOnlyMode) return;
+  const st = (state.students || []).find(s => s.id === stId);
+  if (!st) return;
+  const nickEl = document.getElementById(`profNickname_${stId}`);
+  const noteEl = document.getElementById(`profNotes_${stId}`);
+  if (nickEl) st.nickname = nickEl.value.trim();
+  if (noteEl) st.notes = noteEl.value.trim();
+  renderTabel();
+  await saveState(false);
+  showToast('✅ Profil & catatan santri tersimpan!');
+}
+
+// ==========================================
+// 5. ANIMASI KONFETI PERAYAAN MUMTAZ 100%
 // ==========================================
 function triggerConfetti() {
-  const canvas = document.getElementById('confettiCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const colors = ['#f59e0b', '#10b981', '#0284c7', '#ef4444', '#8b5cf6'];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('div');
+    piece.style.position = 'fixed';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.top = '-12px';
+    piece.style.width = '9px';
+    piece.style.height = '9px';
+    piece.style.borderRadius = i % 2 === 0 ? '50%' : '2px';
+    piece.style.background = colors[i % colors.length];
+    piece.style.zIndex = '999';
+    piece.style.pointerEvents = 'none';
+    piece.style.transition = `transform ${1.4 + Math.random()}s ease-out, opacity 1.8s`;
+    document.body.appendChild(piece);
 
-  const colors = ['#facc15', '#f59e0b', '#22c55e', '#0284c7', '#ef4444'];
-  const pieces = Array.from({ length: 75 }, () => ({
-    x: Math.random() * canvas.width,
-    y: -20 - Math.random() * 140,
-    w: 7 + Math.random() * 6,
-    h: 5 + Math.random() * 5,
-    vx: (Math.random() - 0.5) * 4,
-    vy: 3 + Math.random() * 4,
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 0.2,
-    color: colors[Math.floor(Math.random() * colors.length)]
-  }));
-
-  let frame = 0;
-  const loop = () => {
-    frame++;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pieces.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.vrot;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
+    requestAnimationFrame(() => {
+      piece.style.transform = `translateY(${85 + Math.random() * 20}vh) rotate(${Math.random() * 720}deg)`;
+      piece.style.opacity = '0';
     });
-    if (frame < 135) requestAnimationFrame(loop);
-    else ctx.clearRect(0, 0, canvas.width, canvas.height);
-  };
-  loop();
+    setTimeout(() => piece.remove(), 2200);
+  }
 }
 
 // ==========================================
-// JALANKAN APLIKASI SAAT HALAMAN SELESAI DIMUAT
+// 6. ANIMASI LATAR 3D HEADER FULL-WIDTH (4 ADEGAN)
 // ==========================================
-window.addEventListener('DOMContentLoaded', () => {
-  initAppStorage();
-});
+let threeAnimFrameId = null;
+
+function initThreeBg(sceneMode = 2) {
+  const canvas = document.getElementById('threeBgCanvas');
+  if (!canvas || typeof THREE === 'undefined') return;
+
+  if (threeAnimFrameId) {
+    cancelAnimationFrame(threeAnimFrameId);
+    threeAnimFrameId = null;
+  }
+
+  const parent = canvas.parentElement;
+  const width = parent ? parent.clientWidth : window.innerWidth;
+  const height = parent ? parent.clientHeight : 84;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+  camera.position.set(0, 1.8, 7.5);
+  camera.lookAt(0, 0.4, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+  dirLight.position.set(5, 8, 6);
+  scene.add(dirLight);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  if (sceneMode === 1) {
+    // 1. Pemandangan Bukit & Bintang 3D Bergerak
+    const hillGeo = new THREE.SphereGeometry(2.6, 24, 16);
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.7 });
+    const hill1 = new THREE.Mesh(hillGeo, hillMat);
+    hill1.position.set(-2.5, -2.1, -1);
+    const hill2 = new THREE.Mesh(hillGeo, new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 }));
+    hill2.position.set(2.4, -2.2, -1.5);
+    group.add(hill1, hill2);
+
+    const sun = new THREE.Mesh(
+      new THREE.SphereGeometry(0.65, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    sun.position.set(3.2, 1.4, -2);
+    group.add(sun);
+  } else if (sceneMode === 2) {
+    // 2. Ka'bah & Orbit Jamaah Tawaf 3D
+    const kabah = new THREE.Mesh(
+      new THREE.BoxGeometry(1.35, 1.55, 1.35),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+    );
+    kabah.position.set(1.8, 0.3, 0);
+    const kiswahBand = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 0.22, 1.38),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.3 })
+    );
+    kiswahBand.position.set(1.8, 0.75, 0);
+    group.add(kabah, kiswahBand);
+
+    const orbitRing = new THREE.Group();
+    orbitRing.position.set(1.8, -0.35, 0);
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      dot.position.set(Math.cos(ang) * 1.65, 0, Math.sin(ang) * 1.65);
+      orbitRing.add(dot);
+    }
+    group.add(orbitRing);
+    group.userData.orbitRing = orbitRing;
+  } else if (sceneMode === 3) {
+    // 3. Kubah Masjid & Menara 3D
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.0, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+    );
+    base.position.set(1.8, -0.1, 0);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.85, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.4, roughness: 0.3 })
+    );
+    dome.position.set(1.8, 0.4, 0);
+    const minaret = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.22, 2.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    minaret.position.set(3.3, 0.4, -0.2);
+    group.add(base, dome, minaret);
+  } else {
+    // 4. Partikel Huruf Hijaiyah & Harakat 3D Berterbangan
+    const chars = ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'س', 'ش', 'ص', 'ض', 'ط', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'و', 'هـ', 'ي', '١', '٢', '٣'];
+    chars.forEach((ch, idx) => {
+      const c2d = document.createElement('canvas');
+      c2d.width = 96; c2d.height = 96;
+      const ctx = c2d.getContext('2d');
+      ctx.fillStyle = idx % 3 === 0 ? '#fde047' : '#ffffff';
+      ctx.font = 'bold 54px Amiri, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch, 48, 52);
+
+      const tex = new THREE.CanvasTexture(c2d);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.85 }));
+      sprite.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 3);
+      sprite.scale.set(0.75, 0.75, 1);
+      sprite.userData.speed = 0.006 + Math.random() * 0.008;
+      group.add(sprite);
+    });
+  }
+
+  function animate() {
+    threeAnimFrameId = requestAnimationFrame(animate);
+    if (sceneMode === 2 && group.userData.orbitRing) {
+      group.userData.orbitRing.rotation.y += 0.015;
+    } else if (sceneMode === 4) {
+      group.children.forEach(sp => {
+        sp.position.y += sp.userData.speed || 0.008;
+        if (sp.position.y > 2.2) sp.position.y = -1.8;
+      });
+    } else {
+      group.rotation.y = Math.sin(Date.now() * 0.0008) * 0.22;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+}
