@@ -23,8 +23,8 @@ function bukaPengaturan() {
     <button type="button" class="settings-list-item" onclick="bukaSetelanMurid()">
       <div class="settings-ico">👥</div>
       <div class="settings-txt">
-        <b>Kelola Daftar Santri / Murid</b>
-        <small>${(state.students || []).length} murid terdaftar di kelas ini</small>
+        <b>Kelola Daftar Santri &amp; Pilih Avatar</b>
+        <small>${(state.students || []).length} murid terdaftar • Atur foto atau avatar couple</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -88,15 +88,136 @@ function bukaPengaturan() {
 }
 
 // ==========================================
+// GALERI PEMILIH AVATAR BAWAAN (10 PASANG COUPLE COWOK & CEWEK)
+// ==========================================
+let avatarPickerState = {
+  targetType: 'guru',
+  studentId: null,
+  filter: 'all',
+  onBackFn: null
+};
+
+function bukaPemilihAvatar(targetType = 'guru', studentId = null, onBackFn = null, filterMode = 'all') {
+  avatarPickerState = {
+    targetType,
+    studentId,
+    filter: filterMode,
+    onBackFn
+  };
+
+  const list = (typeof DEFAULT_AVATARS !== 'undefined' ? DEFAULT_AVATARS : []).filter(item => {
+    if (filterMode === 'cowok') return item.gender === 'cowok';
+    if (filterMode === 'cewek') return item.gender === 'cewek';
+    return true;
+  });
+
+  let targetName = state.guru || 'Guru Pembimbing';
+  if (targetType === 'student' && studentId) {
+    const st = (state.students || []).find(s => s.id === studentId);
+    if (st) targetName = st.name;
+  }
+
+  const cardsHTML = list.map(av => {
+    const badgeColor = av.gender === 'cowok' ? '#0284c7' : '#db2777';
+    const badgeLabel = av.gender === 'cowok' ? '♂ Cowok' : '♀ Cewek';
+    return `
+      <button type="button" onclick="terapkanAvatarBawaan('${av.file}')"
+        style="background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:8px 6px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(15,23,42,0.05);">
+        <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; border:2.5px solid ${badgeColor}; background:#f8fafc; display:flex; align-items:center; justify-content:center;">
+          <img src="assets/avatars/${av.file}" alt="${escapeHTML(av.theme)}"
+            style="width:100%; height:100%; object-fit:cover;"
+            onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\\'font-size:10px;color:#ef4444;padding:4px;\\'>Unggah ZIP dulu</span>';">
+        </div>
+        <span style="font-size:9px; font-weight:800; color:#fff; background:${badgeColor}; padding:2px 7px; border-radius:99px;">${badgeLabel}</span>
+        <div style="font-size:10px; font-weight:700; color:#1e293b; line-height:1.25;">${escapeHTML(av.theme)}</div>
+      </button>
+    `;
+  }).join('');
+
+  showModal('🎭 Pilih Avatar 3D Bawaan', `
+    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+      Memasang avatar untuk: <b style="color:var(--ink);">${escapeHTML(targetName)}</b>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button type="button" class="btn-small ${filterMode === 'all' ? '' : 'alt'}" style="flex:1;" onclick="bukaPemilihAvatar('${targetType}', ${studentId || 'null'}, avatarPickerState.onBackFn, 'all')">💑 Semua (20)</button>
+      <button type="button" class="btn-small ${filterMode === 'cowok' ? '' : 'alt'}" style="flex:1;" onclick="bukaPemilihAvatar('${targetType}', ${studentId || 'null'}, avatarPickerState.onBackFn, 'cowok')">👦 Cowok (10)</button>
+      <button type="button" class="btn-small ${filterMode === 'cewek' ? '' : 'alt'}" style="flex:1;" onclick="bukaPemilihAvatar('${targetType}', ${studentId || 'null'}, avatarPickerState.onBackFn, 'cewek')">👧 Cewek (10)</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+      ${cardsHTML}
+    </div>
+  `, {
+    onBack: typeof onBackFn === 'function' ? onBackFn : () => bukaPengaturan()
+  });
+}
+
+function terapkanAvatarBawaan(relPath) {
+  const fullPath = 'assets/avatars/' + relPath;
+  const img = new Image();
+  img.onload = async function() {
+    const size = 320;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, 0, 0, size, size);
+    const dataUrl = c.toDataURL('image/jpeg', 0.88);
+
+    const { targetType, studentId, onBackFn } = avatarPickerState;
+    if (targetType === 'student' && studentId) {
+      if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+      localMedia.studentPhotos[studentId] = dataUrl;
+      await JurnalDB.set('app_media_v21', localMedia);
+      if (typeof renderTabel === 'function') renderTabel();
+    } else {
+      await saveMedia('photo', dataUrl);
+      if (document.getElementById('prevFoto')) document.getElementById('prevFoto').src = dataUrl;
+      if (document.getElementById('hdrFoto')) document.getElementById('hdrFoto').src = dataUrl;
+    }
+
+    showToast('✅ Avatar 3D berhasil diterapkan!', 'online');
+    if (typeof onBackFn === 'function') onBackFn();
+    else tutupModal();
+  };
+  img.onerror = function() {
+    alert('Gambar avatar belum ditemukan di "' + fullPath + '".\nPastikan folder cowok/ dan cewek/ dari paket ZIP sudah diunggah ke folder assets/avatars/ di GitHub.');
+  };
+  img.src = fullPath;
+}
+
+// ==========================================
 // 1. SETELAN IDENTITAS & TARGET KHATAM
 // ==========================================
 function bukaSetelanIdentitas() {
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
+  const fotoGuruSrc = localMedia.photo || 'assets/avatars/cowok/couple_02_cowok_koko_putih_peci_hitam.png';
+  const logoSrc = localMedia.logo || '';
+
   showModal('🏫 Identitas & Target Khatam', `
     <div class="card">
-      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px;">
-        <button type="button" class="btn-small alt" onclick="document.getElementById('inpLogoSet').click()" ${dis}>🖼️ Ganti Logo Sekolah</button>
-        <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoSet').click()" ${dis}>📷 Ganti Foto Guru</button>
+      <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:10px;">
+        <div style="text-align:center;">
+          <img id="prevFoto" src="${fotoGuruSrc}" alt="Foto Guru"
+            style="width:58px; height:58px; border-radius:50%; object-fit:cover; border:2.5px solid var(--green); background:#f8fafc;">
+          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-top:2px;">Foto Guru</div>
+        </div>
+        ${logoSrc ? `
+          <div style="text-align:center;">
+            <img id="prevLogo" src="${logoSrc}" alt="Logo Sekolah"
+              style="width:58px; height:58px; border-radius:12px; object-fit:contain; border:1.5px solid var(--line); background:#fff; padding:3px;">
+            <div style="font-size:10px; font-weight:700; color:var(--muted); margin-top:2px;">Logo Lembaga</div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:12px;">
+        <button type="button" class="btn-small" onclick="bukaPemilihAvatar('guru', null, bukaSetelanIdentitas)" ${dis}>🎭 Pilih Avatar Guru</button>
+        <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoSet').click()" ${dis}>📷 Unggah Foto</button>
+        <button type="button" class="btn-small alt" onclick="document.getElementById('inpLogoSet').click()" ${dis}>🖼️ Logo Sekolah</button>
         <input type="file" id="inpLogoSet" accept="image/*" class="hidden" onchange="prosesGambar(event, 'logo')">
         <input type="file" id="inpFotoSet" accept="image/*" class="hidden" onchange="prosesGambar(event, 'photo')">
       </div>
@@ -165,24 +286,34 @@ async function simpanSetelanIdentitas() {
 }
 
 // ==========================================
-// 2. SETELAN DAFTAR SANTRI / MURID
+// 2. SETELAN DAFTAR SANTRI / MURID & AVATAR SANTRI
 // ==========================================
 function bukaSetelanMurid() {
   const sts = state.students || [];
-  const rowsHTML = sts.map((st, idx) => `
-    <div style="display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px dashed var(--line);">
-      <span style="font-size:12px; font-weight:800; color:var(--muted); width:22px;">${idx + 1}.</span>
-      <span style="flex:1; font-size:13px; font-weight:700;">${escapeHTML(st.name)}</span>
-      ${!isPeerReadOnlyMode ? `
-        <button type="button" class="btn-small alt" style="padding:4px 7px;" onclick="geserUrutanMurid(${idx}, -1)">↑</button>
-        <button type="button" class="btn-small alt" style="padding:4px 7px;" onclick="geserUrutanMurid(${idx}, 1)">↓</button>
-        <button type="button" class="btn-small edit" style="padding:4px 7px;" onclick="editNamaMurid(${st.id})">✏️</button>
-        <button type="button" class="btn-small danger" style="padding:4px 7px;" onclick="hapusMurid(${st.id})">✕</button>
-      ` : ''}
-    </div>
-  `).join('');
+  const photos = localMedia.studentPhotos || {};
+  const rowsHTML = sts.map((st, idx) => {
+    const pUrl = photos[st.id];
+    const thumbHTML = pUrl
+      ? `<img src="${pUrl}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1.5px solid var(--green); flex-shrink:0;">`
+      : `<div style="width:28px; height:28px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${escapeHTML((st.name || '?')[0].toUpperCase())}</div>`;
 
-  showModal('👥 Kelola Daftar Santri / Murid', `
+    return `
+      <div style="display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px dashed var(--line);">
+        <span style="font-size:11px; font-weight:800; color:var(--muted); width:20px;">${idx + 1}.</span>
+        ${thumbHTML}
+        <span style="flex:1; font-size:13px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(st.name)}</span>
+        ${!isPeerReadOnlyMode ? `
+          <button type="button" class="btn-small" style="padding:4px 7px;" title="Pilih Avatar" onclick="bukaPemilihAvatar('student', ${st.id}, bukaSetelanMurid)">🎭</button>
+          <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, -1)">↑</button>
+          <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, 1)">↓</button>
+          <button type="button" class="btn-small edit" style="padding:4px 6px;" onclick="editNamaMurid(${st.id})">✏️</button>
+          <button type="button" class="btn-small danger" style="padding:4px 6px;" onclick="hapusMurid(${st.id})">✕</button>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  showModal('👥 Kelola Santri & Avatar', `
     ${!isPeerReadOnlyMode ? `
       <div class="card">
         <label style="font-size:12px; font-weight:800; color:var(--green); display:block; margin-bottom:5px;">+ Tambah Murid Baru (Bisa banyak baris sekaligus)</label>
@@ -192,7 +323,7 @@ function bukaSetelanMurid() {
     ` : ''}
 
     <div class="card">
-      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">Daftar Murid Saat Ini (${sts.length})</b>
+      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">Daftar Murid (${sts.length}) • Ketuk 🎭 untuk Pilih Avatar</b>
       ${rowsHTML || '<small style="color:var(--muted);">Belum ada murid.</small>'}
     </div>
   `, { onBack: () => bukaPengaturan() });
@@ -952,9 +1083,9 @@ function bukaBukuPanduan() {
       body: `<p>Masuk ke <b>Setelan &rarr; Target Surah &amp; Bank Metode Ummi</b> untuk memuat pembagian blok ayat standar Metode Ummi dari Juz 1 sampai Juz 30 dalam sekali ketuk.</p>`
     },
     {
-      title: 'Bab 7: Profil Santri Edisi Emas, Foto & Kalender Riwayat',
-      body: `<p>Ketuk <b>nama murid</b> di tabel untuk membuka kartu rapor santri. Santri yang mencapai ketuntasan <b>100%</b> otomatis mendapatkan bingkai <b>Edisi Emas Mumtaz</b> beserta animasi konfeti perayaan.</p>
-      <p>Ketuk tombol <b>Tanggal Rekap</b> di pojok kanan atas untuk melihat kalender pertemuan bulanan. Setiap tanggal baru otomatis mewarisi capaian terakhir sehingga guru tidak perlu mengulang input dari nol.</p>`
+      title: 'Bab 7: Profil Santri Edisi Emas, Avatar 3D & Kalender Riwayat',
+      body: `<p>Ketuk <b>nama murid</b> di tabel untuk membuka kartu rapor santri, atau masuk ke <b>Setelan &rarr; Kelola Santri &amp; Pilih Avatar</b> untuk memasang foto maupun avatar 3D couple bawaan.</p>
+      <p>Santri yang mencapai ketuntasan <b>100%</b> otomatis mendapatkan bingkai <b>Edisi Emas Mumtaz</b> beserta animasi konfeti perayaan.</p>`
     },
     {
       title: 'Bab 8: Mencetak Laporan JPG, PDF (A4/F4) & Piagam Mumtaz',
