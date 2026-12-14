@@ -9,13 +9,16 @@ function bukaPengaturan() {
     </div>
   ` : '';
 
+  const pKelas = parseKelasValue(state.kelas);
+  const infoKelas = formatKelasLengkap(pKelas.tingkat, pKelas.rombel);
+
   showModal('⚙️ Pengaturan & Manajemen Jurnal', `
     ${roNotice}
     <button type="button" class="settings-list-item" onclick="bukaSetelanIdentitas()">
       <div class="settings-ico">🏫</div>
       <div class="settings-txt">
         <b>Identitas Sekolah, Guru &amp; Target Khatam</b>
-        <small>${escapeHTML(state.sekolah || '-')} • ${escapeHTML(state.kelas || '-')}</small>
+        <small>${escapeHTML(state.sekolah || '-')} • ${escapeHTML(infoKelas.labelLansia)}</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -88,7 +91,7 @@ function bukaPengaturan() {
 }
 
 // ==========================================
-// GALERI PEMILIH AVATAR BAWAAN (10 PASANG COUPLE COWOK & CEWEK)
+// GALERI PEMILIH AVATAR BAWAAN (CACHE OFFLINE + SINKRON CLOUD D1)
 // ==========================================
 let avatarPickerState = {
   targetType: 'guru',
@@ -120,13 +123,13 @@ function bukaPemilihAvatar(targetType = 'guru', studentId = null, onBackFn = nul
   const cardsHTML = list.map(av => {
     const badgeColor = av.gender === 'cowok' ? '#0284c7' : '#db2777';
     const badgeLabel = av.gender === 'cowok' ? '♂ Cowok' : '♀ Cewek';
+    const imgSrc = getAvatarImageSrc(av.file);
     return `
       <button type="button" onclick="terapkanAvatarBawaan('${av.file}')"
         style="background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:8px 6px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(15,23,42,0.05);">
         <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; border:2.5px solid ${badgeColor}; background:#f8fafc; display:flex; align-items:center; justify-content:center;">
-          <img src="assets/avatars/${av.file}" alt="${escapeHTML(av.theme)}"
-            style="width:100%; height:100%; object-fit:cover;"
-            onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\\'font-size:10px;color:#ef4444;padding:4px;\\'>Unggah ZIP dulu</span>';">
+          <img src="${imgSrc}" alt="${escapeHTML(av.theme)}"
+            style="width:100%; height:100%; object-fit:cover;">
         </div>
         <span style="font-size:9px; font-weight:800; color:#fff; background:${badgeColor}; padding:2px 7px; border-radius:99px;">${badgeLabel}</span>
         <div style="font-size:10px; font-weight:700; color:#1e293b; line-height:1.25;">${escapeHTML(av.theme)}</div>
@@ -153,40 +156,30 @@ function bukaPemilihAvatar(targetType = 'guru', studentId = null, onBackFn = nul
   });
 }
 
-function terapkanAvatarBawaan(relPath) {
-  const fullPath = 'assets/avatars/' + relPath;
-  const img = new Image();
-  img.onload = async function() {
-    const size = 320;
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, size, size);
-    ctx.drawImage(img, 0, 0, size, size);
-    const dataUrl = c.toDataURL('image/jpeg', 0.88);
+async function terapkanAvatarBawaan(relPath) {
+  const cachedOrDirect = getAvatarImageSrc(relPath);
+  const { targetType, studentId, onBackFn } = avatarPickerState;
 
-    const { targetType, studentId, onBackFn } = avatarPickerState;
-    if (targetType === 'student' && studentId) {
-      if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
-      localMedia.studentPhotos[studentId] = dataUrl;
-      await JurnalDB.set('app_media_v21', localMedia);
-      if (typeof renderTabel === 'function') renderTabel();
-    } else {
-      await saveMedia('photo', dataUrl);
-      if (document.getElementById('prevFoto')) document.getElementById('prevFoto').src = dataUrl;
-      if (document.getElementById('hdrFoto')) document.getElementById('hdrFoto').src = dataUrl;
-    }
+  if (targetType === 'student' && studentId) {
+    const st = (state.students || []).find(s => s.id === studentId);
+    if (st) st.avatarCode = relPath;
+    if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+    localMedia.studentPhotos[studentId] = cachedOrDirect;
+    await JurnalDB.set('app_media_v21', localMedia);
+    if (typeof renderTabel === 'function') renderTabel();
+    await saveState(false);
+  } else {
+    state.guruAvatarCode = relPath;
+    localMedia.photo = cachedOrDirect;
+    await JurnalDB.set('app_media_v21', localMedia);
+    if (document.getElementById('prevFoto')) document.getElementById('prevFoto').src = cachedOrDirect;
+    if (document.getElementById('hdrFoto')) document.getElementById('hdrFoto').src = cachedOrDirect;
+    await saveState(false);
+  }
 
-    showToast('✅ Avatar 3D berhasil diterapkan!', 'online');
-    if (typeof onBackFn === 'function') onBackFn();
-    else tutupModal();
-  };
-  img.onerror = function() {
-    alert('Gambar avatar belum ditemukan di "' + fullPath + '".\nPastikan folder cowok/ dan cewek/ dari paket ZIP sudah diunggah ke folder assets/avatars/ di GitHub.');
-  };
-  img.src = fullPath;
+  showToast('✅ Avatar 3D diterapkan & disinkronkan!', 'online');
+  if (typeof onBackFn === 'function') onBackFn();
+  else tutupModal();
 }
 
 // ==========================================
@@ -194,7 +187,7 @@ function terapkanAvatarBawaan(relPath) {
 // ==========================================
 function bukaSetelanIdentitas() {
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
-  const fotoGuruSrc = localMedia.photo || 'assets/avatars/cowok/couple_02_cowok_koko_putih_peci_hitam.png';
+  const fotoGuruSrc = getGuruPhotoSrc() || getAvatarImageSrc('cowok/couple_02_cowok_koko_putih_peci_hitam.png');
   const logoSrc = localMedia.logo || '';
 
   showModal('🏫 Identitas & Target Khatam', `
@@ -234,19 +227,19 @@ function bukaSetelanIdentitas() {
         <label>Alamat Lengkap Sekolah (Untuk Kop Surat)</label>
         <input type="text" id="setAlamat" class="form-control" value="${escapeHTML(state.alamat || '')}" placeholder="Contoh: Jl. Raya Pesantren No. 12" ${dis}>
       </div>
+      <div class="form-group">
+        <label>Pilih Tingkat &amp; Rombel Kelas</label>
+        ${buatHtmlPilihKelas('setKelas', state.kelas || '1 H', isPeerReadOnlyMode)}
+      </div>
       <div style="display:flex; gap:8px;">
-        <div class="form-group" style="flex:1;">
-          <label>Nama Kelas / Halaqah</label>
-          <input type="text" id="setKelas" class="form-control" value="${escapeHTML(state.kelas || '')}" ${dis}>
-        </div>
-        <div class="form-group" style="flex:1;">
+        <div class="form-group" style="flex:1; margin-bottom:0;">
           <label>Kota / Kabupaten</label>
           <input type="text" id="setKota" class="form-control" value="${escapeHTML(state.kota || '')}" placeholder="Contoh: Jombang" ${dis}>
         </div>
-      </div>
-      <div class="form-group" style="margin-bottom:0;">
-        <label>Nama Kepala Sekolah / Mudir</label>
-        <input type="text" id="setKepsek" class="form-control" value="${escapeHTML(state.kepsek || '')}" placeholder="Nama & gelar kepala sekolah" ${dis}>
+        <div class="form-group" style="flex:1.2; margin-bottom:0;">
+          <label>Nama Kepala Sekolah / Mudir</label>
+          <input type="text" id="setKepsek" class="form-control" value="${escapeHTML(state.kepsek || '')}" placeholder="Nama & gelar kepala sekolah" ${dis}>
+        </div>
       </div>
     </div>
 
@@ -273,7 +266,7 @@ async function simpanSetelanIdentitas() {
   state.guru = (document.getElementById('setGuru').value || '').trim();
   state.sekolah = (document.getElementById('setSekolah').value || '').trim();
   state.alamat = (document.getElementById('setAlamat').value || '').trim();
-  state.kelas = (document.getElementById('setKelas').value || '').trim();
+  state.kelas = ambilNilaiPilihKelas('setKelas');
   state.kota = (document.getElementById('setKota').value || '').trim();
   state.kepsek = (document.getElementById('setKepsek').value || '').trim();
   state.targetDate = document.getElementById('setTargetDate').value || '';
@@ -290,9 +283,8 @@ async function simpanSetelanIdentitas() {
 // ==========================================
 function bukaSetelanMurid() {
   const sts = state.students || [];
-  const photos = localMedia.studentPhotos || {};
   const rowsHTML = sts.map((st, idx) => {
-    const pUrl = photos[st.id];
+    const pUrl = getStudentPhotoSrc(st);
     const thumbHTML = pUrl
       ? `<img src="${pUrl}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1.5px solid var(--green); flex-shrink:0;">`
       : `<div style="width:28px; height:28px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${escapeHTML((st.name || '?')[0].toUpperCase())}</div>`;
@@ -339,7 +331,8 @@ async function tambahMuridBaru() {
       id: Date.now() + i + Math.floor(Math.random() * 500),
       name,
       nickname: '',
-      notes: ''
+      notes: '',
+      avatarCode: ''
     });
   });
   renderTabel();
@@ -435,15 +428,19 @@ async function tambahSurahManual() {
   const rRaw = (document.getElementById('inManualSurahRanges').value || '').trim();
   if (!name || !rRaw) { alert('Isi nama surah dan blok ayatnya.'); return; }
   const ranges = rRaw.split(',').map(x => x.trim()).filter(x => x !== '');
-  state.surahs.push({
+  const newSurah = {
     id: 's_' + Date.now().toString(36),
     name,
     ranges
-  });
+  };
+  state.surahs.push(newSurah);
   renderTabel();
   await saveState(false);
   bukaSetelanSurah();
   showToast(`✅ Surah ${name} ditambahkan!`);
+  setTimeout(() => {
+    if (typeof precacheSurahsForMushaf === 'function') precacheSurahsForMushaf([newSurah]);
+  }, 500);
 }
 
 async function editBlokSurah(surahId) {
@@ -555,6 +552,10 @@ async function terapkanPresetUmmi(juzNum, mode) {
   await saveState(false);
   bukaSetelanSurah();
   showToast(`✅ ${selected.length} surah Juz ${juzNum} berhasil dimuat!`);
+
+  setTimeout(() => {
+    if (typeof precacheSurahsForMushaf === 'function') precacheSurahsForMushaf(selected);
+  }, 500);
 }
 
 // ==========================================
@@ -676,11 +677,8 @@ function bukaSetelanTampilan() {
 }
 
 async function ubahPresetFont(targetType, val) {
-  if (targetType === 'arab') {
-    state.arabFont = val;
-  } else {
-    state.uiFont = val;
-  }
+  if (targetType === 'arab') state.arabFont = val;
+  else state.uiFont = val;
   terapkanFontKustom();
   await saveState(true);
   showToast('✅ Gaya huruf berhasil diperbarui!');
@@ -783,7 +781,7 @@ function bukaSetelanTandaTangan() {
       </div>
     </div>
     <p style="font-size:11px; color:var(--muted); margin:0;">
-      * Tips: Jika mengunggah foto tanda tangan di atas kertas putih, sistem otomatis menghapus latar putihnya menjadi transparan.
+      * Tips: Jika Kepala Madrasah sudah mengunggah TTD di Portal Pimpinan, tanda tangan tersebut otomatis muncul di sini.
     </p>
   `, { onBack: () => bukaPengaturan() });
 }
@@ -852,12 +850,14 @@ async function simpanKanvasTTD(mediaKey) {
   if (!c) return;
   const pngUrl = c.toDataURL('image/png');
   await saveMedia(mediaKey, pngUrl);
+  await saveState(false);
   bukaSetelanTandaTangan();
-  showToast('✅ Tanda tangan berhasil disimpan!');
+  showToast('✅ Tanda tangan berhasil disimpan & disinkronkan!');
 }
 
 async function hapusTTD(mediaKey) {
   await saveMedia(mediaKey, '');
+  await saveState(false);
   bukaSetelanTandaTangan();
   showToast('🗑️ Tanda tangan dihapus.');
 }
@@ -918,7 +918,7 @@ function bukaSetelanCloudKeamanan() {
             </div>
           </div>
           <div style="flex:1;">
-            <label style="font-size:11px; font-weight:700;">PIN Pimpinan</label>
+            <label style="font-size:11px; font-weight:700;">PIN Pimpinan (Opsional)</label>
             <div class="pin-input-wrap">
               <input type="password" inputmode="numeric" maxlength="6" id="secPinPim" class="form-control" value="${escapeHTML(state.lembagaPin || '')}">
               <button type="button" class="btn-eye-pin" onclick="togglePinEye('secPinPim', this)">👁️</button>
@@ -1041,42 +1041,32 @@ async function resetDataLokalPerangkat() {
 // 7. BUKU PANDUAN LENGKAP (9 BAB) & RIWAYAT VERSI
 // ==========================================
 function bukaBukuPanduan() {
-  const fs = Number(state.guideFontSize) || 13;
+  const fs = Number(state.guideFontSize) || 14;
   const chapters = [
     {
-      title: 'Bab 1: Memulai Jurnal & Memahami 3 Pintu Masuk',
-      body: `<p>Aplikasi menyediakan 3 jalur masuk sesuai peran di sekolah:</p>
-      <ul>
-        <li><b>Jurnal Guru:</b> Membuat kelas baru atau masuk memakai <i>Kode Jurnal &amp; PIN Guru</i> untuk mengelola nilai harian.</li>
-        <li><b>Dasbor Pimpinan Lembaga:</b> Khusus Kepala Sekolah, Ketua Tahfidz, Sekretaris &amp; Bendahara memakai <i>Kode Lembaga &amp; PIN Pimpinan</i> untuk memantau seluruh kelas secara <i>Read-Only</i> serta mengunduh Backup Gabungan.</li>
-        <li><b>Pantau Rekan Guru:</b> Melihat progres kelas rekan sejawat yang menyalakan saklar izin pantau secara sukarela.</li>
-      </ul>`
+      title: 'Bab 1: Memulai Jurnal & Pendaftaran Bertahap',
+      body: `<p>Layar awal dirancang bersih dengan 3 pilihan utama: <b>Masuk ke Jurnal Kelas</b> (memakai Kode Jurnal &amp; PIN), <b>Buat Jurnal Kelas Baru</b> (pendaftaran 4 langkah mudah), dan <b>Pantau Rekan Guru</b>.</p>
+      <p>Untuk <b>Portal Pimpinan Lembaga</b> (Kepala Madrasah, Koordinator Tahfidz, Sekretaris, Bendahara), ketuk <b>Logo/Judul Aplikasi</b> di layar awal sebanyak <b>5 kali</b>.</p>`
     },
     {
-      title: 'Bab 2: Cara Menilai Setoran di Tabel Utama',
-      body: `<p>Ketuk kotak sel pada perpotongan nama murid dan blok ayat untuk mengubah status nilai secara berurutan:</p>
-      <ul>
-        <li><b>✓ (Hijau):</b> Lancar / Mutqin (dihitung tuntas).</li>
-        <li><b>B (Biru):</b> Baik / Lulus dengan catatan ringan (dihitung tuntas).</li>
-        <li><b>-b (Merah):</b> Belum lancar / perlu mengulang.</li>
-        <li><b>✕ (Abu-abu):</b> Absen / belum menyetor.</li>
-      </ul>
-      <p>Gunakan tombol kuning <b>Urungkan (Undo)</b> di pojok kanan bawah jika salah mengetuk sel.</p>`
+      title: 'Bab 2: Kode Kelas H / WB / B / WD / G & Penilaian Tabel',
+      body: `<p>Pilihan kelas menampilkan kode baru sekaligus kode angka lama &amp; kepanjangannya: <b>H</b> = Hasyim Asy'ari (1), <b>WB</b> = Wahab Hasbullah (2), <b>B</b> = Bisri Samsuri (3), <b>WD</b> = Wahid Hasyim (4), dan <b>G</b> = Gus Dur (5).</p>
+      <p>Ketuk kotak sel pada tabel untuk mengubah status nilai: <b>✓</b> (Lancar), <b>B</b> (Baik), <b>-b</b> (Belum lancar), atau <b>✕</b> (Absen).</p>`
     },
     {
       title: 'Bab 3: Nilai Massal Satu Kolom & Mode Layar Penuh',
-      body: `<p>Ketuk <b>kepala kolom blok ayat</b> (misalnya tulisan <code>1-5</code>) untuk mengisi nilai yang sama sekaligus kepada seluruh murid yang hadir, atau membuka Mushaf Tajwid.</p>
-      <p>Ketuk ikon <b>⛶</b> di pojok kanan atas untuk masuk ke <b>Mode Layar Penuh</b>. Tombol keluar layar penuh berbentuk lingkaran transparan dapat digeser bebas agar tidak menutupi angka tabel.</p>`
+      body: `<p>Ketuk <b>kepala kolom blok ayat</b> (misalnya <code>1-5</code>) untuk mengisi nilai yang sama sekaligus kepada seluruh santri yang hadir, atau membuka Mushaf Tajwid.</p>
+      <p>Ketuk ikon <b>⛶</b> di pojok kanan atas untuk masuk ke <b>Mode Layar Penuh</b>. Tombol keluar layar penuh berbentuk lingkaran dapat digeser bebas di layar.</p>`
     },
     {
-      title: 'Bab 4: Mushaf Utsmani, Pewarnaan Tajwid & Tutup Kata',
-      body: `<p><b>Tekan &amp; tahan selama 0,5 detik</b> pada sel nilai murid atau kepala kolom ayat untuk membuka ayat Al-Qur'an Utsmani beserta terjemah Indonesia dan audio murottal Syekh Mishary Rashid Alafasy per ayat.</p>
-      <p>Aktifkan fitur <b>Tutup Kata</b> untuk menyembunyikan potongan kata Arab sebagai media uji sambung ayat langsung di depan murid.</p>`
+      title: 'Bab 4: Mushaf Utsmani Offline, Pewarnaan Tajwid & Tutup Kata',
+      body: `<p><b>Tekan &amp; tahan selama 0,5 detik</b> pada sel nilai murid atau kepala kolom ayat untuk membuka ayat Al-Qur'an Utsmani beserta terjemah Indonesia dan audio murottal.</p>
+      <p>Surah yang pernah dibuka otomatis tersimpan permanen di memori offline HP sehingga hemat kuota internet. Aktifkan <b>Tutup Kata</b> untuk menguji sambung ayat.</p>`
     },
     {
       title: 'Bab 5: Mode Simak Kartu & Roda Uji Acak',
-      body: `<p>Buka menu <b>Simak</b> di navigasi bawah untuk menyimak hafalan satu per satu murid. Geser kartu ke kiri atau kanan untuk berpindah ke murid berikutnya.</p>
-      <p>Gunakan tombol <b>🎲 Uji Acak</b> di atas tabel untuk mengundi nama murid dan potongan ayat secara acak saat sesi muraja'ah bersama.</p>`
+      body: `<p>Buka menu <b>Simak</b> di navigasi bawah untuk menyimak hafalan satu per satu santri. Geser kartu ke kiri atau kanan untuk berpindah ke santri berikutnya.</p>
+      <p>Gunakan tombol <b>🎲 Acak</b> di atas tabel untuk mengundi nama santri dan blok ayat secara acak saat sesi muraja'ah bersama.</p>`
     },
     {
       title: 'Bab 6: Bank Preset Metode Ummi (Juz 1–30)',
@@ -1084,17 +1074,17 @@ function bukaBukuPanduan() {
     },
     {
       title: 'Bab 7: Profil Santri Edisi Emas, Avatar 3D & Kalender Riwayat',
-      body: `<p>Ketuk <b>nama murid</b> di tabel untuk membuka kartu rapor santri, atau masuk ke <b>Setelan &rarr; Kelola Santri &amp; Pilih Avatar</b> untuk memasang foto maupun avatar 3D couple bawaan.</p>
+      body: `<p>Ketuk <b>nama santri</b> di tabel untuk membuka kartu rapor santri, mengatur kehadiran (H/S/I/A), atau memilih 1 dari 20 avatar 3D couple bawaan.</p>
       <p>Santri yang mencapai ketuntasan <b>100%</b> otomatis mendapatkan bingkai <b>Edisi Emas Mumtaz</b> beserta animasi konfeti perayaan.</p>`
     },
     {
-      title: 'Bab 8: Mencetak Laporan JPG, PDF (A4/F4) & Piagam Mumtaz',
-      body: `<p>Buka menu <b>Bagikan</b> untuk melihat pratinjau laporan lengkap dengan Kop Sekolah, QR Code validasi, serta tanda tangan Guru dan Kepala Sekolah.</p>
-      <p>Sistem PDF otomatis memotong halaman tepat di garis antar-baris murid sehingga nama dan nilai murid tidak terpotong di pergantian halaman.</p>`
+      title: 'Bab 8: Mencetak Laporan JPG (Zoom 60%–300%), PDF & Piagam Mumtaz',
+      body: `<p>Buka menu <b>Bagikan</b> untuk melihat pratinjau laporan lengkap dengan Kop Madrasah, QR Code validasi, serta tanda tangan Guru dan Kepala Madrasah.</p>
+      <p>Gunakan penggeser <b>Zoom 60%–300%</b> pada pratinjau JPG dan geser 2 arah untuk memeriksa detail laporan sebelum diunduh.</p>`
     },
     {
-      title: 'Bab 9: Sinkronisasi Cloud & Cadangan File JSON',
-      body: `<p>Titik warna kecil di sebelah nama guru menandakan status sinkronisasi cloud (<b>Hijau</b>: tersinkron, <b>Kuning</b>: sedang mengirim, <b>Merah</b>: offline/gangguan). Anda juga dapat mengunduh file cadangan <code>.json</code> kapan saja di menu Setelan.</p>`
+      title: 'Bab 9: Sinkronisasi Cloud D1 & Cadangan File JSON',
+      body: `<p>Seluruh nilai, foto profil, pilihan avatar 3D, dan tanda tangan otomatis tersinkron ke Cloud D1 sehingga langsung pulih saat Anda masuk ulang dari perangkat lain.</p>`
     }
   ];
 
@@ -1118,7 +1108,7 @@ function bukaBukuPanduan() {
 }
 
 async function ubahFontPanduan(delta) {
-  state.guideFontSize = Math.min(18, Math.max(11, (Number(state.guideFontSize) || 13) + delta));
+  state.guideFontSize = Math.min(18, Math.max(11, (Number(state.guideFontSize) || 14) + delta));
   await saveState(true);
   bukaBukuPanduan();
 }
