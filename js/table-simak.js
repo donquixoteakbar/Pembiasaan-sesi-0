@@ -177,7 +177,7 @@ function renderTabel() {
       const isMumtaz = (totalCols > 0 && item.pct === 100);
       const isSilver = (!isMumtaz && item.pct >= 75);
       const att = attMap[st.id] || 'H';
-      const stPhoto = (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) || '';
+      const stPhoto = getStudentPhotoSrc(st);
       const displayName = st.nickname ? st.nickname : st.name;
       const crownIcon = isMumtaz ? '👑 ' : isSilver ? '🥈 ' : '';
 
@@ -555,7 +555,6 @@ function bukaModeSimak(idx = 0) {
     </div>
   `);
 
-  // Pasang gestur geser kartu kiri/kanan untuk pindah murid
   setTimeout(() => {
     const stage = document.getElementById('simakSwipeStage');
     if (!stage) return;
@@ -686,7 +685,7 @@ function bukaKalenderRekap(y, m) {
   if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
 
   const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  const firstDay = new Date(calViewYear, calViewMonth, 1).getDay(); // 0 = Minggu
+  const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
   const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
 
   const dayHeaders = ['Min','Sen','Sel','Rab','Kam','Jum','Sab']
