@@ -41,8 +41,8 @@ function bukaPengaturan() {
     <button type="button" class="settings-list-item" onclick="bukaSetelanTampilan()">
       <div class="settings-ico">🎨</div>
       <div class="settings-txt">
-        <b>Tema Warna, Latar 3D &amp; Ukuran Tabel</b>
-        <small>7 tema bawaan, warna kustom bebas &amp; keterangan simbol</small>
+        <b>Tema Warna, Latar 3D, Khat Arab &amp; Font</b>
+        <small>4 adegan 3D layar penuh, upload khat Arab &amp; tema warna</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -427,7 +427,7 @@ async function terapkanPresetUmmi(juzNum, mode) {
 }
 
 // ==========================================
-// 4. SETELAN TAMPILAN, TEMA WARNA & KETERANGAN SIMBOL
+// 4. SETELAN TAMPILAN, TEMA WARNA, 3D FULL-WIDTH, KHAT ARAB & FONT
 // ==========================================
 function bukaSetelanTampilan() {
   const themes = [
@@ -446,9 +446,65 @@ function bukaSetelanTampilan() {
       onclick="pilihTemaAplikasi('${t.id}')">${t.name}</button>
   `).join('');
 
-  showModal('🎨 Tema Warna & Ukuran Tabel', `
+  const curUiFont = state.uiFont || 'default';
+  const curArabFont = state.arabFont || 'default';
+
+  showModal('🎨 Tema, 3D Full-Width, Khat & Font', `
     <div class="card">
-      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">Pilih Tema Warna Aplikasi</b>
+      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">✨ Animasi Latar 3D Header (Layar Penuh)</b>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        ${[
+          { id: 1, label: '🏞️ Pemandangan 3D' },
+          { id: 2, label: '🕋 Ka\'bah & Tawaf 3D' },
+          { id: 3, label: '🕌 Masjid 3D' },
+          { id: 4, label: '✈️ Hijaiyah & Harakat 3D' }
+        ].map(bg => `
+          <button type="button" class="btn-small ${(state.bgHeader || 2) === bg.id ? '' : 'alt'}" style="padding:9px 6px;" onclick="gantiBgHeader3D(${bg.id})">${bg.label}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">🔤 Custom Khat Arab &amp; Font Huruf</b>
+
+      <div class="form-group">
+        <label>1. Khat Arab (Teks Mushaf Utsmani)</label>
+        <select id="selArabFont" class="form-control" onchange="ubahPresetFont('arab', this.value)">
+          <option value="default" ${curArabFont === 'default' ? 'selected' : ''}>Amiri (Khat Naskh Utsmani Bawaan)</option>
+          <option value="Scheherazade New" ${curArabFont === 'Scheherazade New' ? 'selected' : ''}>Scheherazade New (Khat Mushaf Jelas)</option>
+          <option value="Noto Naskh Arabic" ${curArabFont === 'Noto Naskh Arabic' ? 'selected' : ''}>Noto Naskh Arabic (Modern Rapi)</option>
+          <option value="Lateef" ${curArabFont === 'Lateef' ? 'selected' : ''}>Lateef (Khat Lembut Mudah Dibaca)</option>
+          ${localMedia.customArabFontData ? `<option value="custom" ${curArabFont === 'custom' ? 'selected' : ''}>📁 Upload: ${escapeHTML(localMedia.customArabFontName || 'Khat Kustom')}</option>` : ''}
+        </select>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" class="btn-small alt" style="flex:1;" onclick="document.getElementById('inpFontArab').click()">📤 Upload File Khat (.ttf/.otf/.woff)</button>
+          ${localMedia.customArabFontData ? `<button type="button" class="btn-small danger" onclick="hapusFontKustom('arab')">🗑️</button>` : ''}
+          <input type="file" id="inpFontArab" accept=".ttf,.otf,.woff,.woff2" class="hidden" onchange="prosesUploadFont(event, 'arab', bukaSetelanTampilan)">
+        </div>
+        <div class="khat-arab-preview" style="margin-top:8px; padding:8px; background:#fffdf7; border:1px solid #e5dec9; border-radius:8px; text-align:center; font-size:21px; color:#1e293b; direction:rtl;">
+          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label>2. Font Huruf Utama (Aplikasi &amp; Tabel)</label>
+        <select id="selUiFont" class="form-control" onchange="ubahPresetFont('ui', this.value)">
+          <option value="default" ${curUiFont === 'default' ? 'selected' : ''}>Bawaan Sistem (Cepat &amp; Ringan)</option>
+          <option value="Poppins" ${curUiFont === 'Poppins' ? 'selected' : ''}>Poppins (Modern &amp; Tegas)</option>
+          <option value="Nunito" ${curUiFont === 'Nunito' ? 'selected' : ''}>Nunito (Bulat &amp; Ramah Anak)</option>
+          <option value="Merriweather" ${curUiFont === 'Merriweather' ? 'selected' : ''}>Merriweather (Klasik Formal)</option>
+          ${localMedia.customUiFontData ? `<option value="custom" ${curUiFont === 'custom' ? 'selected' : ''}>📁 Upload: ${escapeHTML(localMedia.customUiFontName || 'Font Kustom')}</option>` : ''}
+        </select>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" class="btn-small alt" style="flex:1;" onclick="document.getElementById('inpFontUi').click()">📤 Upload File Font (.ttf/.otf/.woff)</button>
+          ${localMedia.customUiFontData ? `<button type="button" class="btn-small danger" onclick="hapusFontKustom('ui')">🗑️</button>` : ''}
+          <input type="file" id="inpFontUi" accept=".ttf,.otf,.woff,.woff2" class="hidden" onchange="prosesUploadFont(event, 'ui', bukaSetelanTampilan)">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">🎨 Pilih Tema Warna Aplikasi</b>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${themeBtns}</div>
 
       <div id="customColorBox" class="${state.uiTheme === 'custom' ? '' : 'hidden'}" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); display:flex; gap:10px;">
@@ -460,20 +516,6 @@ function bukaSetelanTampilan() {
           <label style="font-size:11px; font-weight:700; display:block; margin-bottom:4px;">Warna Aksen</label>
           <input type="color" id="inpCustomAccent" value="${escapeHTML(state.customAccent || '#f59e0b')}" style="width:100%; height:36px; border:none; border-radius:8px;" onchange="ubahWarnaKustom()">
         </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">✨ Animasi Latar 3D Header</b>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        ${[
-          { id: 1, label: '🌙 Bulan & Bintang' },
-          { id: 2, label: '🌊 Gelombang Cahaya' },
-          { id: 3, label: '💠 Geometris Rub el Hizb' },
-          { id: 4, label: '✨ Partikel Lembut' }
-        ].map(bg => `
-          <button type="button" class="btn-small ${(state.bgHeader || 3) === bg.id ? '' : 'alt'}" onclick="gantiBgHeader3D(${bg.id})">${bg.label}</button>
-        `).join('')}
       </div>
     </div>
 
@@ -500,6 +542,34 @@ function bukaSetelanTampilan() {
       <button type="button" class="btn" style="margin-bottom:0;" onclick="simpanLabelLegenda()">💾 Simpan Keterangan Nilai</button>
     </div>
   `, { onBack: () => bukaPengaturan() });
+}
+
+async function ubahPresetFont(targetType, val) {
+  if (targetType === 'arab') {
+    state.arabFont = val;
+  } else {
+    state.uiFont = val;
+  }
+  terapkanFontKustom();
+  await saveState(true);
+  showToast('✅ Gaya huruf berhasil diperbarui!');
+}
+
+async function hapusFontKustom(targetType) {
+  if (targetType === 'arab') {
+    localMedia.customArabFontData = '';
+    localMedia.customArabFontName = '';
+    state.arabFont = 'default';
+  } else {
+    localMedia.customUiFontData = '';
+    localMedia.customUiFontName = '';
+    state.uiFont = 'default';
+  }
+  await JurnalDB.set('app_media_v21', localMedia);
+  terapkanFontKustom();
+  await saveState(true);
+  bukaSetelanTampilan();
+  showToast('🗑️ File font kustom dihapus.');
 }
 
 async function pilihTemaAplikasi(themeId) {
