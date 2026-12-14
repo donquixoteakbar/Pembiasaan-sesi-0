@@ -103,6 +103,7 @@ function bukaProfilLengkapMurid(stId) {
           <div style="font-size:11px; opacity:0.85;">Tuntas: <b>${doneCount}</b> dari <b>${totalCols}</b> target ayat</div>
           ${!isPeerReadOnlyMode ? `
             <div style="display:flex; gap:6px; margin-top:7px; flex-wrap:wrap;">
+              <button type="button" class="btn-small" style="font-size:10px; padding:4px 8px;" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
               <button type="button" class="btn-small alt" style="font-size:10px; padding:4px 8px;" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Ganti Foto</button>
               ${stPhoto ? `<button type="button" class="btn-small danger" style="font-size:10px; padding:4px 8px;" onclick="hapusFotoMurid(${st.id})">🗑️ Hapus</button>` : ''}
               <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="mulaiCropFotoMurid(event, ${st.id})">
