@@ -3,36 +3,58 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.2';
-const APP_RELEASE_DATETIME = '14 Desember 2026 • Pukul 18:00 WIB';
+const APP_VERSION = '2.3';
+const APP_RELEASE_DATETIME = '14 Desember 2026 • Pukul 18:30 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.2 (Rilis Terbaru)',
+    ver: 'Versi 2.3 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
     added: [
-      'Animasi Header 3D Full-Width (4 Adegan): Pemandangan 3D Bergerak, Ka\'bah & Tawaf 3D, Masjid 3D Bergerak, serta Huruf Hijaiyah (Sambung & Terpisah), Nomor Arab & Harakat Berterbangan 3D',
-      'Pengaturan Custom Khat Arab (Mushaf) & Font Huruf Utama dengan pilihan preset maupun upload file font sendiri (.ttf, .otf, .woff, .woff2) yang tersimpan offline di perangkat'
+      'Galeri Pemilih 20 Avatar 3D Bawaan (10 Pasang Couple Cowok & Cewek) untuk profil Guru dan Santri',
+      'Filter kategori avatar berdasarkan Pasangan (Couple 1–10), Cowok, dan Cewek dengan penyimpanan otomatis ke memori offline'
     ],
     simplified: [
-      'Penyesuaian otomatis lebar panggung 3D terhadap ukuran layar HP agar objek bergerak penuh dari ujung kiri ke ujung kanan header'
+      'Pratinjau foto profil guru dan santri langsung terlihat di menu Identitas & Kelola Murid'
     ]
   },
   {
-    ver: 'Versi 2.1',
-    date: '10 Desember 2026',
+    ver: 'Versi 2.2',
+    date: '14 Desember 2026',
     added: [
-      'Sinkronisasi Cloud mandiri berbasis Cloudflare Workers & D1 Database',
-      'Pintu Masuk Dua Jalur: Dasbor Pimpinan Lembaga & Jalur Pantau Rekan Guru (Read-Only sukarela)',
-      'Layar Pratinjau (Preview) dengan Zoom sebelum mengunduh laporan JPG & PDF (A4/F4)',
-      'Pemotongan halaman PDF otomatis tepat di garis antar-baris murid',
-      'Profil Murid Edisi Emas Mumtaz (100%) & Perak (75–99%), cropper foto profil & grafik perkembangan'
+      'Animasi Header 3D Full-Width (4 Adegan): Pemandangan 3D Bergerak, Ka\'bah & Tawaf 3D, Masjid 3D Bergerak, serta Huruf Hijaiyah, Nomor Arab & Harakat Berterbangan 3D',
+      'Pengaturan Custom Khat Arab (Mushaf) & Font Huruf Utama dengan pilihan preset maupun upload file font sendiri (.ttf, .otf, .woff, .woff2)'
     ],
     simplified: [
-      'Indikator sinkronisasi cloud diringkas menjadi titik status mungil di sebelah nama guru',
-      'Ikon keluar mode layar penuh melayang semi-transparan dan dapat digeser bebas'
+      'Penyesuaian otomatis lebar panggung 3D terhadap ukuran layar HP'
     ]
   }
+];
+
+// ==========================================
+// DAFTAR 20 AVATAR BAWAAN (10 PASANG COUPLE COWOK & CEWEK)
+// ==========================================
+const DEFAULT_AVATARS = [
+  { pair: 1, gender: 'cowok', theme: 'Couple 01 • Rajut Krem', file: 'cowok/couple_01_cowok_rajut_krem.png' },
+  { pair: 1, gender: 'cewek', theme: 'Couple 01 • Rajut Krem', file: 'cewek/couple_01_cewek_rajut_krem.png' },
+  { pair: 2, gender: 'cowok', theme: 'Couple 02 • Muslim Putih Emas', file: 'cowok/couple_02_cowok_koko_putih_peci_hitam.png' },
+  { pair: 2, gender: 'cewek', theme: 'Couple 02 • Muslim Putih Emas', file: 'cewek/couple_02_cewek_hijab_putih_emas.png' },
+  { pair: 3, gender: 'cowok', theme: 'Couple 03 • Batik Navy Emas', file: 'cowok/couple_03_cowok_batik_navy_emas.png' },
+  { pair: 3, gender: 'cewek', theme: 'Couple 03 • Batik Navy Emas', file: 'cewek/couple_03_cewek_batik_navy_emas.png' },
+  { pair: 4, gender: 'cowok', theme: 'Couple 04 • Varsity Hijau', file: 'cowok/couple_04_cowok_varsity_hijau.png' },
+  { pair: 4, gender: 'cewek', theme: 'Couple 04 • Varsity Hijau', file: 'cewek/couple_04_cewek_varsity_hijau.png' },
+  { pair: 5, gender: 'cowok', theme: 'Couple 05 • Hoodie Biru', file: 'cowok/couple_05_cowok_hoodie_biru_headphone.png' },
+  { pair: 5, gender: 'cewek', theme: 'Couple 05 • Hoodie Biru', file: 'cewek/couple_05_cewek_hoodie_biru_headphone.png' },
+  { pair: 6, gender: 'cowok', theme: 'Couple 06 • Kardigan Terakota', file: 'cowok/couple_06_cowok_kardigan_terakota.png' },
+  { pair: 6, gender: 'cewek', theme: 'Couple 06 • Kardigan Terakota', file: 'cewek/couple_06_cewek_kardigan_terakota_baret.png' },
+  { pair: 7, gender: 'cowok', theme: 'Couple 07 • Wisuda Tahfidz', file: 'cowok/couple_07_cowok_toga_wisuda.png' },
+  { pair: 7, gender: 'cewek', theme: 'Couple 07 • Wisuda Tahfidz', file: 'cewek/couple_07_cewek_hijab_toga_wisuda.png' },
+  { pair: 8, gender: 'cowok', theme: 'Couple 08 • Denim Mustard', file: 'cowok/couple_08_cowok_jaket_denim_mustard.png' },
+  { pair: 8, gender: 'cewek', theme: 'Couple 08 • Denim Mustard', file: 'cewek/couple_08_cewek_jaket_denim_mustard.png' },
+  { pair: 9, gender: 'cowok', theme: 'Couple 09 • Blazer Marun', file: 'cowok/couple_09_cowok_blazer_marun.png' },
+  { pair: 9, gender: 'cewek', theme: 'Couple 09 • Blazer Marun', file: 'cewek/couple_09_cewek_blazer_marun.png' },
+  { pair: 10, gender: 'cowok', theme: 'Couple 10 • Muslim Toska', file: 'cowok/couple_10_cowok_kurta_toska_peci_putih.png' },
+  { pair: 10, gender: 'cewek', theme: 'Couple 10 • Muslim Toska', file: 'cewek/couple_10_cewek_hijab_toska.png' }
 ];
 
 // ==========================================
@@ -237,7 +259,6 @@ function terapkanFontKustom() {
   const uiChoice = state.uiFont || 'default';
   const arabChoice = state.arabFont || 'default';
 
-  // Muat font web preset jika dipilih
   const webFonts = [];
   if (['Poppins', 'Nunito', 'Merriweather'].includes(uiChoice)) {
     webFonts.push(uiChoice.replace(/\s+/g, '+') + ':wght@400;600;700;800');
