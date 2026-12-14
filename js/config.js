@@ -3,39 +3,34 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.1';
-const APP_RELEASE_DATETIME = '10 Desember 2026 • Pukul 12:30 WIB';
+const APP_VERSION = '2.2';
+const APP_RELEASE_DATETIME = '14 Desember 2026 • Pukul 18:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.1 (Rilis Terbaru)',
+    ver: 'Versi 2.2 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
     added: [
-      'Sinkronisasi Cloud mandiri berbasis Cloudflare Workers & D1 Database (tanpa ketergantungan pihak ketiga)',
-      'Pintu Masuk Dua Jalur: Dasbor Pimpinan Lembaga (Kepala Sekolah, Ketua Tahfidz, Sekretaris, Bendahara) & Jalur Pantau Rekan Guru (Read-Only sukarela)',
-      'Backup Gabungan Seluruh Kelas dari Dasbor Pimpinan dalam 1 file JSON',
-      'Layar Pratinjau (Preview) dengan Zoom sebelum mengunduh atau membagikan laporan JPG & PDF (A4/F4)',
-      'Pemotongan halaman PDF otomatis tepat di garis antar-baris murid + lebar kolom nama murid fleksibel agar nama tidak terpotong',
-      'Unggah foto tanda tangan dari galeri dengan pembersih latar belakang kertas putih otomatis (transparan)',
-      'Pemilih warna kustom bebas (Custom Color Picker) selain 7 tema bawaan',
-      'Profil Murid Edisi Emas Mumtaz (100%) & Perak (75–99%), foto profil murid dengan cropper lingkaran & zoom layar penuh, serta grafik perkembangan geser horizontal'
+      'Animasi Header 3D Full-Width (4 Adegan): Pemandangan 3D Bergerak, Ka\'bah & Tawaf 3D, Masjid 3D Bergerak, serta Huruf Hijaiyah (Sambung & Terpisah), Nomor Arab & Harakat Berterbangan 3D',
+      'Pengaturan Custom Khat Arab (Mushaf) & Font Huruf Utama dengan pilihan preset maupun upload file font sendiri (.ttf, .otf, .woff, .woff2) yang tersimpan offline di perangkat'
     ],
     simplified: [
-      'Indikator sinkronisasi cloud diringkas menjadi titik status mungil di sebelah nama guru',
-      'Ikon keluar mode layar penuh melayang semi-transparan dan dapat digeser bebas',
-      'Seluruh buku panduan diperbarui menjadi 9 bab lengkap'
+      'Penyesuaian otomatis lebar panggung 3D terhadap ukuran layar HP agar objek bergerak penuh dari ujung kiri ke ujung kanan header'
     ]
   },
   {
-    ver: 'Versi 2.0',
-    date: '08 Desember 2026',
+    ver: 'Versi 2.1',
+    date: '10 Desember 2026',
     added: [
-      'Mushaf Al-Qur\'an Utsmani interaktif dengan pewarnaan hukum tajwid, audio murottal per ayat & mode Uji Tutup Kata',
-      'Bank Preset Metode Ummi lengkap Juz 1 sampai Juz 30',
-      'Mode Simak satu per satu dengan navigasi geser kartu & Roda Uji Acak murid'
+      'Sinkronisasi Cloud mandiri berbasis Cloudflare Workers & D1 Database',
+      'Pintu Masuk Dua Jalur: Dasbor Pimpinan Lembaga & Jalur Pantau Rekan Guru (Read-Only sukarela)',
+      'Layar Pratinjau (Preview) dengan Zoom sebelum mengunduh laporan JPG & PDF (A4/F4)',
+      'Pemotongan halaman PDF otomatis tepat di garis antar-baris murid',
+      'Profil Murid Edisi Emas Mumtaz (100%) & Perak (75–99%), cropper foto profil & grafik perkembangan'
     ],
     simplified: [
-      'Penyimpanan lokal berbasis IndexedDB berkapasitas besar untuk menampung foto & riwayat harian'
+      'Indikator sinkronisasi cloud diringkas menjadi titik status mungil di sebelah nama guru',
+      'Ikon keluar mode layar penuh melayang semi-transparan dan dapat digeser bebas'
     ]
   }
 ];
@@ -105,10 +100,12 @@ let state = {
   uiTheme: 'daylight',
   customPrimary: '#0284c7',
   customAccent: '#f59e0b',
+  uiFont: 'default',
+  arabFont: 'default',
   tblFontSize: 13,
   cellWidth: 44,
   guideFontSize: 14,
-  bgHeader: 3,
+  bgHeader: 2,
   targetDate: '',
   meetingsPerWeek: 3,
   legend: {
@@ -130,7 +127,11 @@ let localMedia = {
   photo: '',
   ttdGuru: '',
   ttdKepsek: '',
-  studentPhotos: {}
+  studentPhotos: {},
+  customUiFontData: '',
+  customUiFontName: '',
+  customArabFontData: '',
+  customArabFontName: ''
 };
 
 let currentDate = getTodayYMD();
@@ -155,7 +156,7 @@ function getCloudBaseUrl() {
 }
 
 // ==========================================
-// FUNGSI BANTU TANGGAL, TEKS, PIN, MODAL & TEMA
+// FUNGSI BANTU TANGGAL, TEKS, PIN, MODAL, TEMA & FONT
 // ==========================================
 function escapeHTML(str) {
   if (str === null || str === undefined) return '';
@@ -232,6 +233,78 @@ function shiftHexColor(hex, amount) {
   }
 }
 
+function terapkanFontKustom() {
+  const uiChoice = state.uiFont || 'default';
+  const arabChoice = state.arabFont || 'default';
+
+  // Muat font web preset jika dipilih
+  const webFonts = [];
+  if (['Poppins', 'Nunito', 'Merriweather'].includes(uiChoice)) {
+    webFonts.push(uiChoice.replace(/\s+/g, '+') + ':wght@400;600;700;800');
+  }
+  if (['Scheherazade New', 'Noto Naskh Arabic', 'Lateef'].includes(arabChoice)) {
+    webFonts.push(arabChoice.replace(/\s+/g, '+') + ':wght@400;700');
+  }
+
+  let linkEl = document.getElementById('dynamicWebFontLink');
+  if (webFonts.length > 0) {
+    if (!linkEl) {
+      linkEl = document.createElement('link');
+      linkEl.id = 'dynamicWebFontLink';
+      linkEl.rel = 'stylesheet';
+      document.head.appendChild(linkEl);
+    }
+    linkEl.href = `https://fonts.googleapis.com/css2?${webFonts.map(f => 'family=' + f).join('&')}&display=swap`;
+  }
+
+  let fontFaceRules = '';
+  let uiFamily = `'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+  let arabFamily = `'Amiri', 'Scheherazade New', 'Traditional Arabic', serif`;
+
+  if (uiChoice === 'custom' && localMedia.customUiFontData) {
+    fontFaceRules += `
+      @font-face {
+        font-family: 'CustomUserUiFont';
+        src: url('${localMedia.customUiFontData}');
+        font-display: swap;
+      }
+    `;
+    uiFamily = `'CustomUserUiFont', 'Segoe UI', Roboto, sans-serif`;
+  } else if (uiChoice !== 'default' && uiChoice !== 'custom') {
+    uiFamily = `'${uiChoice}', 'Segoe UI', Roboto, sans-serif`;
+  }
+
+  if (arabChoice === 'custom' && localMedia.customArabFontData) {
+    fontFaceRules += `
+      @font-face {
+        font-family: 'CustomUserArabFont';
+        src: url('${localMedia.customArabFontData}');
+        font-display: swap;
+      }
+    `;
+    arabFamily = `'CustomUserArabFont', 'Amiri', serif`;
+  } else if (arabChoice !== 'default' && arabChoice !== 'custom') {
+    arabFamily = `'${arabChoice}', 'Amiri', serif`;
+  }
+
+  let styleEl = document.getElementById('dynamicCustomFontStyle');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamicCustomFontStyle';
+    document.head.appendChild(styleEl);
+  }
+
+  styleEl.textContent = `
+    ${fontFaceRules}
+    body, button, input, select, textarea, .modal-box, .sheet-wrap {
+      font-family: ${uiFamily} !important;
+    }
+    .ayat-reader-box, .ayat-verse-item, .khat-arab-preview {
+      font-family: ${arabFamily} !important;
+    }
+  `;
+}
+
 function terapkanTemaDanUkuran() {
   const root = document.documentElement;
   const theme = state.uiTheme || 'daylight';
@@ -258,6 +331,8 @@ function terapkanTemaDanUkuran() {
   root.style.setProperty('--tbl-font', fs + 'px');
   root.style.setProperty('--cell-w', cw + 'px');
   root.style.setProperty('--cell-h', Math.max(42, fs * 3.4) + 'px');
+
+  terapkanFontKustom();
 }
 
 function showModal(title, bodyHTML, options = {}) {
