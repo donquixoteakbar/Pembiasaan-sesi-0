@@ -67,11 +67,51 @@ const JurnalDB = {
 };
 
 // ==========================================
-// PENGOLAH MEDIA LOKAL (LOGO, FOTO GURU & TANDA TANGAN TRANSPARAN)
+// PENGOLAH MEDIA LOKAL (LOGO, FOTO, TTD & UPLOAD FILE FONT)
 // ==========================================
 async function saveMedia(key, dataUrl) {
   localMedia[key] = dataUrl;
   await JurnalDB.set('app_media_v21', localMedia);
+}
+
+function prosesUploadFont(event, targetType, onDoneCallback) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const validExt = /\.(ttf|otf|woff|woff2)$/i;
+  if (!validExt.test(file.name)) {
+    alert('Format file tidak didukung. Pilih file font berakhiran .ttf, .otf, .woff, atau .woff2');
+    event.target.value = '';
+    return;
+  }
+
+  if (file.size > 6 * 1024 * 1024) {
+    alert('Ukuran file font terlalu besar (maksimal 6 MB).');
+    event.target.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    const dataUrl = ev.target.result;
+    if (targetType === 'arab') {
+      localMedia.customArabFontData = dataUrl;
+      localMedia.customArabFontName = file.name;
+      state.arabFont = 'custom';
+    } else {
+      localMedia.customUiFontData = dataUrl;
+      localMedia.customUiFontName = file.name;
+      state.uiFont = 'custom';
+    }
+
+    await JurnalDB.set('app_media_v21', localMedia);
+    terapkanFontKustom();
+    await saveState(true);
+    showToast(`✅ Font "${file.name}" berhasil diterapkan!`, 'online');
+    if (typeof onDoneCallback === 'function') onDoneCallback();
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
 }
 
 function prosesGambar(event, key) {
