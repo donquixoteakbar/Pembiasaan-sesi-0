@@ -20,6 +20,12 @@
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
+  <script>
+window.onerror = function(msg, src, line) {
+  alert('Error JS:\n' + msg + '\nFile: ' + src + '\nBaris: ' + line);
+};
+</script>
+
 
   <!-- LAYAR PEMUATAN -->
   <div id="loadingScreen" class="loading-overlay" style="display:none;">
