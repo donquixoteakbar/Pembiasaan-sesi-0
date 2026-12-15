@@ -1,5 +1,5 @@
 // ==========================================
-// PENYIMPANAN LOKAL TAHAN BANTING (INDEXEDDB + CACHE OFFLINE HEMAT EGRESS)
+// PENYIMPANAN LOKAL TAHAN BANTING (INDEXEDDB + FALLBACK LOCALSTORAGE)
 // ==========================================
 const JurnalDB = {
   db: null,
@@ -61,37 +61,49 @@ const JurnalDB = {
   },
   _setLS(key, val) {
     try {
-      if (key === 'avatar_blob_cache_v1' || key === 'mushaf_surah_cache_v1') return;
+      if (key === 'cached_default_avatars_v23' || key === 'mushaf_cache_v23') return;
       localStorage.setItem('JH_V21_' + key, JSON.stringify(val));
     } catch (e) { /* Abaikan jika kuota LS penuh, IDB yang utama */ }
   }
 };
 
 // ==========================================
-// PRE-DOWNLOAD & CACHE OFFLINE AVATAR + MUSHAF KE INDEXEDDB (0 EGRESS BERULANG)
+// CACHE PERMANEN 20 AVATAR 3D & MUSHAF DI INDEXEDDB (0 EGRESS)
 // ==========================================
-async function initOfflineCachesFromIDB() {
-  const savedAvatars = await JurnalDB.get('avatar_blob_cache_v1');
-  if (savedAvatars && typeof savedAvatars === 'object') {
-    avatarBlobCache = savedAvatars;
+async function muatCacheAvatarDariIDB() {
+  const saved = await JurnalDB.get('cached_default_avatars_v23');
+  if (saved && typeof saved === 'object') {
+    cachedDefaultAvatars = saved;
   }
-  const savedMushaf = await JurnalDB.get('mushaf_surah_cache_v1');
-  if (savedMushaf && typeof savedMushaf === 'object') {
-    mushafSurahCache = savedMushaf;
-  }
+  return cachedDefaultAvatars;
 }
 
-async function precacheAllAvatarsToIDB() {
-  if (typeof DEFAULT_AVATARS === 'undefined') return;
-  let updated = false;
+function getAvatarDataUrl(relPath) {
+  if (!relPath) return '';
+  if (cachedDefaultAvatars && cachedDefaultAvatars[relPath]) {
+    return cachedDefaultAvatars[relPath];
+  }
+  return 'assets/avatars/' + relPath;
+}
 
-  for (const av of DEFAULT_AVATARS) {
-    if (avatarBlobCache[av.file]) continue;
+async function preloadDefaultAvatarsToIDB(forceRefresh = false) {
+  await muatCacheAvatarDariIDB();
+  const list = typeof DEFAULT_AVATARS !== 'undefined' ? DEFAULT_AVATARS : [];
+  if (list.length === 0) return;
+
+  const missing = forceRefresh
+    ? list
+    : list.filter(item => !cachedDefaultAvatars[item.file]);
+
+  if (missing.length === 0) return;
+
+  let updated = false;
+  for (const item of missing) {
     try {
       const dataUrl = await new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const size = 240;
+          const size = 260;
           const c = document.createElement('canvas');
           c.width = size;
           c.height = size;
@@ -101,100 +113,215 @@ async function precacheAllAvatarsToIDB() {
           ctx.drawImage(img, 0, 0, size, size);
           resolve(c.toDataURL('image/jpeg', 0.85));
         };
-        img.onerror = () => resolve(null);
-        img.src = 'assets/avatars/' + av.file;
+        img.onerror = () => resolve('');
+        img.src = 'assets/avatars/' + item.file;
       });
       if (dataUrl) {
-        avatarBlobCache[av.file] = dataUrl;
+        cachedDefaultAvatars[item.file] = dataUrl;
         updated = true;
       }
-    } catch (e) {}
+    } catch (e) { /* lanjutkan item berikutnya */ }
   }
 
   if (updated) {
-    await JurnalDB.set('avatar_blob_cache_v1', avatarBlobCache);
+    await JurnalDB.set('cached_default_avatars_v23', cachedDefaultAvatars);
   }
 }
 
-async function simpanSurahKeCacheMushaf(surahNum, verses) {
-  if (!surahNum || !Array.isArray(verses) || verses.length === 0) return;
-  mushafSurahCache[String(surahNum)] = {
-    savedAt: Date.now(),
-    verses
-  };
-  await JurnalDB.set('mushaf_surah_cache_v1', mushafSurahCache);
-}
+// ==========================================
+// CACHE TEKS MUSHAF PER SURAH DI INDEXEDDB
+// ==========================================
+const JurnalMushafCache = {
+  mem: null,
+  async _load() {
+    if (this.mem) return this.mem;
+    const saved = await JurnalDB.get('mushaf_cache_v23');
+    this.mem = (saved && typeof saved === 'object') ? saved : {};
+    return this.mem;
+  },
+  async getSurah(surahNum) {
+    const store = await this._load();
+    return store[String(surahNum)] || null;
+  },
+  async setSurah(surahNum, data) {
+    const store = await this._load();
+    store[String(surahNum)] = data;
+    await JurnalDB.set('mushaf_cache_v23', store);
+  }
+};
 
-async function precacheSurahsForMushaf(surahList) {
-  if (!Array.isArray(surahList) || surahList.length === 0) return;
-  for (const s of surahList) {
-    const sNum = typeof cariNomorSurah === 'function' ? cariNomorSurah(s.name) : null;
-    if (!sNum || mushafSurahCache[String(sNum)]) continue;
-    try {
-      const res = await fetch(`https://api.alquran.cloud/v1/surah/${sNum}/editions/quran-uthmani,id.indonesian`);
-      if (!res.ok) continue;
-      const json = await res.json();
-      const arabAyahs = (json.data && json.data[0] && json.data[0].ayahs) || [];
-      const indoAyahs = (json.data && json.data[1] && json.data[1].ayahs) || [];
-      const verses = arabAyahs.map((a, idx) => ({
-        num: a.numberInSurah,
-        globalNum: a.number,
-        arab: a.text,
-        indo: indoAyahs[idx] ? indoAyahs[idx].text : ''
-      }));
-      if (verses.length > 0) {
-        await simpanSurahKeCacheMushaf(sNum, verses);
+// ==========================================
+// SINKRONISASI AVATAR, FOTO & TTD KE CLOUD PAYLOAD (AGAR TIDAK HILANG SAAT LOGIN ULANG)
+// ==========================================
+function perkecilDataUrlUntukCloud(dataUrl, maxDim = 150, isPng = false) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !dataUrl.startsWith('data:image')) {
+      resolve(dataUrl || '');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+        else { w = Math.round(w * (maxDim / h)); h = maxDim; }
       }
-    } catch (e) {}
-  }
-}
-
-// ==========================================
-// SINKRONISASI MEDIA & AVATAR KE CLOUD D1 (ANTI-HILANG SAAT LOGIN ULANG)
-// ==========================================
-function sinkronkanMediaKeStateCloud() {
-  if (!state.cloudMedia) {
-    state.cloudMedia = { logo: '', photo: '', ttdGuru: '', ttdKepsek: '', studentCustomPhotos: {} };
-  }
-  state.cloudMedia.logo = localMedia.logo || '';
-  state.cloudMedia.photo = state.guruAvatarCode ? '' : (localMedia.photo || '');
-  state.cloudMedia.ttdGuru = localMedia.ttdGuru || '';
-  state.cloudMedia.ttdKepsek = localMedia.ttdKepsek || '';
-
-  const customMap = {};
-  (state.students || []).forEach(st => {
-    if (!st.avatarCode && localMedia.studentPhotos && localMedia.studentPhotos[st.id]) {
-      customMap[st.id] = localMedia.studentPhotos[st.id];
-    }
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!isPng) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.78));
+    };
+    img.onerror = () => resolve('');
+    img.src = dataUrl;
   });
-  state.cloudMedia.studentCustomPhotos = customMap;
 }
 
-async function pulihkanMediaDariCloud(remotePayload) {
-  if (!remotePayload) return;
-  const cm = remotePayload.cloudMedia || {};
+async function syncMediaToStatePayload() {
+  if (!state.customMediaSync) state.customMediaSync = {};
 
-  if (cm.logo) localMedia.logo = cm.logo;
-  if (cm.ttdGuru) localMedia.ttdGuru = cm.ttdGuru;
-  if (cm.ttdKepsek) localMedia.ttdKepsek = cm.ttdKepsek;
-
-  if (remotePayload.guruAvatarCode) {
-    localMedia.photo = getAvatarImageSrc(remotePayload.guruAvatarCode);
-  } else if (cm.photo) {
-    localMedia.photo = cm.photo;
+  // 1. Foto / Avatar Guru
+  if (state.guruAvatar) {
+    delete state.customMediaSync.photo;
+  } else if (localMedia.photo) {
+    state.customMediaSync.photo = await perkecilDataUrlUntukCloud(localMedia.photo, 180, false);
+  } else {
+    delete state.customMediaSync.photo;
   }
 
+  // 2. Logo Sekolah & Tanda Tangan
+  if (localMedia.logo) {
+    state.customMediaSync.logo = await perkecilDataUrlUntukCloud(localMedia.logo, 180, true);
+  }
+  if (localMedia.ttdGuru) {
+    state.customMediaSync.ttdGuru = await perkecilDataUrlUntukCloud(localMedia.ttdGuru, 240, true);
+  } else {
+    delete state.customMediaSync.ttdGuru;
+  }
+  if (localMedia.ttdKepsek) {
+    state.customMediaSync.ttdKepsek = await perkecilDataUrlUntukCloud(localMedia.ttdKepsek, 240, true);
+  }
+
+  // 3. Foto Kustom Murid (yang bukan avatar bawaan)
+  const customStPhotos = {};
+  const photosMap = localMedia.studentPhotos || {};
+  for (const st of (state.students || [])) {
+    if (!st.avatar && photosMap[st.id]) {
+      customStPhotos[st.id] = await perkecilDataUrlUntukCloud(photosMap[st.id], 140, false);
+    }
+  }
+  state.customMediaSync.studentPhotos = customStPhotos;
+}
+
+async function hydrateLocalMediaFromState(targetState = state) {
+  await preloadDefaultAvatarsToIDB(false);
   if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
-  const customMap = cm.studentCustomPhotos || {};
-  (remotePayload.students || []).forEach(st => {
-    if (st.avatarCode) {
-      localMedia.studentPhotos[st.id] = getAvatarImageSrc(st.avatarCode);
-    } else if (customMap[st.id]) {
-      localMedia.studentPhotos[st.id] = customMap[st.id];
+  const cms = targetState.customMediaSync || {};
+
+  // 1. Pulihkan Foto / Avatar Guru
+  if (targetState.guruAvatar) {
+    localMedia.photo = getAvatarDataUrl(targetState.guruAvatar);
+  } else if (cms.photo) {
+    localMedia.photo = cms.photo;
+  }
+
+  // 2. Pulihkan Logo & Tanda Tangan
+  if (cms.logo) localMedia.logo = cms.logo;
+  if (cms.ttdGuru) localMedia.ttdGuru = cms.ttdGuru;
+  if (cms.ttdKepsek) localMedia.ttdKepsek = cms.ttdKepsek;
+
+  // 3. Pulihkan Avatar / Foto Masing-Masing Murid
+  const customSt = cms.studentPhotos || {};
+  for (const st of (targetState.students || [])) {
+    if (st.avatar) {
+      localMedia.studentPhotos[st.id] = getAvatarDataUrl(st.avatar);
+    } else if (customSt[st.id]) {
+      localMedia.studentPhotos[st.id] = customSt[st.id];
     }
-  });
+  }
+
+  // 4. Gabungkan Logo, Alamat & TTD Kepala Madrasah Terpusat dari Pimpinan jika ada
+  if (targetState.kodeLembaga) {
+    const meta = await muatMetadataLembaga(targetState.kodeLembaga, false);
+    if (meta) {
+      if (meta.logo && !localMedia.logo) localMedia.logo = meta.logo;
+      if (meta.ttdKepsek) localMedia.ttdKepsek = meta.ttdKepsek;
+      if (meta.kepsek && !targetState.kepsek) targetState.kepsek = meta.kepsek;
+      if (meta.alamat && !targetState.alamat) targetState.alamat = meta.alamat;
+      if (meta.kota && !targetState.kota) targetState.kota = meta.kota;
+    }
+  }
 
   await JurnalDB.set('app_media_v21', localMedia);
+}
+
+// ==========================================
+// METADATA LEMBAGA TERPUSAT (TIM PIMPINAN, PENGUMUMAN, KOP & TTD KEPSEK)
+// ==========================================
+async function muatMetadataLembaga(kodeLembaga, forceServer = false) {
+  const kode = String(kodeLembaga || '').trim().toUpperCase();
+  if (!kode) return null;
+
+  const cacheKey = 'lembaga_meta_' + kode;
+  if (!forceServer) {
+    const localMeta = await JurnalDB.get(cacheKey);
+    if (localMeta) {
+      lembagaMetaCache = localMeta;
+      // Segarkan diam-diam di latar belakang jika online
+      if (isCloudConfigured()) {
+        tarikDataCloudBySyncId('LEMBAGA_META_' + kode).then(async (row) => {
+          if (row && row.payload) {
+            lembagaMetaCache = row.payload;
+            await JurnalDB.set(cacheKey, row.payload);
+          }
+        }).catch(() => {});
+      }
+      return localMeta;
+    }
+  }
+
+  if (!isCloudConfigured()) return lembagaMetaCache;
+  try {
+    const row = await tarikDataCloudBySyncId('LEMBAGA_META_' + kode);
+    if (row && row.payload) {
+      lembagaMetaCache = row.payload;
+      await JurnalDB.set(cacheKey, row.payload);
+      return row.payload;
+    }
+  } catch (e) { /* abaikan jika offline */ }
+  return lembagaMetaCache;
+}
+
+async function simpanMetadataLembaga(kodeLembaga, metaObj) {
+  const kode = String(kodeLembaga || '').trim().toUpperCase();
+  if (!kode) return false;
+  metaObj.kodeLembaga = kode;
+  metaObj.updatedAt = Date.now();
+  lembagaMetaCache = metaObj;
+  await JurnalDB.set('lembaga_meta_' + kode, metaObj);
+
+  if (!isCloudConfigured()) return true;
+  try {
+    const res = await fetch(`${getCloudBaseUrl()}/upsert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sync_id: 'LEMBAGA_META_' + kode,
+        kode_lembaga: kode,
+        allow_peer: false,
+        payload: metaObj,
+        updated_at: new Date().toISOString()
+      })
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
 }
 
 // ==========================================
@@ -202,8 +329,6 @@ async function pulihkanMediaDariCloud(remotePayload) {
 // ==========================================
 async function saveMedia(key, dataUrl) {
   localMedia[key] = dataUrl;
-  if (key === 'photo') state.guruAvatarCode = '';
-  sinkronkanMediaKeStateCloud();
   await JurnalDB.set('app_media_v21', localMedia);
 }
 
@@ -254,7 +379,7 @@ function prosesGambar(event, key) {
   reader.onload = function(ev) {
     const img = new Image();
     img.onload = async function() {
-      const maxDim = 220;
+      const maxDim = 320;
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
@@ -263,16 +388,17 @@ function prosesGambar(event, key) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
-      const compressed = c.toDataURL('image/jpeg', 0.78);
+      const compressed = c.toDataURL('image/jpeg', 0.84);
+      if (key === 'photo') state.guruAvatar = '';
       await saveMedia(key, compressed);
-      if (state.setupDone) await saveState(false);
+      await saveState(false);
 
       if (key === 'logo' && document.getElementById('prevLogo')) document.getElementById('prevLogo').src = compressed;
       if (key === 'photo') {
         if (document.getElementById('prevFoto')) document.getElementById('prevFoto').src = compressed;
         if (document.getElementById('hdrFoto')) document.getElementById('hdrFoto').src = compressed;
       }
-      showToast('✅ Gambar berhasil diperbarui & disinkronkan!');
+      showToast('✅ Gambar berhasil diperbarui!');
     };
     img.src = ev.target.result;
   };
@@ -287,7 +413,7 @@ function prosesGambarTandaTangan(event, mediaKey, onDoneCallback) {
   reader.onload = function(ev) {
     const img = new Image();
     img.onload = async function() {
-      const maxW = 340;
+      const maxW = 420;
       let w = img.width, h = img.height;
       if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
 
@@ -313,7 +439,7 @@ function prosesGambarTandaTangan(event, mediaKey, onDoneCallback) {
       ctx.putImageData(imgData, 0, 0);
       const pngTransparent = c.toDataURL('image/png');
       await saveMedia(mediaKey, pngTransparent);
-      if (state.setupDone) await saveState(false);
+      await saveState(false);
       showToast('✅ Foto tanda tangan berhasil dibuat transparan!');
       if (typeof onDoneCallback === 'function') onDoneCallback();
     };
@@ -328,9 +454,9 @@ function prosesGambarTandaTangan(event, mediaKey, onDoneCallback) {
 // ==========================================
 async function saveState(skipCloud = false) {
   if (isPeerReadOnlyMode) return;
-  sinkronkanMediaKeStateCloud();
   state.updatedAt = Date.now();
   state.deviceId = DEVICE_ID;
+  await syncMediaToStatePayload();
   await JurnalDB.set('app_state_v21', state);
   if (!skipCloud) {
     clearTimeout(syncDebounceTimer);
@@ -348,8 +474,8 @@ async function kirimKeOnlineOtomatis() {
     return;
   }
 
-  sinkronkanMediaKeStateCloud();
   updateSyncDot('syncing');
+  await syncMediaToStatePayload();
   const recordFull = {
     sync_id: state.syncId,
     kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
@@ -409,17 +535,14 @@ async function cekUpdateDariServer(silent = false) {
     const remoteState = row.payload;
     if ((remoteState.updatedAt || 0) > (state.updatedAt || 0) || !silent) {
       state = { ...state, ...remoteState, setupDone: true };
-      await pulihkanMediaDariCloud(remoteState);
+      await hydrateLocalMediaFromState(state);
       await JurnalDB.set('app_state_v21', state);
       terapkanTemaDanUkuran();
       perbaruiHeaderUI();
       renderTabel();
-      if (!silent) showToast('✅ Data, foto & avatar terbaru berhasil dimuat!', 'online');
+      if (!silent) showToast('✅ Data terbaru dari Cloudflare D1 berhasil dimuat!', 'online');
     } else if (!silent) {
       showToast('Data Anda sudah paling mutakhir.', 'online');
-    }
-    if (state.kodeLembaga) {
-      await sinkronkanKopDanPengumumanLembaga(state.kodeLembaga);
     }
     lastSyncErrorMsg = '';
     updateSyncDot('online');
@@ -427,78 +550,6 @@ async function cekUpdateDariServer(silent = false) {
     lastSyncErrorMsg = e && e.message ? e.message : 'Offline';
     updateSyncDot('error');
     if (!silent) showToast('Gagal memeriksa pembaruan: ' + lastSyncErrorMsg, 'error');
-  }
-}
-
-// ==========================================
-// SINKRONISASI METADATA LEMBAGA (TIM PIMPINAN, PENGUMUMAN, KOP & TTD KEPSEK)
-// ==========================================
-async function ambilMetadataLembaga(kodeLembaga) {
-  const kode = String(kodeLembaga || '').trim().toUpperCase();
-  if (!kode || !isCloudConfigured()) return null;
-  try {
-    const res = await fetch(`${getCloudBaseUrl()}/institution?kode_lembaga=${encodeURIComponent(kode)}`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data && data.meta) {
-      institutionMetaCache = data.meta;
-      await JurnalDB.set(`lembaga_meta_${kode}`, data.meta);
-      return data.meta;
-    }
-  } catch (e) {
-    const localMeta = await JurnalDB.get(`lembaga_meta_${kode}`);
-    if (localMeta) {
-      institutionMetaCache = localMeta;
-      return localMeta;
-    }
-  }
-  return null;
-}
-
-async function simpanMetadataLembaga(kodeLembaga, metaObj) {
-  const kode = String(kodeLembaga || '').trim().toUpperCase();
-  if (!kode || !isCloudConfigured()) throw new Error('Kode Lembaga atau server tidak valid.');
-  const res = await fetch(`${getCloudBaseUrl()}/institution`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kode_lembaga: kode, meta: metaObj })
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error((err && err.error) ? err.error : `HTTP ${res.status}`);
-  }
-  const data = await res.json();
-  institutionMetaCache = data.meta || metaObj;
-  await JurnalDB.set(`lembaga_meta_${kode}`, institutionMetaCache);
-  return institutionMetaCache;
-}
-
-async function sinkronkanKopDanPengumumanLembaga(kodeLembaga) {
-  const meta = await ambilMetadataLembaga(kodeLembaga);
-  if (!meta) return;
-
-  const kop = meta.kop || {};
-  let changed = false;
-  if (kop.sekolah && !state.sekolah) { state.sekolah = kop.sekolah; changed = true; }
-  if (kop.alamat) { state.alamat = kop.alamat; changed = true; }
-  if (kop.kota) { state.kota = kop.kota; changed = true; }
-  if (kop.kepsek) { state.kepsek = kop.kepsek; changed = true; }
-
-  if (kop.logo) {
-    localMedia.logo = kop.logo;
-  }
-  if (kop.ttdKepsek) {
-    localMedia.ttdKepsek = kop.ttdKepsek;
-  }
-  if (kop.logo || kop.ttdKepsek) {
-    await JurnalDB.set('app_media_v21', localMedia);
-  }
-  if (changed) {
-    await JurnalDB.set('app_state_v21', state);
-    if (typeof perbaruiHeaderUI === 'function') perbaruiHeaderUI();
-  }
-  if (typeof renderBannerPengumumanLembaga === 'function') {
-    renderBannerPengumumanLembaga(meta.announcement || null);
   }
 }
 
@@ -539,7 +590,7 @@ function prosesImportJSON(event) {
         if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
         await JurnalDB.set('app_media_v21', localMedia);
       }
-      await pulihkanMediaDariCloud(importedState);
+      await hydrateLocalMediaFromState(state);
       await JurnalDB.set('app_state_v21', state);
       terapkanTemaDanUkuran();
       tutupModal();
