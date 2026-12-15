@@ -307,16 +307,11 @@ async function simpanMetadataLembaga(kodeLembaga, metaObj) {
 
   if (!isCloudConfigured()) return true;
   try {
-    const res = await fetch(`${getCloudBaseUrl()}/upsert`, {
+    // Kontrak Worker: POST /?action=save — seluruh body disimpan sebagai "state" (field camelCase)
+    const res = await fetch(`${getCloudBaseUrl()}/?action=save`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sync_id: 'LEMBAGA_META_' + kode,
-        kode_lembaga: kode,
-        allow_peer: false,
-        payload: metaObj,
-        updated_at: new Date().toISOString()
-      })
+      body: JSON.stringify({ ...metaObj, syncId: 'LEMBAGA_META_' + kode, kodeLembaga: kode, allowPeer: false })
     });
     return res.ok;
   } catch (e) {
@@ -450,6 +445,100 @@ function prosesGambarTandaTangan(event, mediaKey, onDoneCallback) {
 }
 
 // ==========================================
+// ADAPTER WORKER (?action=save|load) + INDEKS DAFTAR KELAS PER LEMBAGA
+// Worker hanya punya perintah save & load, jadi fitur daftar kelas portal Pimpinan
+// dan daftar rekan guru dibangun dari baris indeks: DAFTAR_KELAS_<KODE> & DAFTAR_LEMBAGA_ALL
+// ==========================================
+const IDX_KODE_ALL = 'DAFTAR_LEMBAGA_ALL';
+
+async function muatRowMentah(syncId) {
+  try {
+    const cleanId = encodeURIComponent(String(syncId || '').trim());
+    const res = await fetch(`${getCloudBaseUrl()}/?action=load&syncId=${cleanId}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data && data.state) ? data.state : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function simpanRowMentah(syncId, objBody) {
+  try {
+    const res = await fetch(`${getCloudBaseUrl()}/?action=save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...objBody, syncId })
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function buatEntriIndeksDariState(st) {
+  return {
+    syncId: st.syncId,
+    guru: st.guru || '',
+    kelas: st.kelas || '',
+    sekolah: st.sekolah || '',
+    kodeLembaga: String(st.kodeLembaga || '').toUpperCase(),
+    allowPeer: !!st.allowPeerView,
+    jumlahSantri: (st.students || []).length,
+    updatedAt: st.updatedAt || 0
+  };
+}
+
+// Dipanggil setelah setiap save jurnal sukses: daftarkan/segarkan entri kelas ini
+async function perbaruiIndeksJurnal(st) {
+  const kode = String(st.kodeLembaga || '').trim().toUpperCase();
+  if (!kode || !st.syncId) return;
+  const idxId = 'DAFTAR_KELAS_' + kode;
+  const entry = buatEntriIndeksDariState(st);
+
+  const idxRow = (await muatRowMentah(idxId)) || { isIndex: true, kodeLembaga: kode, entries: {} };
+  if (!idxRow.entries || typeof idxRow.entries !== 'object') idxRow.entries = {};
+  idxRow.entries[entry.syncId] = entry;
+  idxRow.updatedAt = Date.now();
+  await simpanRowMentah(idxId, idxRow);
+
+  // Registri seluruh lembaga (untuk Pantau Rekan lintas lembaga) — hanya ditulis saat kode baru
+  const regRow = (await muatRowMentah(IDX_KODE_ALL)) || { isIndex: true, kodes: [] };
+  if (!Array.isArray(regRow.kodes)) regRow.kodes = [];
+  if (!regRow.kodes.includes(kode)) {
+    regRow.kodes.push(kode);
+    regRow.updatedAt = Date.now();
+    await simpanRowMentah(IDX_KODE_ALL, regRow);
+  }
+}
+
+async function muatEntriIndeksLembaga(kodeLembaga) {
+  const kode = String(kodeLembaga || '').trim().toUpperCase();
+  if (!kode) return [];
+  const idxRow = await muatRowMentah('DAFTAR_KELAS_' + kode);
+  const entries = (idxRow && idxRow.entries && typeof idxRow.entries === 'object') ? Object.values(idxRow.entries) : [];
+  return entries.filter(e => e && e.syncId);
+}
+
+async function muatEntriRekanSemua() {
+  const regRow = await muatRowMentah(IDX_KODE_ALL);
+  const kodes = (regRow && Array.isArray(regRow.kodes)) ? regRow.kodes : [];
+  const semua = [];
+  for (const kd of kodes) {
+    const list = await muatEntriIndeksLembaga(kd);
+    semua.push(...list.filter(e => e && e.allowPeer === true));
+  }
+  return semua;
+}
+
+// Unduh state lengkap banyak jurnal sekaligus (untuk dasbor Pimpinan & Pantau Rekan)
+async function muatStateJurnalBanyak(syncIds) {
+  const daftar = Array.from(new Set(syncIds || []));
+  const hasil = await Promise.all(daftar.map(id => muatRowMentah(id)));
+  return hasil.filter(Boolean);
+}
+
+// ==========================================
 // PENYIMPANAN STATE & SINKRONISASI CLOUDFLARE WORKER + D1
 // ==========================================
 async function saveState(skipCloud = false) {
@@ -476,16 +565,12 @@ async function kirimKeOnlineOtomatis() {
 
   updateSyncDot('syncing');
   await syncMediaToStatePayload();
-  const recordFull = {
-    sync_id: state.syncId,
-    kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
-    allow_peer: !!state.allowPeerView,
-    payload: state,
-    updated_at: new Date().toISOString()
-  };
+  // Kontrak Worker: POST /?action=save — seluruh body disimpan sebagai "state",
+  // kolom kunci dibaca dari field syncId / kodeLembaga / allowPeer (camelCase).
+  const recordFull = { ...state, allowPeer: !!state.allowPeerView };
 
   try {
-    const res = await fetch(`${getCloudBaseUrl()}/upsert`, {
+    const res = await fetch(`${getCloudBaseUrl()}/?action=save`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(recordFull)
@@ -496,6 +581,8 @@ async function kirimKeOnlineOtomatis() {
       lastSyncErrorMsg = '';
       const now = new Date();
       lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      // Segarkan indeks daftar kelas & daftar lembaga (untuk portal Pimpinan & Pantau Rekan)
+      perbaruiIndeksJurnal(state).catch(() => {});
     } else {
       const errData = await res.json().catch(() => null);
       lastSyncErrorMsg = (errData && errData.error) ? errData.error : `HTTP ${res.status}`;
@@ -511,14 +598,16 @@ async function tarikDataCloudBySyncId(syncId) {
   if (!isCloudConfigured()) {
     throw new Error('URL Worker Cloudflare belum diisi di js/config.js.');
   }
-  const cleanId = encodeURIComponent(syncId.trim());
-  const res = await fetch(`${getCloudBaseUrl()}/get?sync_id=${cleanId}`);
+  const cleanId = encodeURIComponent(String(syncId || '').trim());
+  // Kontrak Worker: GET /?action=load&syncId=... — 404 berarti kode jurnal belum ada di D1
+  const res = await fetch(`${getCloudBaseUrl()}/?action=load&syncId=${cleanId}`);
+  if (res.status === 404) return null;
   if (!res.ok) {
     const errData = await res.json().catch(() => null);
     throw new Error((errData && errData.error) ? errData.error : `Gagal terhubung ke Worker (HTTP ${res.status}).`);
   }
   const data = await res.json();
-  return data && data.row ? data.row : null;
+  return data && data.state ? { payload: data.state, updated_at: data.updatedAt } : null;
 }
 
 async function cekUpdateDariServer(silent = false) {
@@ -527,9 +616,11 @@ async function cekUpdateDariServer(silent = false) {
   try {
     const row = await tarikDataCloudBySyncId(state.syncId);
     if (!row || !row.payload) {
-      lastSyncErrorMsg = 'Data belum ditemukan di database D1';
-      updateSyncDot('error');
-      if (!silent) showToast('Data belum ditemukan di server.', 'error');
+      // Kode jurnal belum ada di D1 — unggah data lokal sebagai isi awal (self-healing,
+      // juga menangani data hasil impor file JSON & perangkat baru)
+      lastSyncErrorMsg = 'Data belum ada di server — mengunggah dari perangkat ini...';
+      updateSyncDot('syncing');
+      await kirimKeOnlineOtomatis();
       return;
     }
     const remoteState = row.payload;
@@ -592,6 +683,13 @@ function prosesImportJSON(event) {
       }
       await hydrateLocalMediaFromState(state);
       await JurnalDB.set('app_state_v21', state);
+      // Perbarui waktu supaya data impor dianggap paling baru, lalu langsung unggah ke cloud
+      state.updatedAt = Date.now();
+      await JurnalDB.set('app_state_v21', state);
+      if (state.syncId) {
+        showToast('☁️ Mengunggah data impor ke Cloudflare...', 'online');
+        await kirimKeOnlineOtomatis();
+      }
       terapkanTemaDanUkuran();
       tutupModal();
       masukKeAplikasi();
