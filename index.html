@@ -18,6 +18,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/print.css">
+  <link rel="stylesheet" href="css/export-fix.css">
 </head>
 <body>
   <script>
@@ -36,10 +38,10 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- 1. LAYAR AWAL MINIMALIS & WIZARD PENDAFTARAN BERTAHAP     -->
   <!-- ========================================================= -->
-  <div id="welcomeScreen" class="welcome-screen">
+  <div id="setupScreen" class="welcome-screen">
     <div class="welcome-container">
       <!-- Header Identitas Aplikasi (Ketuk 5x untuk Pintu Rahasia Pimpinan) -->
-      <div class="welcome-brand" id="welcomeSecretTrigger" onclick="handleSecretLeaderTap()">
+      <div class="welcome-brand" id="welcomeSecretTrigger" onclick="handleSecretPimpinanTap()">
         <div class="welcome-logo-badge">📖</div>
         <h1 class="welcome-title">Jurnal Hafalan Pro</h1>
         <p class="welcome-subtitle">Buku Digital Tahfidz &amp; Tilawah Al-Qur'an</p>
@@ -50,7 +52,7 @@ window.onerror = function(msg, src, line) {
 
       <!-- 3 Tombol Utama Layar Awal -->
       <div id="welcomeMainMenu" class="welcome-menu-card">
-        <button type="button" class="btn-welcome primary" onclick="bukaModalMasukGuru()">
+        <button type="button" class="btn-welcome primary" onclick="bukaModalLoginGuru()">
           <span class="btn-w-ico">🔑</span>
           <span class="btn-w-text">
             <b>Masuk ke Jurnal Kelas</b>
@@ -59,7 +61,7 @@ window.onerror = function(msg, src, line) {
           <span class="btn-w-arrow">›</span>
         </button>
 
-        <button type="button" class="btn-welcome accent" onclick="bukaWizardDaftarBaru()">
+        <button type="button" class="btn-welcome accent" onclick="mulaiWizardDaftarGuru()">
           <span class="btn-w-ico">✨</span>
           <span class="btn-w-text">
             <b>Buat Jurnal Kelas Baru</b>
@@ -68,7 +70,7 @@ window.onerror = function(msg, src, line) {
           <span class="btn-w-arrow">›</span>
         </button>
 
-        <button type="button" class="btn-welcome secondary" onclick="bukaModalPantauRekan()">
+        <button type="button" class="btn-welcome secondary" onclick="bukaModalLoginRekan()">
           <span class="btn-w-ico">🤝</span>
           <span class="btn-w-text">
             <b>Pantau Rekan Guru</b>
@@ -97,36 +99,36 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- 2. DASBOR PIMPINAN LEMBAGA (KEPALA MADRASAH & TIM)        -->
   <!-- ========================================================= -->
-  <div id="pimpinanDashboard" class="pimpinan-screen hidden">
+  <div id="pimpinanApp" class="pimpinan-screen hidden">
     <header class="pim-header">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div style="min-width:0;">
           <div class="pim-badge-top">🏛️ PORTAL PIMPINAN LEMBAGA</div>
-          <h2 id="pimHdrSekolah" class="pim-hdr-title">Nama Madrasah</h2>
-          <div id="pimHdrSub" class="pim-hdr-sub">Kode: - • Pimpinan</div>
+          <h2 id="pimSekolahTitle" class="pim-hdr-title">Nama Madrasah</h2>
+          <div id="pimKodeSub" class="pim-hdr-sub">Kode: - • Pimpinan</div>
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button type="button" class="btn-hdr-icon" title="Muat Ulang Data" onclick="refreshDataPimpinan()">🔄</button>
-          <button type="button" class="btn-hdr-icon danger" title="Keluar Portal" onclick="keluarDasborPimpinan()">🚪</button>
+          <button type="button" class="btn-hdr-icon" title="Muat Ulang Data" onclick="muatUlangDasborPimpinan()">🔄</button>
+          <button type="button" class="btn-hdr-icon danger" title="Keluar Portal" onclick="keluarDariPimpinan()">🚪</button>
         </div>
       </div>
 
       <!-- Tab Navigasi Dasbor Pimpinan -->
       <div class="pim-nav-tabs">
-        <button type="button" class="pim-tab active" id="pimTabBtn_overview" onclick="gantiTabPimpinan('overview')">📊 Kelas</button>
-        <button type="button" class="pim-tab" id="pimTabBtn_search" onclick="gantiTabPimpinan('search')">🔍 Santri</button>
-        <button type="button" class="pim-tab" id="pimTabBtn_announce" onclick="gantiTabPimpinan('announce')">📢 Kop &amp; Info</button>
-        <button type="button" class="pim-tab" id="pimTabBtn_leaders" onclick="gantiTabPimpinan('leaders')">👔 Tim</button>
+        <button type="button" class="pim-tab active" id="pimTabBtn_overview" onclick="setTabDasborPimpinan('kelas')">📊 Kelas</button>
+        <button type="button" class="pim-tab" id="pimTabBtn_search" onclick="setTabDasborPimpinan('cari')">🔍 Santri</button>
+        <button type="button" class="pim-tab" id="pimTabBtn_announce" onclick="setTabDasborPimpinan('kop')">📢 Kop &amp; Info</button>
+        <button type="button" class="pim-tab" id="pimTabBtn_leaders" onclick="setTabDasborPimpinan('tim')">👔 Tim</button>
       </div>
     </header>
 
-    <main id="pimpinanTabBody" class="pim-body"></main>
+    <main id="pimpinanBody" class="pim-body"></main>
   </div>
 
   <!-- ========================================================= -->
   <!-- 3. APLIKASI UTAMA JURNAL HAFALAN KELAS                    -->
   <!-- ========================================================= -->
-  <div id="appMain" class="app-main hidden">
+  <div id="mainApp" class="app-main hidden">
     <!-- Banner Mode Pantau Rekan / Pimpinan Read-Only -->
     <div id="readOnlyBanner" class="ro-banner hidden">
       <span id="readOnlyBannerText">👁️ Mode Pantau (Read-Only)</span>
@@ -181,9 +183,41 @@ window.onerror = function(msg, src, line) {
       </div>
     </section>
 
-    <!-- Tabel Penilaian Utama -->
-    <main id="tableWrap" class="table-wrap">
-      <table id="dataTable" class="jurnal-table"></table>
+    <!-- Tabel Penilaian Utama (workspace + sheet = panggung ekspor JPG/PDF) -->
+    <main id="workspace" class="table-wrap">
+      <div id="sheet" class="sheet">
+        <!-- KOP SURAT RESMI (MUNCUL SAAT EKSPOR JPG/PDF) -->
+        <div class="export-banner">
+          <img id="exLogo" class="ex-logo" src="" alt="Logo">
+          <div class="ex-kop-tengah">
+            <h1 id="exSekolah">NAMA SEKOLAH</h1>
+            <div class="ex-kop-alamat" id="exAlamat"></div>
+            <div class="ex-kop-judul">LAPORAN CAPAIAN HAFALAN AL-QUR'AN</div>
+            <div class="ex-kop-sub">Kelas: <b id="exKelas">-</b> &bull; Tanggal: <b id="exTanggal">-</b> <span id="exTargetInfo"></span></div>
+          </div>
+          <img id="exGuruFoto" class="ex-guru-foto" src="" alt="Guru">
+        </div>
+
+        <table id="dataTable" class="jurnal-table"></table>
+
+        <!-- FOOTER TANDA TANGAN & QR CODE VERIFIKASI -->
+        <div class="export-footer">
+          <div class="export-legend-row">
+            <div>
+              <b>Keterangan Nilai:</b>
+              <span style="margin-left:8px;"><b>✓</b> = <span id="legGoodText">Lancar</span></span>
+              <span style="margin-left:8px;"><b>B</b> = <span id="legMidText">Baik</span></span>
+              <span style="margin-left:8px;"><b>-b</b> = <span id="legBadText">Belum lancar</span></span>
+              <span style="margin-left:8px;"><b>✕</b> = <span id="legNoteText">Absen</span></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; text-align:right;">
+              <span style="font-size:9px; color:#64748b;">Scan QR<br>Validasi</span>
+              <canvas id="exQrCanvas" width="66" height="66" style="border:1px solid #cbd5e1; border-radius:4px;"></canvas>
+            </div>
+          </div>
+          <div class="export-signatures" id="exportSignatures"></div>
+        </div>
+      </div>
       <div class="app-watermark table-bottom-wm">
         Jurnal Hafalan Pro &bull; Dikembangkan oleh <b>Ali Akbar</b>
       </div>
@@ -213,7 +247,7 @@ window.onerror = function(msg, src, line) {
         <span class="nav-ico">📅</span>
         <span class="nav-lbl">Kalender</span>
       </button>
-      <button type="button" class="nav-item" onclick="bukaMenuEkspor()">
+      <button type="button" class="nav-item" onclick="bukaMenuBagikan()">
         <span class="nav-ico">📤</span>
         <span class="nav-lbl">Bagikan</span>
       </button>
@@ -248,6 +282,7 @@ window.onerror = function(msg, src, line) {
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
   <script src="js/config.js"></script>
+  <script src="js/ummi-data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/mushaf.js"></script>
   <script src="js/table-simak.js"></script>

@@ -36,10 +36,159 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+// ==========================================
+// 1B. FUNGSI PENGHUBUNG (HELPER) GLOBAL
+// Dipanggil oleh app.js, table-simak.js, export-print.js & index.html.
+// Implementasi diselesaikan kembali agar seluruh modul terhubung.
+// ==========================================
+
+// --- Konversi format kelas (bridge ke parseKelasInfo di config.js) ---
+function parseKelasValue(kelasStr) {
+  const info = parseKelasInfo(kelasStr);
+  return { tingkat: info.tingkat, rombel: info.code };
+}
+
+function formatKelasLengkap(tingkat, rombelCode) {
+  const info = parseKelasInfo(`${String(tingkat || '1').trim()} ${String(rombelCode || 'H').trim()}`);
+  return {
+    short: info.shortLabel,
+    legacy: info.legacyLabel,
+    fullName: info.full,
+    friendlyLabel: info.friendlyLabel,
+    labelLansia: info.friendlyLabel
+  };
+}
+
+// --- Sumber gambar avatar & foto ---
+function getAvatarImageSrc(relFile) {
+  return getAvatarDataUrl(relFile);
+}
+
+function getStudentPhotoSrc(st) {
+  if (!st) return '';
+  if (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) {
+    return localMedia.studentPhotos[st.id];
+  }
+  if (st.avatar) return getAvatarDataUrl(st.avatar);
+  if (st.avatarCode) return getAvatarDataUrl(st.avatarCode); // kompatibilitas data lama
+  return '';
+}
+
+function getGuruPhotoSrc() {
+  if (localMedia.photo) return localMedia.photo;
+  if (state.guruAvatar) return getAvatarDataUrl(state.guruAvatar);
+  return '';
+}
+
+// --- Cache offline & sinkronisasi media lembaga ---
+async function initOfflineCachesFromIDB() {
+  try {
+    await muatCacheAvatarDariIDB();
+  } catch (e) { /* cache avatar bersifat opsional saat offline pertama */ }
+}
+
+async function pulihkanMediaDariCloud(targetState) {
+  return hydrateLocalMediaFromState(targetState || state);
+}
+
+function precacheAllAvatarsToIDB() {
+  return preloadDefaultAvatarsToIDB(false);
+}
+
+async function sinkronkanKopDanPengumumanLembaga(kodeLembaga) {
+  const meta = await muatMetadataLembaga(kodeLembaga, false);
+  if (!meta) return;
+  if (meta.logo && !localMedia.logo) localMedia.logo = meta.logo;
+  if (meta.ttdKepsek && !localMedia.ttdKepsek) localMedia.ttdKepsek = meta.ttdKepsek;
+  if (meta.kepsek && !state.kepsek) state.kepsek = meta.kepsek;
+  if (meta.alamat && !state.alamat) state.alamat = meta.alamat;
+  if (meta.kota && !state.kota) state.kota = meta.kota;
+  perbaruiHeaderUI();
+  renderBannerPengumumanLembaga(meta.announcement);
+}
+
+// --- Layar awal minimalis + kartu Lanjut Cepat ---
+function renderLayarAwal() {
+  const wEl = document.getElementById('setupScreen');
+  if (!wEl) return;
+  wEl.classList.remove('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('pimpinanApp').classList.add('hidden');
+  const menuEl = document.getElementById('welcomeMainMenu');
+  if (menuEl) menuEl.classList.remove('hidden');
+  const wizEl = document.getElementById('wizardContainer');
+  if (wizEl) wizEl.classList.add('hidden');
+
+  const resumeBox = document.getElementById('quickResumeBox');
+  if (resumeBox) {
+    if (state && state.setupDone && state.guru) {
+      const kInfo = parseKelasValue(state.kelas);
+      const kLabel = formatKelasLengkap(kInfo.tingkat, kInfo.rombel).short;
+      resumeBox.classList.remove('hidden');
+      resumeBox.innerHTML = `
+        <div class="quick-resume-card">
+          <div style="min-width:0; flex:1;">
+            <span style="font-size:10px; font-weight:900; color:var(--green); text-transform:uppercase;">📌 Jurnal Tersimpan di HP Ini</span>
+            <b style="display:block; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(state.guru)}</b>
+            <small style="font-size:11px; color:var(--muted);">Kelas ${escapeHTML(kLabel)} &bull; ${escapeHTML(state.sekolah || '')}</small>
+          </div>
+          <button type="button" class="btn-small" style="padding:9px 12px; font-size:12px;" onclick="lanjutkanSesiTersimpan()">Lanjut ▶</button>
+        </div>
+      `;
+    } else {
+      resumeBox.classList.add('hidden');
+      resumeBox.innerHTML = '';
+    }
+  }
+}
+
+function lanjutkanSesiTersimpan() {
+  isPeerReadOnlyMode = false;
+  isPimpinanMode = false;
+  masukKeAplikasi();
+}
+
+// --- Keluar dari Mode Pantau (Read-Only) kembali ke sesi sendiri ---
+async function keluarModePantau() {
+  tutupModal();
+  isPeerReadOnlyMode = false;
+  isPimpinanMode = false;
+  try {
+    // Pulihkan state milik guru sendiri dari penyimpanan lokal perangkat
+    const savedState = await JurnalDB.get('app_state_v21');
+    if (savedState && savedState.setupDone) {
+      state = { ...state, ...savedState };
+      await hydrateLocalMediaFromState(state);
+    } else {
+      // Tidak ada sesi lokal tersimpan -> muat ulang agar state bersih
+      location.reload();
+      return;
+    }
+  } catch (e) { /* jika gagal, lanjutkan dengan state saat ini */ }
+  renderLayarAwal();
+}
+
+// --- Timpa versi auth-portals.js agar Layar Awal statis dipulihkan utuh ---
+function kembaliKeHalamanAwal() {
+  tutupModal();
+  isPeerReadOnlyMode = false;
+  isPimpinanMode = false;
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('pimpinanApp').classList.add('hidden');
+  renderLayarAwal();
+}
+
+// --- Kompatibilitas panggilan lama pada auth-portals.js ---
+function initDraggableFocusExit() {
+  if (typeof pasangGesturTombolKeluarFullscreen === 'function') {
+    pasangGesturTombolKeluarFullscreen();
+  }
+}
+
 function masukKeAplikasi() {
-  document.getElementById('welcomeScreen').classList.add('hidden');
-  document.getElementById('pimpinanDashboard').classList.add('hidden');
-  document.getElementById('appMain').classList.remove('hidden');
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('pimpinanApp').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
 
   const roBanner = document.getElementById('readOnlyBanner');
   const roText = document.getElementById('readOnlyBannerText');
@@ -161,7 +310,7 @@ function geserTanggal(deltaDays) {
 
 function fokusKeTabel() {
   tutupModal();
-  const wrap = document.getElementById('tableWrap');
+  const wrap = document.getElementById('workspace');
   if (wrap) wrap.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }
 
@@ -310,7 +459,7 @@ function bukaProfilLengkapMurid(stId) {
       ` : ''}
     </div>
 
-    <button type="button" class="btn gold" onclick="bukaPratinjauPiagamMurid(${st.id})">🏅 Cetak Piagam / Rapor Santri (JPG)</button>
+    <button type="button" class="btn gold" onclick="cetakPiagamMurid(${st.id})">🏅 Cetak Piagam / Rapor Santri (JPG)</button>
 
     <div class="card">
       <b style="font-size:12px; color:var(--green); display:block; margin-bottom:4px;">📖 Rincian Capaian Per Surah</b>
