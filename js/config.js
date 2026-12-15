@@ -3,13 +3,26 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.3';
-const APP_RELEASE_DATETIME = '15 Desember 2026 • Pukul 14:00 WIB';
+const APP_VERSION = '2.3.1';
+const APP_RELEASE_DATETIME = '15 Desember 2026 • Pukul 23:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.3 (Rilis Terbaru)',
+    ver: 'Versi 2.3.1 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Perbaikan jalur sinkronisasi ke Cloudflare D1: aplikasi kini memakai kontrak API Worker yang benar (?action=save & ?action=load) sehingga jurnal, avatar & metadata lembaga tersimpan di cloud',
+      'Data hasil impor file cadangan JSON otomatis langsung diunggah ke Cloudflare setelah impor',
+      'Jika kode jurnal belum ada di server, data lokal otomatis diunggah (self-healing) tanpa perlu setup ulang',
+      'Daftar kelas portal Pimpinan & daftar Pantau Rekan kini dibangun dari indeks cloud (DAFTAR_KELAS_<KODE> & DAFTAR_LEMBAGA_ALL)'
+    ],
+    simplified: [
+      'Status titik sinkronisasi lebih informatif saat kode jurnal belum terdaftar di server'
+    ]
+  },
+  {
+    ver: 'Versi 2.3',
+    date: '15 Desember 2026 • Pukul 14:00 WIB',
     added: [
       'Layar Awal Bersih & Pendaftaran Bertahap (Wizard 4 Langkah) dengan tombol Selanjutnya & Kembali ala aplikasi perbankan',
       'Pilihan Kelas Terstruktur (Kelas 1–6 & Rombel 1 H / 2 WB / 3 B / 4 WD / 5 G) lengkap dengan keterangan kode lama (seperti 3.2) & kepanjangan nama tokoh agar mudah bagi ustadz/ustadzah senior',
