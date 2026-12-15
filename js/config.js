@@ -3,42 +3,26 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.4';
-const APP_RELEASE_DATETIME = '14 Desember 2026 • Pukul 20:30 WIB';
+const APP_VERSION = '2.3';
+const APP_RELEASE_DATETIME = '15 Desember 2026 • Pukul 14:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.4 (Rilis Terbaru)',
+    ver: 'Versi 2.3 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
     added: [
-      'Layar Awal Minimalis dengan 3 tombol utama (Masuk Guru, Daftar Baru, Pantau Rekan) dan alur Pendaftaran Bertahap (Step-by-Step Wizard) per halaman lengkap dengan tombol Selanjutnya & Kembali',
-      'Pilihan Kelas Terstruktur & Ramah Guru Lansia: dropdown Tingkat (1–6) dan Rombel yang menampilkan kode baru sekaligus angka lama & kepanjangannya (H = Hasyim Asy\'ari [1], WB = Wahab Hasbullah [2], B = Bisri Samsuri [3], WD = Wahid Hasyim [4], G = Gus Dur [5])',
-      'Cache Offline Otomatis di IndexedDB (Hemat Egress Server): seluruh 20 gambar avatar bawaan dan teks Mushaf Al-Qur\'an diunduh sekali di awal lalu disimpan permanen di memori HP',
-      'Sinkronisasi Identitas Avatar, Foto Profil & Tanda Tangan ke Cloud D1 agar otomatis pulih saat keluar/masuk ulang atau berganti perangkat',
-      'Pintu Rahasia Portal Pimpinan Lembaga: ketuk Logo/Judul Aplikasi di layar awal sebanyak 5 kali untuk membuka akses Masuk & Pendaftaran Akun Pimpinan',
-      'Manajemen Tim Pimpinan Lembaga: melihat daftar seluruh pimpinan terdaftar beserta jabatan dan waktu pantau terakhir, serta kontrol akses oleh Kepala Madrasah',
-      'Klasemen & Perbandingan Antar-Kelas (1 H – 6 G) di Dasbor Pimpinan berdasarkan rata-rata persentase hafalan dan jumlah santri Mumtaz',
-      'Radar Keaktifan Jurnal Kelas (Hijau = aktif hari ini/kemarin, Kuning = 3–6 hari lalu, Merah = >7 hari belum diperbarui)',
-      'Pencarian Santri Lintas Kelas (Global Search) di Dasbor Pimpinan untuk melihat kelas, pembimbing, dan persentase hafalan santri secara instan',
-      'Papan Pengumuman Pimpinan yang otomatis tampil di layar utama jurnal seluruh guru dalam satu lembaga',
-      'Kop Sekolah & TTD Kepala Madrasah Terpusat: cukup diunggah sekali di akun pimpinan dan otomatis terpasang di laporan cetak semua guru',
-      'Ekspor Rekap Gabungan Se-Sekolah (CSV/Excel & Backup JSON) langsung dari Dasbor Pimpinan'
+      'Layar Awal Bersih & Pendaftaran Bertahap (Wizard 4 Langkah) dengan tombol Selanjutnya & Kembali ala aplikasi perbankan',
+      'Pilihan Kelas Terstruktur (Kelas 1–6 & Rombel 1 H / 2 WB / 3 B / 4 WD / 5 G) lengkap dengan keterangan kode lama (seperti 3.2) & kepanjangan nama tokoh agar mudah bagi ustadz/ustadzah senior',
+      'Galeri 20 Avatar 3D Couple (10 Cowok & 10 Cewek) untuk Guru, Kelola Santri, dan Kartu Profil Santri',
+      'Pre-Download & Cache Penuh ke IndexedDB (seluruh 20 avatar, foto profil, tanda tangan, dan teks Mushaf Al-Qur\'an diunduh sekali dan tersimpan permanen di perangkat untuk menghemat kuota/egress)',
+      'Sinkronisasi Avatar Santri & Guru ke Cloud D1 agar otomatis muncul kembali saat keluar lalu masuk ulang atau pindah perangkat',
+      'Pintu Rahasia Portal Pimpinan (ketuk Logo/Judul aplikasi 5× di layar awal) dengan akun individual tiap pimpinan & daftar Tim Pimpinan Lembaga',
+      '6 Fitur Eksklusif Akun Pimpinan: Klasemen Antar-Kelas, Radar Keaktifan Jurnal, Pencarian Santri Lintas Kelas, Papan Pengumuman Pimpinan ke semua guru, Kop & TTD Kepala Madrasah Terpusat, serta Unduh Rekap Gabungan Se-Sekolah'
     ],
     simplified: [
-      'Perbaikan zoom pratinjau Laporan JPG (60%–300%) agar memperbesar ukuran asli gambar dan dapat digeser 2 arah (atas-bawah & kiri-kanan)',
-      'Perbaikan Piagam Mumtaz agar menunggu pemuatan gambar tanda tangan Guru dan Kepala Madrasah hingga siap sebelum dicetak ke kanvas',
-      'Perbaikan perbesaran foto/avatar murid yang namanya mengandung tanda petik satu/apostrof agar 100% dapat diklik dan diperbesar'
-    ]
-  },
-  {
-    ver: 'Versi 2.3',
-    date: '14 Desember 2026 • Pukul 18:30 WIB',
-    added: [
-      'Galeri Pemilih 20 Avatar 3D Bawaan (10 Pasang Couple Cowok & Cewek) untuk profil Guru dan Santri',
-      'Filter kategori avatar berdasarkan Pasangan (Couple 1–10), Cowok, dan Cewek dengan penyimpanan otomatis ke memori offline'
-    ],
-    simplified: [
-      'Pratinjau foto profil guru dan santri langsung terlihat di menu Identitas & Kelola Murid'
+      'Perbaikan zoom pratinjau Laporan JPG agar bisa diperbesar tajam dan digeser ke segala arah (kiri-kanan & atas-bawah)',
+      'Perbaikan tanda tangan Guru & Kepala Madrasah pada pratinjau Piagam Mumtaz agar selalu muncul sempurna',
+      'Perbaikan pembesaran foto profil santri untuk nama yang mengandung tanda petik satu (apostrof)'
     ]
   },
   {
@@ -51,110 +35,111 @@ const CHANGELOG_DATA = [
     simplified: [
       'Penyesuaian otomatis lebar panggung 3D terhadap ukuran layar HP'
     ]
+  },
+  {
+    ver: 'Versi 2.1',
+    date: '12 Desember 2026',
+    added: [
+      'Profil Santri Edisi Emas (Mumtaz 100%) dengan efek konfeti perayaan & Edisi Perak (Mutqin >= 75%)',
+      'Cropper foto profil santri berbentuk lingkaran & pembesar foto profil layar penuh',
+      'Bank Preset Pembagian Blok Ayat Metode Ummi lengkap dari Juz 1 sampai Juz 30',
+      'Tanda tangan digital langsung di layar maupun unggah foto tanda tangan otomatis transparan'
+    ],
+    simplified: [
+      'Pemotongan halaman PDF (A4/F4) otomatis tepat di garis antar-baris santri agar tidak terpotong'
+    ]
+  },
+  {
+    ver: 'Versi 2.0',
+    date: '10 Desember 2026',
+    added: [
+      'Migrasi penuh ke penyimpanan hybrid IndexedDB (Offline-First) + Cloudflare Workers & D1 (Online Sync)',
+      'Mushaf Utsmani Digital dengan pewarnaan Tajwid, terjemah Indonesia, audio murottal per ayat & fitur uji Tutup Kata',
+      'Mode Simak Kartu Geser & Roda Uji Acak santri dan potongan ayat',
+      'Arsip riwayat harian per tanggal & arsip tutup semester'
+    ],
+    simplified: [
+      'Antarmuka ringan khusus perangkat Android tanpa ketergantungan layanan eksternal'
+    ]
   }
 ];
 
 // ==========================================
-// MASTER DATA KELAS (TINGKAT 1-6 & ROMBEL H/WB/B/WD/G)
+// DATA REFERENSI KELAS TERSTRUKTUR (1-6 & H, WB, B, WD, G)
 // ==========================================
 const KELAS_TINGKAT_LIST = ['1', '2', '3', '4', '5', '6'];
 
 const KELAS_ROMBEL_LIST = [
-  { num: '1', code: 'H', name: "Hasyim Asy'ari" },
-  { num: '2', code: 'WB', name: 'Wahab Hasbullah' },
-  { num: '3', code: 'B', name: 'Bisri Samsuri' },
-  { num: '4', code: 'WD', name: 'Wahid Hasyim' },
-  { num: '5', code: 'G', name: 'Gus Dur' }
+  { num: '1', code: 'H',  full: "Hasyim Asy'ari" },
+  { num: '2', code: 'WB', full: 'Wahab Hasbullah' },
+  { num: '3', code: 'B',  full: 'Bisri Samsuri' },
+  { num: '4', code: 'WD', full: 'Wahid Hasyim' },
+  { num: '5', code: 'G',  full: 'Gus Dur' }
 ];
 
-const JABATAN_PIMPINAN_LIST = [
-  'Kepala Madrasah / Mudir',
-  'Koordinator Tahfidz',
-  'Waka Kurikulum',
-  'Sekretaris Lembaga',
-  'Bendahara Lembaga'
-];
-
-function formatKelasLengkap(tingkat, rombelCode) {
+function buildKelasValue(tingkat, rombelNum) {
   const t = String(tingkat || '1').trim();
-  const c = String(rombelCode || 'H').trim().toUpperCase();
-  const rObj = KELAS_ROMBEL_LIST.find(r => r.code === c) || KELAS_ROMBEL_LIST[0];
+  const r = KELAS_ROMBEL_LIST.find(x => x.num === String(rombelNum) || x.code === String(rombelNum).toUpperCase());
+  if (!r) return t;
+  return `${t} ${r.code}`;
+}
+
+function parseKelasInfo(kelasStr) {
+  const raw = String(kelasStr || '').trim();
+  if (!raw) {
+    return {
+      tingkat: '1',
+      rombelNum: '1',
+      code: 'H',
+      full: "Hasyim Asy'ari",
+      shortLabel: '1 H',
+      legacyLabel: '1.1',
+      friendlyLabel: "1 H (Kode lama: 1.1 • Hasyim Asy'ari)"
+    };
+  }
+
+  // Cocokkan format baru "3 WB" atau format lama "3.2"
+  const mNew = raw.match(/^([1-6])\s*[-.]?\s*(H|WB|B|WD|G)$/i);
+  if (mNew) {
+    const t = mNew[1];
+    const c = mNew[2].toUpperCase();
+    const r = KELAS_ROMBEL_LIST.find(x => x.code === c) || KELAS_ROMBEL_LIST[0];
+    return {
+      tingkat: t,
+      rombelNum: r.num,
+      code: r.code,
+      full: r.full,
+      shortLabel: `${t} ${r.code}`,
+      legacyLabel: `${t}.${r.num}`,
+      friendlyLabel: `${t} ${r.code} (Kode lama: ${t}.${r.num} • ${r.full})`
+    };
+  }
+
+  const mOld = raw.match(/^([1-6])\s*[.]\s*([1-5])$/);
+  if (mOld) {
+    const t = mOld[1];
+    const n = mOld[2];
+    const r = KELAS_ROMBEL_LIST.find(x => x.num === n) || KELAS_ROMBEL_LIST[0];
+    return {
+      tingkat: t,
+      rombelNum: r.num,
+      code: r.code,
+      full: r.full,
+      shortLabel: `${t} ${r.code}`,
+      legacyLabel: `${t}.${r.num}`,
+      friendlyLabel: `${t} ${r.code} (Kode lama: ${t}.${r.num} • ${r.full})`
+    };
+  }
+
   return {
-    short: `${t} ${rObj.code}`,
-    legacy: `${t}.${rObj.num}`,
-    fullName: rObj.name,
-    labelLansia: `Kelas ${t} ${rObj.code} (kode lama: ${t}.${rObj.num} • ${rObj.name})`
+    tingkat: '1',
+    rombelNum: '1',
+    code: '',
+    full: '',
+    shortLabel: raw,
+    legacyLabel: raw,
+    friendlyLabel: raw
   };
-}
-
-function parseKelasValue(kelasStr) {
-  const raw = String(kelasStr || '').trim().toUpperCase();
-  const mDot = raw.match(/([1-6])\s*[.\-]\s*([1-5])/);
-  if (mDot) {
-    const rObj = KELAS_ROMBEL_LIST.find(r => r.num === mDot[2]) || KELAS_ROMBEL_LIST[0];
-    return { tingkat: mDot[1], rombel: rObj.code };
-  }
-  const mCode = raw.match(/([1-6])\s*(WB|WD|H|B|G)\b/);
-  if (mCode) {
-    return { tingkat: mCode[1], rombel: mCode[2] };
-  }
-  return { tingkat: '1', rombel: 'H' };
-}
-
-function getUrutanKelasScore(kelasStr) {
-  const p = parseKelasValue(kelasStr);
-  const tNum = parseInt(p.tingkat, 10) || 9;
-  const rObj = KELAS_ROMBEL_LIST.find(r => r.code === p.rombel);
-  const rNum = rObj ? parseInt(rObj.num, 10) : 9;
-  return tNum * 10 + rNum;
-}
-
-function buatHtmlPilihKelas(prefixId, currentKelasStr = '1 H', isDisabled = false) {
-  const parsed = parseKelasValue(currentKelasStr);
-  const disAttr = isDisabled ? 'disabled' : '';
-  const info = formatKelasLengkap(parsed.tingkat, parsed.rombel);
-
-  const tingkatOpts = KELAS_TINGKAT_LIST.map(t =>
-    `<option value="${t}" ${parsed.tingkat === t ? 'selected' : ''}>Kelas ${t}</option>`
-  ).join('');
-
-  const rombelOpts = KELAS_ROMBEL_LIST.map(r =>
-    `<option value="${r.code}" ${parsed.rombel === r.code ? 'selected' : ''}>${r.num} — ${r.code} (${r.name})</option>`
-  ).join('');
-
-  return `
-    <div style="display:flex; gap:8px;">
-      <div style="flex:0.85;">
-        <select id="${prefixId}_tingkat" class="form-control" onchange="updatePreviewPilihKelas('${prefixId}')" ${disAttr}>
-          ${tingkatOpts}
-        </select>
-      </div>
-      <div style="flex:1.45;">
-        <select id="${prefixId}_rombel" class="form-control" onchange="updatePreviewPilihKelas('${prefixId}')" ${disAttr}>
-          ${rombelOpts}
-        </select>
-      </div>
-    </div>
-    <div id="${prefixId}_preview" style="margin-top:6px; padding:7px 10px; border-radius:9px; background:var(--th-surah); border:1px solid var(--green); font-size:11px; color:var(--th-surah-ink); font-weight:700;">
-      ✅ Terpilih: <b>${escapeHTML(info.labelLansia)}</b>
-    </div>
-  `;
-}
-
-function updatePreviewPilihKelas(prefixId) {
-  const tEl = document.getElementById(`${prefixId}_tingkat`);
-  const rEl = document.getElementById(`${prefixId}_rombel`);
-  const pEl = document.getElementById(`${prefixId}_preview`);
-  if (!tEl || !rEl || !pEl) return;
-  const info = formatKelasLengkap(tEl.value, rEl.value);
-  pEl.innerHTML = `✅ Terpilih: <b>${escapeHTML(info.labelLansia)}</b>`;
-}
-
-function ambilNilaiPilihKelas(prefixId) {
-  const tEl = document.getElementById(`${prefixId}_tingkat`);
-  const rEl = document.getElementById(`${prefixId}_rombel`);
-  if (!tEl || !rEl) return '1 H';
-  return formatKelasLengkap(tEl.value, rEl.value).short;
 }
 
 // ==========================================
@@ -235,10 +220,10 @@ const DEVICE_ID = 'DEV_' + Math.random().toString(36).substring(2, 10) + '_' + D
 let state = {
   setupDone: false,
   guru: '',
-  guruAvatarCode: '',
+  guruAvatar: '',
   sekolah: '',
   alamat: '',
-  kelas: '1 H',
+  kelas: '',
   kota: '',
   kepsek: '',
   kodeLembaga: '',
@@ -267,13 +252,7 @@ let state = {
   surahs: [],
   history: {},
   archives: [],
-  cloudMedia: {
-    logo: '',
-    photo: '',
-    ttdGuru: '',
-    ttdKepsek: '',
-    studentCustomPhotos: {}
-  },
+  customMediaSync: {},
   updatedAt: 0,
   deviceId: DEVICE_ID
 };
@@ -290,17 +269,15 @@ let localMedia = {
   customArabFontName: ''
 };
 
-// Cache Offline di Memori + IndexedDB (Hemat Egress Server)
-let avatarBlobCache = {};
-let mushafSurahCache = {};
-let institutionMetaCache = null;
+let cachedDefaultAvatars = {};
+let lembagaMetaCache = null;
 
 let currentDate = getTodayYMD();
 let undoStack = [];
 let isPeerReadOnlyMode = false;
 let isPimpinanMode = false;
+let currentPimpinanAccount = null;
 let pimpinanClassesCache = [];
-let currentLeaderAccount = null;
 let peerClassesCache = [];
 let currentPimpinanKode = '';
 let lastSyncTimeStr = 'Belum pernah';
@@ -315,31 +292,6 @@ function isCloudConfigured() {
 
 function getCloudBaseUrl() {
   return CLOUD_API_URL.replace(/\/+$/, '');
-}
-
-function getAvatarImageSrc(relFile) {
-  if (!relFile) return '';
-  if (avatarBlobCache && avatarBlobCache[relFile]) {
-    return avatarBlobCache[relFile];
-  }
-  return 'assets/avatars/' + relFile;
-}
-
-function getStudentPhotoSrc(st) {
-  if (!st) return '';
-  if (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) {
-    return localMedia.studentPhotos[st.id];
-  }
-  if (st.avatarCode) {
-    return getAvatarImageSrc(st.avatarCode);
-  }
-  return '';
-}
-
-function getGuruPhotoSrc() {
-  if (localMedia.photo) return localMedia.photo;
-  if (state.guruAvatarCode) return getAvatarImageSrc(state.guruAvatarCode);
-  return '';
 }
 
 // ==========================================
