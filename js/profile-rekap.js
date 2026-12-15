@@ -17,6 +17,16 @@ function bukaPhotoViewer(src, title = 'Foto Profil') {
   overlay.classList.add('show');
 }
 
+// Pemanggil viewer berbasis ID angka murid (aman untuk nama bertanda petik seperti A'isyah / Mu'adz)
+function bukaPhotoViewerMurid(stId) {
+  const st = (state.students || []).find(s => String(s.id) === String(stId));
+  if (!st) return;
+  const defaultStSvg = "data:image/svg+xml;utf8,<svg viewBox='0 0 24 24' fill='%230284c7' xmlns='http://www.w3.org/2000/svg'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+  const avatarSrc = st.avatar ? getAvatarDataUrl(st.avatar) : '';
+  const stPhoto = avatarSrc || (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) || defaultStSvg;
+  bukaPhotoViewer(stPhoto, st.name || 'Foto Profil Santri');
+}
+
 function ubahZoomFotoViewer(delta) {
   viewerZoomScale = Math.min(3, Math.max(0.5, viewerZoomScale + delta));
   const img = document.getElementById('viewerImg');
@@ -52,7 +62,8 @@ function bukaProfilLengkapMurid(stId) {
       : `<span class="tier-badge-pill tier-badge-std">📖 PROGRES HAFALAN (${pct}%)</span>`;
 
   const defaultStSvg = "data:image/svg+xml;utf8,<svg viewBox='0 0 24 24' fill='%230284c7' xmlns='http://www.w3.org/2000/svg'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-  const stPhoto = (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) || '';
+  const avatarSrc = st.avatar ? getAvatarDataUrl(st.avatar) : '';
+  const stPhoto = avatarSrc || (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) || '';
 
   // Kumpulkan riwayat perkembangan harian untuk grafik geser horizontal
   const allDates = Object.keys(state.history || {}).filter(d => apakahTanggalTerisi(d)).sort();
@@ -96,7 +107,7 @@ function bukaProfilLengkapMurid(stId) {
     <div class="card ${tierCardClass}">
       <div style="display:flex; gap:12px; align-items:center;">
         <img src="${stPhoto || defaultStSvg}" class="student-avatar-lg ${ringClass}" alt="Foto Murid"
-          onclick="bukaPhotoViewer(this.src, '${escapeHTML(st.name)}')">
+          style="cursor:pointer;" onclick="bukaPhotoViewerMurid(${st.id})">
         <div style="flex:1; min-width:0;">
           ${badgeHTML}
           <h3 style="margin:5px 0 2px 0; font-size:16px;">${escapeHTML(st.name)}</h3>
@@ -183,13 +194,16 @@ async function simpanCatatanMurid(stId) {
 }
 
 async function hapusFotoMurid(stId) {
+  const st = (state.students || []).find(s => s.id === stId);
+  if (st) st.avatar = '';
   if (localMedia.studentPhotos && localMedia.studentPhotos[stId]) {
     delete localMedia.studentPhotos[stId];
-    await JurnalDB.set('app_media_v21', localMedia);
-    renderTabel();
-    bukaProfilLengkapMurid(stId);
-    showToast('🗑️ Foto profil murid dihapus.');
   }
+  await JurnalDB.set('app_media_v21', localMedia);
+  renderTabel();
+  await saveState(false);
+  bukaProfilLengkapMurid(stId);
+  showToast('🗑️ Foto / avatar murid dihapus.');
 }
 
 // ==========================================
@@ -298,10 +312,13 @@ async function simpanHasilCropMurid(stId) {
   const c = document.getElementById('cropCanvas');
   if (!c) return;
   const dataUrl = c.toDataURL('image/jpeg', 0.86);
+  const st = (state.students || []).find(s => s.id === stId);
+  if (st) st.avatar = '';
   if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
   localMedia.studentPhotos[stId] = dataUrl;
   await JurnalDB.set('app_media_v21', localMedia);
   renderTabel();
+  await saveState(false);
   bukaProfilLengkapMurid(stId);
   showToast('✅ Foto profil murid berhasil disimpan!');
 }
