@@ -959,11 +959,9 @@ async function eksekusiDaftarPimpinan() {
     meta.leaders.push(newLeader);
     await simpanMetadataLembaga(kodeLembaga, meta);
 
-    // Muat daftar kelas di lembaga tersebut
-    const res = await fetch(`${getCloudBaseUrl()}/list?kode_lembaga=${encodeURIComponent(kodeLembaga)}`);
-    const data = res.ok ? await res.json() : { rows: [] };
-    pimpinanClassesCache = (data.rows || [])
-      .map(r => r.payload)
+    // Muat daftar kelas di lembaga tersebut (via indeks D1)
+    const entriKelas = await muatEntriIndeksLembaga(kodeLembaga);
+    pimpinanClassesCache = (await muatStateJurnalBanyak(entriKelas.map(e => e.syncId)))
       .filter(p => p && String(p.kodeLembaga || '').toUpperCase() === kodeLembaga);
 
     currentPimpinanKode = kodeLembaga;
@@ -989,21 +987,9 @@ async function eksekusiLoginPimpinan() {
 
   showLoading('Memuat data lembaga & kelas...');
   try {
-    const [meta, res] = await Promise.all([
-      muatMetadataLembaga(kode, true),
-      fetch(`${getCloudBaseUrl()}/list?kode_lembaga=${encodeURIComponent(kode)}`)
-    ]);
-
-    if (!res.ok) {
-      hideLoading();
-      const errData = await res.json().catch(() => null);
-      alert((errData && errData.error) ? errData.error : `Gagal terhubung ke server lembaga (HTTP ${res.status}).`);
-      return;
-    }
-
-    const data = await res.json();
-    const matchedClasses = (data.rows || [])
-      .map(r => r.payload)
+    const meta = await muatMetadataLembaga(kode, true);
+    const entriLogin = await muatEntriIndeksLembaga(kode);
+    const matchedClasses = (await muatStateJurnalBanyak(entriLogin.map(e => e.syncId)))
       .filter(p => p && String(p.kodeLembaga || '').toUpperCase() === kode);
 
     let matchedLeader = null;
@@ -1587,19 +1573,13 @@ async function muatUlangDasborPimpinan() {
   if (!isCloudConfigured()) return;
   showLoading('Menyegarkan data lembaga...');
   try {
-    const [, res] = await Promise.all([
-      muatMetadataLembaga(currentPimpinanKode, true),
-      fetch(`${getCloudBaseUrl()}/list?kode_lembaga=${encodeURIComponent(currentPimpinanKode)}`)
-    ]);
+    await muatMetadataLembaga(currentPimpinanKode, true);
+    const entriRefresh = await muatEntriIndeksLembaga(currentPimpinanKode);
+    pimpinanClassesCache = (await muatStateJurnalBanyak(entriRefresh.map(e => e.syncId)))
+      .filter(p => p && String(p.kodeLembaga || '').toUpperCase() === currentPimpinanKode);
     hideLoading();
-    if (res.ok) {
-      const data = await res.json();
-      pimpinanClassesCache = (data.rows || [])
-        .map(r => r.payload)
-        .filter(p => p && String(p.kodeLembaga || '').toUpperCase() === currentPimpinanKode);
-      renderDasborPimpinan();
-      showToast('✅ Data dasbor pimpinan diperbarui!', 'online');
-    }
+    renderDasborPimpinan();
+    showToast('✅ Data dasbor pimpinan diperbarui!', 'online');
   } catch (e) {
     hideLoading();
     showToast('Gagal menyegarkan data.', 'error');
@@ -1723,15 +1703,8 @@ async function bukaModalLoginRekan() {
     if (!isCloudConfigured()) {
       throw new Error('URL Worker Cloudflare belum diisi di js/config.js.');
     }
-    const res = await fetch(`${getCloudBaseUrl()}/peers`);
-    if (!res.ok) {
-      const errData = await res.json().catch(() => null);
-      throw new Error((errData && errData.error) ? errData.error : `Gagal terhubung ke server (HTTP ${res.status}).`);
-    }
-
-    const data = await res.json();
-    peerClassesCache = (data.rows || [])
-      .map(r => r.payload)
+    const entriRekan = await muatEntriRekanSemua();
+    peerClassesCache = (await muatStateJurnalBanyak(entriRekan.map(e => e.syncId)))
       .filter(p => p && p.setupDone && p.allowPeerView === true)
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
