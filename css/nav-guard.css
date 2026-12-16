@@ -1,0 +1,24 @@
+/* ==========================================
+   PERBAIKAN MENU BAWAH (v2.5.1)
+   Dimuat SETELAH main.css — melengkapi, bukan mengganti.
+   1) 100dvh : tinggi aplikasi mengikuti area layar dinamis Android (bar URL
+      & keyboard ikut dihitung) sehingga menu bawah tidak terdorong keluar.
+      Browser lama yang tidak mengenal dvh otomatis memakai 100vh dari main.css.
+   2) safe-area : menu bawah tidak terpotong gesture bar / notch HP.
+   3) nav-float : jaring pengaman — bila karena sebab apa pun posisi menu
+      jatuh di luar area terlihat, JS (js/nav-guard.js) memberi class
+      body.nav-float dan menu dipaku permanen ke dasar area terlihat.
+   ========================================== */
+
+.app-main { height: 100dvh; }
+
+.bottom-nav { padding-bottom: max(5px, env(safe-area-inset-bottom, 5px)); }
+
+body.nav-float .bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.16);
+}
