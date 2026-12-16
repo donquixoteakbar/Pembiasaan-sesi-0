@@ -192,6 +192,18 @@
         chip('Tajwid','t') + chip('Makhraj','m') + chip('Kelancaran','k') + chip('Hafalan','h') + '</div>';
     }
 
+    // v2.6: Setoran Ekstra (hafalan di luar target semester)
+    let ekstraHTML = '';
+    const ekstraList = Array.isArray(murid.extraSetoran) ? murid.extraSetoran : [];
+    if (ekstraList.length) {
+      const EKSTRA_LBL = { good: '✓ Lancar', mid: 'B Baik', bad: '-b Belum lancar' };
+      ekstraHTML = '<div class="card" style="border:1.5px solid #f59e0b; background:#fffbeb;"><b class="tag" style="color:#b45309;">🚀 Setoran Ekstra Luar Target (' + ekstraList.length + ')</b>' +
+        ekstraList.map(ex => '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed #fde68a; font-size:12.5px;">' +
+          '<span><b>🚀 ' + esc(ex.surahName) + ' ' + esc(ex.rangeStr) + '</b><small style="color:#92400e;"> • ' + esc(ex.tgl || '') + '</small></span>' +
+          '<b style="color:#b45309;">' + (EKSTRA_LBL[ex.status] || '') + '</b></div>').join('') +
+        '<div style="font-size:10.5px; color:#92400e; margin-top:6px;">Hafalan di luar target semester — dilampaui murid, Alhamdulillah ✨</div></div>';
+    }
+
     const dates = Object.keys(st.history || {}).filter(d => {
       const rec = st.history[d];
       return rec && (rec.touched || (rec.marks && Object.keys(rec.marks).some(k => k.startsWith(String(murid.id) + '_'))));
@@ -229,6 +241,7 @@
 
       ${petaHTML ? '<div class="card"><b class="tag">🗺️ Peta Juz 30</b>' + petaHTML + '</div>' : ''}
       ${aspekHTML}
+      ${ekstraHTML}
 
       <div class="card">
         <b class="tag">📖 Rincian Hafalan Per Surah</b>
