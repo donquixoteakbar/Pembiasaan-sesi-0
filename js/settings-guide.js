@@ -25,8 +25,8 @@ function bukaPengaturan() {
     <button type="button" class="settings-list-item" onclick="bukaSetelanMurid()">
       <div class="settings-ico">👥</div>
       <div class="settings-txt">
-        <b>Kelola Daftar Santri &amp; Pilih Avatar</b>
-        <small>${(state.students || []).length} santri terdaftar • Atur foto atau avatar 3D couple</small>
+        <b>Kelola Daftar Murid &amp; Pilih Avatar</b>
+        <small>${(state.students || []).length} murid terdaftar • Atur foto atau avatar 3D couple</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -125,6 +125,7 @@ function bukaSetelanIdentitas() {
 
       <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:12px;">
         <button type="button" class="btn-small" onclick="bukaPemilihAvatar('guru', null, bukaSetelanIdentitas)" ${dis}>🎭 Pilih Avatar Guru</button>
+        <button type="button" class="btn-small" onclick="bukaPemilihBingkai('guru', null, bukaSetelanIdentitas)" ${dis}>🎀 Bingkai Avatar</button>
         <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoSet').click()" ${dis}>📷 Unggah Foto</button>
         <button type="button" class="btn-small alt" onclick="document.getElementById('inpLogoSet').click()" ${dis}>🖼️ Logo Sekolah</button>
         <input type="file" id="inpLogoSet" accept="image/*" class="hidden" onchange="prosesGambar(event, 'logo')">
@@ -219,7 +220,7 @@ async function simpanSetelanIdentitas() {
 }
 
 // ==========================================
-// 2. SETELAN DAFTAR SANTRI / MURID & AVATAR SANTRI
+// 2. SETELAN DAFTAR MURID & AVATAR MURID
 // ==========================================
 function bukaSetelanMurid() {
   const sts = state.students || [];
@@ -238,6 +239,7 @@ function bukaSetelanMurid() {
         <span style="flex:1; font-size:13px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(st.name)}</span>
         ${!isPeerReadOnlyMode ? `
           <button type="button" class="btn-small" style="padding:4px 7px;" title="Pilih Avatar" onclick="bukaPemilihAvatar('student', ${st.id}, bukaSetelanMurid)">🎭</button>
+          <button type="button" class="btn-small" style="padding:4px 7px;" title="Pilih Bingkai Avatar Animasi" onclick="bukaPemilihBingkai('murid', ${st.id}, bukaSetelanMurid)">🎀</button>
           <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, -1)">↑</button>
           <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, 1)">↓</button>
           <button type="button" class="btn-small edit" style="padding:4px 6px;" onclick="editNamaMurid(${st.id})">✏️</button>
@@ -247,7 +249,7 @@ function bukaSetelanMurid() {
     `;
   }).join('');
 
-  showModal('👥 Kelola Santri & Avatar', `
+  showModal('👥 Kelola Murid & Avatar', `
     ${!isPeerReadOnlyMode ? `
       <div class="card">
         <label style="font-size:12px; font-weight:800; color:var(--green); display:block; margin-bottom:5px;">+ Tambah Murid Baru (Bisa banyak baris sekaligus)</label>
@@ -833,6 +835,20 @@ function bukaSetelanCloudKeamanan() {
       </div>
     </div>
 
+    ${!isPeerReadOnlyMode ? `
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">🗃️ Riwayat Versi &amp; Backup Otomatis (v2.5)</b>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
+          Versi data otomatis tersimpan tiap ±6 jam saat ada perubahan terkirim (5 slot berputar, bisa dipulihkan).
+          Backup harian ke Cloud berjalan otomatis 1× sehari saat aplikasi dibuka.
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" style="margin:0; flex:1; font-size:12px;" onclick="bukaRiwayatVersiCloud()">🗃️ Riwayat Versi Cloud</button>
+          <button type="button" class="btn alt" style="margin:0; flex:1; font-size:12px;" onclick="backupHarianSekarang(true)">💾 Backup Sekarang</button>
+        </div>
+      </div>
+    ` : ''}
+
     <div class="card">
       <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">⚡ Penyimpanan Offline IndexedDB (Hemat Kuota)</b>
       <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
@@ -1019,8 +1035,8 @@ function bukaBukuPanduan() {
       body: `<p>Masuk ke <b>Setelan &rarr; Target Surah &amp; Bank Metode Ummi</b> untuk memuat pembagian blok ayat standar Metode Ummi dari Juz 1 sampai Juz 30 dalam sekali ketuk.</p>`
     },
     {
-      title: 'Bab 7: Profil Santri Edisi Emas, Avatar 3D & Kalender Riwayat',
-      body: `<p>Ketuk <b>nama murid</b> di tabel untuk membuka kartu rapor santri, atau masuk ke <b>Setelan &rarr; Kelola Santri &amp; Pilih Avatar</b> untuk memasang foto maupun 20 avatar 3D couple bawaan.</p>
+      title: 'Bab 7: Profil Murid Edisi Emas, Avatar 3D & Kalender Riwayat',
+      body: `<p>Ketuk <b>nama murid</b> di tabel untuk membuka kartu rapor murid, atau masuk ke <b>Setelan &rarr; Kelola Murid &amp; Pilih Avatar</b> untuk memasang foto maupun 20 avatar 3D couple bawaan.</p>
       <p>Seluruh avatar dan foto otomatis tersimpan ke <code>IndexedDB</code> dan tersinkron ke Cloud sehingga langsung muncul kembali saat login ulang.</p>`
     },
     {
