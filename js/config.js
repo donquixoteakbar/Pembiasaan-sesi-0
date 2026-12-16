@@ -3,13 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.5.1';
-const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 12:15 WIB';
+const APP_VERSION = '2.6.0';
+const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 15:30 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.5.1 (Rilis Terbaru)',
+    ver: 'Versi 2.6.0 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🚀 Setoran Ekstra (Luar Target Semester): tempat mencatat hafalan murid yang melebihi target kelas (misalnya berlatih lagi di rumah bersama orang tua) — lengkap dengan surah, blok ayat, nilai, tanggal & catatan; tampil di profil murid, tabel (chip 🚀) dan Peta Juz 30, tanpa mengubah persen target kelas',
+      'Unduh Awal Ayat Otomatis: begitu masuk aplikasi (atau selesai mengatur target surah/Bank Ummi), seluruh ayat surah target semester diunduh ke IndexedDB dengan indikator progres kecil — membuka ayat kini langsung muncul tanpa loading, bahkan saat offline',
+      'Animasi Perayaan Surah Selesai: setiap kali satu surah tuntas utuh (semua bloknya Lancar/Baik), muncul perayaan bintang emas berputar + konfeti + getaran halus',
+      'Cahaya Emas Bergerak: baris murid MUMTAZ 100% kini bersinar dengan kilau emas yang berjalan — nama, bar capaian, avatar berpendar & mahkota 👑 berdenyut; kotak juz 100% di Peta Juz juga bercahaya',
+      'Buku Panduan dibangun ulang: kini 17 bab membahas SEMUA fitur dengan bahasa yang sangat mudah, langkah bernomor besar, daftar isi yang bisa diketuk untuk melompat, dan tombol perbesar huruf',
+      'Isi panduan dipindah ke file terpisah (js/panduan-data.js) agar mudah diperbarui tanpa menyentuh kode aplikasi'
+    ],
+    simplified: [
+      'Ekspor JPG/PDF kini otomatis mematikan seluruh animasi agar hasil cetak statis dan rapi',
+      'Data ayat surah target kini diunduh sekali saja dan dipakai ulang (hemat kuota internet)'
+    ]
+  },
+  {
+    ver: 'Versi 2.5.1',
+    date: '16 Desember 2026 • Pukul 12:15 WIB',
     added: [
       'Rombak total Bingkai Avatar Animasi: kini 10 desain dengan mekanik gerak berbeda tiap bingkai — Sakura Haru (kelopak berjatuhan), Sayap Peri (sayap berkedip), Mutiara Rosa (mutiara mengorbit), Petir Badai (kilat menyambar + denyut listrik), Api Naga (bara memuncak), Baja Perang (cincin baja ganda berlawanan arah) & Matahari Emas (sinar berputar)',
       'Bingkai Couple siap berdua: set Langit (Matahari Emas untuk cowok ♥ Bulan Lavender untuk cewek) dan set Istana (Mahkota Raja ♥ Mahkota Ratu) — cocok dipakai guru & murid atau dua murid sekaligus',
