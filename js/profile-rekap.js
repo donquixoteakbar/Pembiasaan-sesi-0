@@ -24,7 +24,7 @@ function bukaPhotoViewerMurid(stId) {
   const defaultStSvg = "data:image/svg+xml;utf8,<svg viewBox='0 0 24 24' fill='%230284c7' xmlns='http://www.w3.org/2000/svg'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
   const avatarSrc = st.avatar ? getAvatarDataUrl(st.avatar) : '';
   const stPhoto = avatarSrc || (localMedia.studentPhotos && localMedia.studentPhotos[st.id]) || defaultStSvg;
-  bukaPhotoViewer(stPhoto, st.name || 'Foto Profil Santri');
+  bukaPhotoViewer(stPhoto, st.name || 'Foto Profil Murid');
 }
 
 function ubahZoomFotoViewer(delta) {
@@ -103,7 +103,7 @@ function bukaProfilLengkapMurid(stId) {
     `;
   }).join('');
 
-  showModal('👤 Profil & Rapor Santri', `
+  showModal('👤 Profil & Rapor Murid', `
     <div class="card ${tierCardClass}">
       <div style="display:flex; gap:12px; align-items:center;">
         <img src="${stPhoto || defaultStSvg}" class="student-avatar-lg ${ringClass}" alt="Foto Murid"
@@ -454,17 +454,17 @@ function bukaRekap(tab = 'ringkasan') {
     ${targetEstimasiHTML}
 
     <div class="card">
-      <b style="font-size:13px; color:#b45309; display:block; margin-bottom:6px;">👑 Daftar Santri Mumtaz (100%)</b>
+      <b style="font-size:13px; color:#b45309; display:block; margin-bottom:6px;">👑 Daftar Murid Mumtaz (100%)</b>
       ${mumtazList.length > 0
         ? mumtazList.map(x => `<div style="font-size:12px; padding:4px 0; border-bottom:1px dashed var(--line);">👑 <b>${escapeHTML(x.st.name)}</b></div>`).join('')
-        : '<small style="color:var(--muted);">Belum ada santri yang mencapai 100% pada tanggal ini.</small>'}
+        : '<small style="color:var(--muted);">Belum ada murid yang mencapai 100% pada tanggal ini.</small>'}
     </div>
 
     <div class="card">
       <b style="font-size:13px; color:#b91c1c; display:block; margin-bottom:6px;">🌱 Perlu Bimbingan Ekstra (&lt; 50%)</b>
       ${needHelpList.length > 0
         ? needHelpList.map(x => `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px dashed var(--line);"><span>${escapeHTML(x.st.name)}</span><b>${x.pct}%</b></div>`).join('')
-        : '<small style="color:#16a34a; font-weight:700;">Alhamdulillah, seluruh santri sudah di atas 50%!</small>'}
+        : '<small style="color:#16a34a; font-weight:700;">Alhamdulillah, seluruh murid sudah di atas 50%!</small>'}
     </div>
   `);
 }
