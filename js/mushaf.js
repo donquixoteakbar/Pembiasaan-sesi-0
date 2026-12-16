@@ -276,7 +276,7 @@ async function nilaiLangsungDariMushaf(stId, surahId, rIdx, val) {
 
   if (cols.length > 0 && oldPct < 100 && newPct === 100) {
     if (typeof triggerConfetti === 'function') triggerConfetti();
-    showToast('👑 MasyaAllah! Santri tuntas MUMTAZ 100%!', 'online');
+    showToast('👑 MasyaAllah! Murid tuntas MUMTAZ 100%!', 'online');
   } else {
     showToast('✅ Nilai setoran berhasil disimpan!');
   }

@@ -106,9 +106,9 @@ function bukaMenuBagikan() {
     </div>
 
     <div class="card">
-      <b style="font-size:13px; color:var(--gold); display:block; margin-bottom:4px;">👑 Piagam Penghargaan Santri Mumtaz (100%)</b>
+      <b style="font-size:13px; color:var(--gold); display:block; margin-bottom:4px;">👑 Piagam Penghargaan Murid Mumtaz (100%)</b>
       <p style="font-size:11px; color:var(--muted); margin:0 0 8px 0;">
-        Terdapat <b>${mumtazCount} santri</b> yang tuntas 100% pada tanggal ini. Cetak sertifikat apresiasi resmi:
+        Terdapat <b>${mumtazCount} murid</b> yang tuntas 100% pada tanggal ini. Cetak sertifikat apresiasi resmi:
       </p>
       <button type="button" class="btn gold" style="margin-bottom:0;" onclick="bukaModalPiagamMumtaz()">🏅 Pilih &amp; Cetak Piagam Mumtaz</button>
     </div>
@@ -408,7 +408,7 @@ function bukaModalPiagamMumtaz() {
   const mumtazStudents = (state.students || []).filter(st => cols.length > 0 && hitungPersen(st.id, dayRec.marks, cols.length) === 100);
 
   if (mumtazStudents.length === 0) {
-    alert('Belum ada santri yang mencapai ketuntasan 100% pada tanggal aktif ini.');
+    alert('Belum ada murid yang mencapai ketuntasan 100% pada tanggal aktif ini.');
     return;
   }
 
@@ -422,7 +422,7 @@ function bukaModalPiagamMumtaz() {
     </div>
   `).join('');
 
-  showModal('🏅 Pilih Santri Penerima Piagam', listHTML, { onBack: () => bukaMenuBagikan() });
+  showModal('🏅 Pilih Murid Penerima Piagam', listHTML, { onBack: () => bukaMenuBagikan() });
 }
 
 async function cetakPiagamMurid(stId) {
@@ -494,7 +494,7 @@ async function cetakPiagamMurid(stId) {
   ctx.fillStyle = '#1e293b';
   ctx.font = '21px sans-serif';
   const kelasText = infoKelas.full ? `${infoKelas.shortLabel} (${infoKelas.full})` : (state.kelas || '');
-  ctx.fillText(`Santri Kelas ${kelasText} atas capaian predikat MUMTAZ (100%)`, 600, headerTopY + 260);
+  ctx.fillText(`Murid Kelas ${kelasText} atas capaian predikat MUMTAZ (100%)`, 600, headerTopY + 260);
   ctx.fillText('dalam menyelesaikan setoran target hafalan:', 600, headerTopY + 294);
 
   ctx.fillStyle = '#0369a1';
