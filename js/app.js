@@ -217,6 +217,8 @@ function masukKeAplikasi() {
   // Cek pembaruan server & pengumuman lembaga di latar belakang
   if (!isPeerReadOnlyMode && state.syncId) {
     setTimeout(() => cekUpdateDariServer(true), 900);
+    // v2.5: backup otomatis harian ke Cloud (maksimal 1x per hari)
+    setTimeout(() => { if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis(); }, 3500);
   } else if (state.kodeLembaga) {
     setTimeout(() => sinkronkanKopDanPengumumanLembaga(state.kodeLembaga), 900);
   }
@@ -256,6 +258,8 @@ function perbaruiHeaderUI() {
   if (fotoEl) {
     const gSrc = getGuruPhotoSrc();
     fotoEl.src = gSrc || getAvatarImageSrc('cowok/couple_02_cowok_koko_putih_peci_hitam.png');
+    // v2.5: bingkai avatar animasi pilihan guru
+    if (typeof terapkanBingkaiKeElemen === 'function') terapkanBingkaiKeElemen(fotoEl, state.bingkaiGuru, 40);
   }
 
   if (tgtEl) {
@@ -373,7 +377,7 @@ function pasangGesturTombolKeluarFullscreen() {
 }
 
 // ==========================================
-// 4. PROFIL LENGKAP SANTRI & PERBESAR FOTO (AMAN TANDA PETIK)
+// 4. PROFIL LENGKAP MURID & PERBESAR FOTO (AMAN TANDA PETIK)
 // ==========================================
 function bukaProfilLengkapMurid(stId) {
   const st = (state.students || []).find(s => s.id === stId);
@@ -389,12 +393,15 @@ function bukaProfilLengkapMurid(stId) {
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
 
-  const avatarEl = photoSrc
-    ? `<img src="${photoSrc}" alt="Foto Santri" onclick="perbesarFotoMurid(${st.id})"
-        style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
-    : `<div style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
-        ${escapeHTML((st.name || '?')[0].toUpperCase())}
-      </div>`;
+  const avatarEl = bungkusAvatarBingkai(
+    photoSrc
+      ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
+          style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
+      : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+          ${escapeHTML((st.name || '?')[0].toUpperCase())}
+        </div>`,
+    st.bingkai, 72
+  );
 
   const surahSummaryHTML = (state.surahs || []).map(s => {
     const rList = s.ranges || [];
@@ -412,7 +419,7 @@ function bukaProfilLengkapMurid(stId) {
     `;
   }).join('');
 
-  showModal(`👤 Profil Rapor Santri`, `
+  showModal(`👤 Profil Rapor Murid`, `
     <div class="card" style="text-align:center; ${isMumtaz ? 'background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b;' : ''}">
       ${avatarEl}
       ${photoSrc ? `<div style="font-size:10px; color:var(--muted); margin-top:3px;">(Ketuk foto untuk memperbesar)</div>` : ''}
@@ -424,10 +431,17 @@ function bukaProfilLengkapMurid(stId) {
       ${!isPeerReadOnlyMode ? `
         <div style="display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap;">
           <button type="button" class="btn-small" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
+          <button type="button" class="btn-small" onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎀 Bingkai</button>
           <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
           <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
         </div>
       ` : ''}
+    </div>
+
+    <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+      <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaPetaJuzMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">🗺️ Peta Juz 30</button>
+      <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaGrafikMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">📈 Grafik Perkembangan</button>
+      <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaLinkWaliMurid(${st.id})">🔗 Link Wali</button>
     </div>
 
     <div class="card">
@@ -451,7 +465,7 @@ function bukaProfilLengkapMurid(stId) {
         <input type="text" id="profNickname_${st.id}" class="form-control" value="${escapeHTML(st.nickname || '')}" placeholder="Kosongkan untuk tampil nama lengkap" ${dis}>
       </div>
       <div class="form-group" style="margin-bottom:8px;">
-        <label>Catatan Perkembangan / Tajwid Santri</label>
+        <label>Catatan Perkembangan / Tajwid Murid</label>
         <textarea id="profNotes_${st.id}" class="form-control" style="min-height:60px;" placeholder="Catatan khusus guru untuk wali murid..." ${dis}>${escapeHTML(st.notes || '')}</textarea>
       </div>
       ${!isPeerReadOnlyMode ? `
@@ -459,7 +473,9 @@ function bukaProfilLengkapMurid(stId) {
       ` : ''}
     </div>
 
-    <button type="button" class="btn gold" onclick="cetakPiagamMurid(${st.id})">🏅 Cetak Piagam / Rapor Santri (JPG)</button>
+    ${chipsRerataAspek(rerataAspekMurid(state, st.id))}
+
+    <button type="button" class="btn gold" onclick="cetakPiagamMurid(${st.id})">🏅 Cetak Piagam / Rapor Murid (JPG)</button>
 
     <div class="card">
       <b style="font-size:12px; color:var(--green); display:block; margin-bottom:4px;">📖 Rincian Capaian Per Surah</b>
@@ -474,7 +490,7 @@ function perbesarFotoMurid(stId) {
   const src = getStudentPhotoSrc(st);
   if (!src) return;
 
-  showModal(`🖼️ Foto Profil Santri`, `
+  showModal(`🖼️ Foto Profil Murid`, `
     <div style="text-align:center; padding:8px 0;">
       <img src="${src}" alt="Foto Besar" style="width:240px; height:240px; border-radius:20px; object-fit:cover; border:3px solid var(--green); box-shadow:0 8px 24px rgba(0,0,0,0.18);">
       <h3 style="margin:12px 0 0 0; font-size:16px; color:var(--ink);">${escapeHTML(st.name)}</h3>
@@ -503,7 +519,7 @@ function prosesUploadFotoMurid(event, stId) {
       renderTabel();
       await saveState(false);
       bukaProfilLengkapMurid(stId);
-      showToast('✅ Foto profil santri diperbarui & disinkronkan!', 'online');
+      showToast('✅ Foto profil murid diperbarui & disinkronkan!', 'online');
     };
     img.src = ev.target.result;
   };
@@ -532,7 +548,7 @@ async function simpanCatatanProfilMurid(stId) {
   if (noteEl) st.notes = noteEl.value.trim();
   renderTabel();
   await saveState(false);
-  showToast('✅ Profil & catatan santri tersimpan!');
+  showToast('✅ Profil & catatan murid tersimpan!');
 }
 
 // ==========================================
