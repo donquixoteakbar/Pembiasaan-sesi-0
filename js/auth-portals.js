@@ -79,7 +79,7 @@ function renderHalamanAwalBersih() {
             Jurnal Hafalan Pro
           </h1>
           <p style="margin:6px 0 0 0; font-size:12px; color:var(--muted); line-height:1.5;">
-            Sistem Pencatatan Setoran Tahfidz, Mushaf Digital &amp; Rapor Santri
+            Sistem Pencatatan Setoran Tahfidz, Mushaf Digital &amp; Rapor Murid
           </p>
         </div>
 
@@ -378,8 +378,8 @@ function renderWizardDaftarGuru() {
 
         <div class="form-group" style="margin-bottom:0;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="margin:0;">Daftar Nama Santri (1 Nama per Baris) *</label>
-            <span id="wizMuridCountBadge" style="font-size:11px; font-weight:800; color:var(--green);">${countLines} Santri</span>
+            <label style="margin:0;">Daftar Nama Murid (1 Nama per Baris) *</label>
+            <span id="wizMuridCountBadge" style="font-size:11px; font-weight:800; color:var(--green);">${countLines} Murid</span>
           </div>
           <textarea id="wizMurid" class="form-control" style="min-height:135px; line-height:1.5;"
             placeholder="Tempel daftar nama dari WhatsApp atau ketik ke bawah:&#10;Ahmad Zaki&#10;A'isyah Humaira&#10;Muhammad Rayyan"
@@ -397,7 +397,7 @@ function renderWizardDaftarGuru() {
 
   if (step === 4) {
     const infoKelas = parseKelasInfo(buildKelasValue(wizardDraft.tingkat, wizardDraft.rombelNum));
-    const jmlSantri = (wizardDraft.muridRaw || '').split('\n').map(x => x.trim()).filter(Boolean).length;
+    const jmlMurid = (wizardDraft.muridRaw || '').split('\n').map(x => x.trim()).filter(Boolean).length;
 
     showModal('📝 Daftar Jurnal Baru (4/4)', `
       ${progressHeader}
@@ -420,7 +420,7 @@ function renderWizardDaftarGuru() {
           <div>• Guru: <b>${escapeHTML(wizardDraft.guru)}</b></div>
           <div>• Sekolah: <b>${escapeHTML(wizardDraft.sekolah)}</b> (${escapeHTML(wizardDraft.kodeLembaga)})</div>
           <div>• Kelas: <b>${escapeHTML(infoKelas.shortLabel)}</b> <span style="color:var(--muted);">(Kode lama: ${escapeHTML(infoKelas.legacyLabel)})</span></div>
-          <div>• Jumlah Santri: <b>${jmlSantri} Santri</b></div>
+          <div>• Jumlah Murid: <b>${jmlMurid} Murid</b></div>
         </div>
       </div>
 
@@ -507,7 +507,7 @@ function lanjutWizardStep2() {
 function updateHitunganMuridWizard(val) {
   const cnt = String(val || '').split('\n').map(x => x.trim()).filter(Boolean).length;
   const badge = document.getElementById('wizMuridCountBadge');
-  if (badge) badge.textContent = `${cnt} Santri`;
+  if (badge) badge.textContent = `${cnt} Murid`;
 }
 
 function simpanDraftStep3() {
@@ -519,7 +519,7 @@ function lanjutWizardStep3() {
   simpanDraftStep3();
   const names = (wizardDraft.muridRaw || '').split('\n').map(x => x.trim()).filter(Boolean);
   if (names.length === 0) {
-    alert('Masukkan minimal 1 nama santri (satu nama per baris).');
+    alert('Masukkan minimal 1 nama murid (satu nama per baris).');
     return;
   }
   wizardDraft.step = 4;
@@ -790,7 +790,7 @@ function bukaPortalPimpinanRahasia() {
       <div style="font-size:32px; margin-bottom:4px;">🏛️</div>
       <b style="font-size:14px; color:var(--th-surah-ink);">Akses Khusus Pimpinan Sekolah / Madrasah</b>
       <p style="font-size:11px; color:var(--ink); margin:5px 0 0 0; line-height:1.5;">
-        Pantau klasemen &amp; keaktifan seluruh kelas, cari progres santri lintas kelas, kelola kop &amp; pengumuman sekolah, serta lihat daftar tim pimpinan.
+        Pantau klasemen &amp; keaktifan seluruh kelas, cari progres murid lintas kelas, kelola kop &amp; pengumuman sekolah, serta lihat daftar tim pimpinan.
       </p>
     </div>
 
@@ -1183,7 +1183,7 @@ function renderDasborPimpinan() {
   const navTabsHTML = `
     <div class="sub-tabs" style="margin-bottom:12px;">
       <button type="button" class="sub-tab-btn ${activePimpinanTab === 'kelas' ? 'active' : ''}" onclick="setTabDasborPimpinan('kelas')">🏆 Kelas</button>
-      <button type="button" class="sub-tab-btn ${activePimpinanTab === 'cari' ? 'active' : ''}" onclick="setTabDasborPimpinan('cari')">🔍 Cari Santri</button>
+      <button type="button" class="sub-tab-btn ${activePimpinanTab === 'cari' ? 'active' : ''}" onclick="setTabDasborPimpinan('cari')">🔍 Cari Murid</button>
       <button type="button" class="sub-tab-btn ${activePimpinanTab === 'kop' ? 'active' : ''}" onclick="setTabDasborPimpinan('kop')">📢 Info &amp; Kop</button>
       <button type="button" class="sub-tab-btn ${activePimpinanTab === 'tim' ? 'active' : ''}" onclick="setTabDasborPimpinan('tim')">👔 Tim (${(meta.leaders || []).length || 1})</button>
     </div>
@@ -1191,7 +1191,7 @@ function renderDasborPimpinan() {
 
   const topStatsHTML = `
     <div class="stat-grid" style="grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:10px;">
-      <div class="stat-box" style="padding:10px 6px;"><b>${totalMuridAll}</b><small>Total Santri</small></div>
+      <div class="stat-box" style="padding:10px 6px;"><b>${totalMuridAll}</b><small>Total Murid</small></div>
       <div class="stat-box" style="padding:10px 6px;"><b>${avgInstitution}%</b><small>Rata-rata Sekolah</small></div>
       <div class="stat-box" style="padding:10px 6px;"><b>${totalMumtazAll}</b><small>👑 Tuntas 100%</small></div>
     </div>
@@ -1213,7 +1213,7 @@ function renderDasborPimpinan() {
               </div>
               <div style="font-size:12px; color:var(--ink); font-weight:700; margin-top:4px;">👨‍🏫 ${escapeHTML(item.cls.guru)}</div>
               <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-                ${item.sts.length} Santri &bull; ${item.clsMumtaz} Mumtaz &bull; Update: ${formatTanggalPendek(item.latestDate)}
+                ${item.sts.length} Murid &bull; ${item.clsMumtaz} Mumtaz &bull; Update: ${formatTanggalPendek(item.latestDate)}
               </div>
               <div style="font-size:10px; margin-top:5px;">${item.radarBadge}</div>
             </div>
@@ -1244,22 +1244,22 @@ function renderDasborPimpinan() {
     return;
   }
 
-  // TAB 2: PENCARIAN SANTRI LINTAS KELAS (GLOBAL SEARCH)
+  // TAB 2: PENCARIAN MURID LINTAS KELAS (GLOBAL SEARCH)
   if (activePimpinanTab === 'cari') {
     window._pimEnrichedCache = enrichedClasses;
     document.getElementById('pimpinanBody').innerHTML = `
       ${topStatsHTML}
       <div class="card">
         <label style="font-size:12px; font-weight:800; color:var(--green); display:block; margin-bottom:6px;">
-          🔍 Pencarian Santri Lintas Kelas (Semua Halaqah)
+          🔍 Pencarian Murid Lintas Kelas (Semua Kelas)
         </label>
         <input type="search" id="pimGlobalSearchInput" class="form-control"
-          placeholder="Ketik nama santri untuk melihat capaian hafalannya..."
-          oninput="renderHasilCariSantriPimpinan(this.value)">
+          placeholder="Ketik nama murid untuk melihat capaian hafalannya..."
+          oninput="renderHasilCariMuridPimpinan(this.value)">
       </div>
       <div id="pimGlobalSearchResults"></div>
     `;
-    renderHasilCariSantriPimpinan('');
+    renderHasilCariMuridPimpinan('');
     return;
   }
 
@@ -1389,7 +1389,7 @@ function renderDasborPimpinan() {
   }
 }
 
-function renderHasilCariSantriPimpinan(keyword = '') {
+function renderHasilCariMuridPimpinan(keyword = '') {
   const box = document.getElementById('pimGlobalSearchResults');
   if (!box) return;
   const list = window._pimEnrichedCache || [];
@@ -1405,12 +1405,13 @@ function renderHasilCariSantriPimpinan(keyword = '') {
   });
 
   if (matches.length === 0) {
-    box.innerHTML = `<div class="card"><p style="font-size:12px; color:var(--muted); margin:0; text-align:center;">Tidak ada nama santri yang cocok dengan "${escapeHTML(keyword)}".</p></div>`;
+    box.innerHTML = `<div class="card"><p style="font-size:12px; color:var(--muted); margin:0; text-align:center;">Tidak ada nama murid yang cocok dengan "${escapeHTML(keyword)}".</p></div>`;
     return;
   }
 
   const shown = matches.slice(0, 40);
-  box.innerHTML = shown.map(({ item, sd }) => `
+  window._pimCariCache = shown; // dipakai tombol Peta Juz / Grafik / Link Wali (pimPetaJuz, dst.)
+  box.innerHTML = shown.map(({ item, sd }, i) => `
     <div class="card" style="padding:10px 12px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
         <div style="min-width:0; flex:1;">
@@ -1424,8 +1425,13 @@ function renderHasilCariSantriPimpinan(keyword = '') {
         </div>
         <span style="font-size:15px; font-weight:900; color:${sd.pct === 100 ? '#d97706' : 'var(--green)'};">${sd.pct}%</span>
       </div>
+      <div style="display:flex; gap:5px; margin-top:7px; flex-wrap:wrap;">
+        <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimPetaJuz(${i})">🗺️ Peta Juz</button>
+        <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimGrafik(${i})">📈 Grafik</button>
+        <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimWali(${i})">🔗 Link Wali</button>
+      </div>
     </div>
-  `).join('') + (matches.length > 40 ? `<p style="font-size:11px; color:var(--muted); text-align:center;">Menampilkan 40 dari ${matches.length} santri. Ketik nama lebih spesifik untuk menyaring.</p>` : '');
+  `).join('') + (matches.length > 40 ? `<p style="font-size:11px; color:var(--muted); text-align:center;">Menampilkan 40 dari ${matches.length} murid. Ketik nama lebih spesifik untuk menyaring.</p>` : '');
 }
 
 async function simpanPengumumanPimpinan(isClear = false) {
@@ -1668,7 +1674,11 @@ function bukaDetailKelasPimpinan(idx) {
           <b style="font-size:13px;">${i + 1}. ${escapeHTML(st.name)} ${pct === 100 && totalCols > 0 ? '👑' : ''}</b>
           <div style="font-size:11px; color:var(--muted);">${done}/${totalCols} bagian ayat tuntas</div>
         </div>
-        <span style="font-size:14px; font-weight:900; color:${pct === 100 ? '#d97706' : 'var(--green)'};">${pct}%</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <span style="font-size:14px; font-weight:900; color:${pct === 100 ? '#d97706' : 'var(--green)'};">${pct}%</span>
+          <button type="button" class="btn-small alt" style="padding:3px 8px; font-size:10px;"
+            onclick="bukaPetaJuzMuridDari(pimpinanClassesCache[${idx}], ${st.id}, 'Kelas ${escapeHTML(infoKelas.shortLabel)}')">🗺️</button>
+        </div>
       </div>
     `;
   }).join('');
@@ -1680,13 +1690,15 @@ function bukaDetailKelasPimpinan(idx) {
         Kelas: <b>${escapeHTML(infoKelas.friendlyLabel)}</b><br>
         Kode Jurnal: <b>${escapeHTML(cls.syncId)}</b> &bull; Update: <b>${formatTanggalIndo(latestDate)}</b>
       </div>
+      <button type="button" class="btn-small" style="margin-top:7px; padding:5px 10px; font-size:11px;"
+        onclick="bukaGrafikKelasPimpinan(${idx})">📈 Grafik Perkembangan Kelas</button>
     </div>
-    <div class="card">${rowsHTML || '<p style="font-size:12px;">Belum ada data santri.</p>'}</div>
+    <div class="card">${rowsHTML || '<p style="font-size:12px;">Belum ada data murid.</p>'}</div>
   `);
 }
 
 function eksporRekapCsvLembaga() {
-  const lines = ['No,Kelas,Kode Lama,Guru Pembimbing,Nama Santri,Blok Tuntas,Total Blok,Persentase (%),Predikat'];
+  const lines = ['No,Kelas,Kode Lama,Guru Pembimbing,Nama Murid,Blok Tuntas,Total Blok,Persentase (%),Predikat'];
   let rowNo = 1;
 
   pimpinanClassesCache.forEach(cls => {
@@ -1879,7 +1891,7 @@ function renderDaftarRekanModal(keyword = '') {
             Kelas ${escapeHTML(infoKelas.shortLabel)} (${escapeHTML(infoKelas.legacyLabel)}) &bull; ${escapeHTML(cls.sekolah)}
           </div>
           <div style="font-size:10px; color:var(--muted); margin-top:2px;">
-            ${muridCount} Santri &bull; Update: ${formatTanggalPendek(latestDate)}
+            ${muridCount} Murid &bull; Update: ${formatTanggalPendek(latestDate)}
           </div>
         </div>
         <span style="background:#dcfce7; color:#15803d; font-size:11px; font-weight:800; padding:6px 10px; border-radius:10px; flex-shrink:0;">
