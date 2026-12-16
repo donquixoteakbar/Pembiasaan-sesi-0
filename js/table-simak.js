@@ -29,14 +29,16 @@ function ensureDayHistory(ymd) {
       state.history[ymd] = {
         marks: JSON.parse(JSON.stringify(prevRec.marks || {})),
         attendance: {},
+        aspek: {},
         touched: false
       };
     } else {
-      state.history[ymd] = { marks: {}, attendance: {}, touched: false };
+      state.history[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: false };
     }
   }
   if (!state.history[ymd].marks) state.history[ymd].marks = {};
   if (!state.history[ymd].attendance) state.history[ymd].attendance = {};
+  if (!state.history[ymd].aspek) state.history[ymd].aspek = {};
   return state.history[ymd];
 }
 
@@ -150,7 +152,7 @@ function renderTabel() {
   // Bangun Header 2 Baris (Baris 1: Nama Surah, Baris 2: Rentang Ayat)
   let theadHTML = '<thead><tr>';
   theadHTML += '<th class="num-head" rowspan="2">No</th>';
-  theadHTML += '<th class="name-head" rowspan="2">Nama Santri / Murid</th>';
+  theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
 
   (state.surahs || []).forEach(s => {
     const span = (s.ranges || []).length || 1;
@@ -187,12 +189,17 @@ function renderTabel() {
           ? 'border-color:#94a3b8;'
           : '';
 
+      // v2.5: avatar dibungkus bingkai animasi pilihan murid (jika ada)
+      const avatarHTML = stPhoto
+        ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`, st.bingkai, 30)
+        : '';
+
       tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
       tbodyHTML += `<td class="num-cell">${displayIdx + 1}</td>`;
       tbodyHTML += `
         <td class="name-cell" data-stid="${st.id}">
           <div class="student-name nama-tampil">
-            ${stPhoto ? `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">` : ''}
+            ${avatarHTML}
             <span style="overflow:hidden; text-overflow:ellipsis;">${crownIcon}${escapeHTML(displayName)}</span>
           </div>
           <span class="nama-ekspor hidden">${isMumtaz ? '👑 ' : ''}${escapeHTML(st.name)}</span>
@@ -524,6 +531,10 @@ function bukaModeSimak(idx = 0) {
             onclick="bukaMushafModal(this.getAttribute('data-surah-name'), this.getAttribute('data-range'), ${st.id}, '${escapeHTML(s.id)}', 0)">📖 Mushaf</button>
         </div>
         <div class="simak-blocks">${btns}</div>
+        <div style="margin-top:7px;">
+          <button type="button" class="btn-small alt" style="padding:4px 10px; font-size:10.5px;"
+            onclick="bukaPenilaianAspek(${st.id}, '${escapeHTML(s.id)}')">🎯 Penilaian 4 Aspek (Tajwid, Makhraj, Kelancaran, Hafalan)</button>
+        </div>
       </div>
     `;
   }).join('');
