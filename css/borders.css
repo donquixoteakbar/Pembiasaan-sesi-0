@@ -1,0 +1,169 @@
+/* ==========================================
+   BINGKAI AVATAR ANIMASI (ALA AVATAR BORDER GAME)
+   11 desain: Perempuan / Laki-laki / Universal
+   Dipakai lewat js/avatar-borders.js
+   ========================================== */
+
+.avb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--avb-size, 48px) + 12px);
+  height: calc(var(--avb-size, 48px) + 12px);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.avb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: 1;
+  animation: avb-spin 8s linear infinite;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5.5px), #000 calc(100% - 4.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5.5px), #000 calc(100% - 4.5px));
+}
+
+.avb-inner {
+  position: relative;
+  z-index: 2;
+  width: var(--avb-size, 48px);
+  height: var(--avb-size, 48px);
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+}
+
+.avb-inner > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Elemen hiasan yang mengitari avatar (bunga, lebah, petir, dll) */
+.avb-deco {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: avb-orbit 3s linear infinite;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+}
+
+.avb-deco > svg {
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
+.avb-d2 { animation-direction: reverse; }
+.avb-d3 { animation-timing-function: ease-in-out; }
+
+@keyframes avb-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* Orbit: mengelilingi lingkaran sambil tetap tegak (counter-rotate) */
+@keyframes avb-orbit {
+  from { transform: rotate(0turn) translate(var(--avb-r, 30px)) rotate(0turn); }
+  to   { transform: rotate(1turn) translate(var(--avb-r, 30px)) rotate(-1turn); }
+}
+
+@keyframes avb-kilau {
+  0%, 100% { opacity: 0.25; filter: drop-shadow(0 0 1px #fff); }
+  50%      { opacity: 1; filter: drop-shadow(0 0 4px #fff); }
+}
+
+@keyframes avb-nyala {
+  0%, 100% { opacity: 0.65; }
+  45%      { opacity: 1; }
+  70%      { opacity: 0.8; }
+}
+
+/* ============ RING PER DESAIN ============ */
+
+/* Perempuan */
+.avb-bunga_mekar .avb-ring {
+  background: conic-gradient(from 0deg, #fda4af, #f472b6, #fbcfe8, #fda4af);
+  animation-duration: 8s;
+}
+.avb-kupu_rosa .avb-ring {
+  background: conic-gradient(#f9a8d4, #c084fc, #fbcfe8, #f9a8d4);
+  animation-duration: 10s;
+}
+.avb-permata_pink .avb-ring {
+  background: conic-gradient(#f472b6 0 25%, #fb7185 0 50%, #e879f9 0 75%, #f9a8d4 0);
+  animation-duration: 7s;
+}
+
+/* Laki-laki */
+.avb-petir_biru .avb-ring {
+  background: conic-gradient(#38bdf8, #818cf8, #22d3ee, #38bdf8);
+  animation-duration: 2.4s;
+}
+.avb-petir_biru .avb-deco { animation-name: avb-orbit; }
+.avb-api_biru .avb-ring {
+  background: conic-gradient(#f97316, #ef4444, #a855f7, #f97316);
+  animation-duration: 3.4s;
+}
+.avb-api_biru .avb-deco { animation: avb-orbit 3.6s linear infinite, avb-nyala 1.1s ease-in-out infinite; }
+.avb-baja_emas .avb-ring {
+  background: conic-gradient(#fbbf24, #fde68a, #b45309, #fbbf24);
+  animation-duration: 9s;
+}
+.avb-baja_emas .avb-deco { animation-name: avb-orbit; animation-duration: 4s; }
+
+/* Universal */
+.avb-lebah_madu .avb-ring {
+  background: conic-gradient(#fbbf24, #fde047, #f59e0b, #fbbf24);
+  animation-duration: 11s;
+}
+.avb-lebah_madu .avb-deco:first-child { animation-duration: 2.8s; }
+.avb-bintang_jatuh .avb-ring {
+  background: conic-gradient(#1e293b, #475569, #1e293b, #334155, #1e293b);
+  animation-duration: 12s;
+}
+.avb-bintang_jatuh .avb-deco { animation: avb-orbit 2.6s linear infinite, avb-kilau 1.6s ease-in-out infinite; }
+.avb-aurora .avb-ring {
+  background: conic-gradient(#34d399, #22d3ee, #a78bfa, #f472b6, #34d399);
+  animation-duration: 7s;
+  filter: saturate(1.25);
+}
+.avb-pelangi_pastel .avb-ring {
+  background: conic-gradient(#fca5a5, #fcd34d, #86efac, #7dd3fc, #c4b5fd, #f9a8d4, #fca5a5);
+  animation-duration: 6s;
+}
+.avb-bulan_kristal .avb-ring {
+  background: conic-gradient(#93c5fd, #e0f2fe, #a5b4fc, #93c5fd);
+  animation-duration: 9s;
+}
+.avb-bulan_kristal .avb-deco { animation-name: avb-orbit; animation-duration: 5s; }
+
+/* Galeri pemilih bingkai */
+.avb-pick {
+  background: var(--th-surah, #f0fdf4);
+  border: 1.5px solid var(--line, #e2e8f0);
+  border-radius: 14px;
+  padding: 10px 6px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.avb-pick:active { transform: scale(0.97); }
+.avb-pick-nama { font-size: 10.5px; font-weight: 800; color: var(--ink, #0f172a); line-height: 1.15; text-align: center; }
+.avb-pick-kat  { font-size: 9px;  font-weight: 700; color: var(--muted, #64748b); }
+
+@media (prefers-reduced-motion: reduce) {
+  .avb-ring, .avb-deco { animation: none !important; }
+}
