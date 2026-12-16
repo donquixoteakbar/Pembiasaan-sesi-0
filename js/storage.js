@@ -339,10 +339,12 @@ async function cloudListRows(kodeLembaga) {
 }
 
 // Baris jurnal sungguhan = punya nama kelas & bukan baris internal
-// (LEMBAGA_META_*/DAFTAR_* adalah baris metadata/index, bukan kelas).
+// (LEMBAGA_META_*/DAFTAR_*/VERSI_*/BACKUP_* adalah baris metadata/index/versi/backup,
+// bukan kelas — agar tidak muncul sebagai "rekan" atau "kelas" di daftar).
 function adalahBarisJurnal(syncId, stateObj) {
   const sid = String(syncId || (stateObj && stateObj.syncId) || '').trim().toUpperCase();
-  if (sid.startsWith('LEMBAGA_META_') || sid.startsWith('DAFTAR_')) return false;
+  if (sid.startsWith('LEMBAGA_META_') || sid.startsWith('DAFTAR_') ||
+      sid.startsWith('VERSI_') || sid.startsWith('BACKUP_')) return false;
   const kelas = String((stateObj && stateObj.kelas) || '').trim();
   if (stateObj && !kelas) return false;
   return true;
@@ -626,6 +628,26 @@ async function kirimKeOnlineOtomatis() {
 
   updateSyncDot('syncing');
   await syncMediaToStatePayload();
+
+  // --- Sinkronisasi Pintar (v2.5) ---
+  // Hitung hash isi data (mengabaikan updatedAt/deviceId). Bila hash sama dengan
+  // kiriman terakhir yang sukses, data tidak perlu dikirim ulang ke server.
+  if (typeof hitungHashState === 'function') {
+    if (window._lastCloudHash === undefined) {
+      try { window._lastCloudHash = (await JurnalDB.get('cloud_hash_terakhir')) || null; } catch (e) { window._lastCloudHash = null; }
+    }
+    const hashKini = hitungHashState(state);
+    if (hashKini && hashKini === window._lastCloudHash) {
+      updateSyncDot('online');
+      const now0 = new Date();
+      lastSyncTimeStr = `${String(now0.getHours()).padStart(2, '0')}:${String(now0.getMinutes()).padStart(2, '0')}`;
+      // Backup harian tetap dicek walau data tidak berubah
+      if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
+      return;
+    }
+    window._hashTertunda = hashKini;
+  }
+
   const recordFull = {
     sync_id: state.syncId,
     kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
@@ -636,10 +658,19 @@ async function kirimKeOnlineOtomatis() {
 
   try {
     await cloudUpsertRow(recordFull);
+    // Catat hash kiriman sukses agar kirim ulang tidak perlu dilakukan bila data tetap
+    if (window._hashTertunda) {
+      window._lastCloudHash = window._hashTertunda;
+      JurnalDB.set('cloud_hash_terakhir', window._hashTertunda).catch(() => {});
+      window._hashTertunda = null;
+    }
     updateSyncDot('online');
     lastSyncErrorMsg = '';
     const now = new Date();
     lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    // v2.5: snapshot versi otomatis (tiap ±6 jam ada perubahan) & backup harian
+    if (typeof mungkinSimpanVersi === 'function') mungkinSimpanVersi();
+    if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
   } catch (e) {
     lastSyncErrorMsg = e && e.message ? e.message : 'Koneksi terputus / Worker tidak merespons';
     updateSyncDot('error');
@@ -673,6 +704,11 @@ async function cekUpdateDariServer(silent = false) {
       state = { ...state, ...remoteState, setupDone: true };
       await hydrateLocalMediaFromState(state);
       await JurnalDB.set('app_state_v21', state);
+      // Hash dasar diperbarui agar Sinkronisasi Pintar tidak mengirim ulang data yang baru ditarik
+      if (typeof hitungHashState === 'function') {
+        window._lastCloudHash = hitungHashState(state);
+        JurnalDB.set('cloud_hash_terakhir', window._lastCloudHash).catch(() => {});
+      }
       terapkanTemaDanUkuran();
       perbaruiHeaderUI();
       renderTabel();
