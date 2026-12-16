@@ -3,12 +3,31 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.4.1';
-const APP_RELEASE_DATETIME = '15 Desember 2026 • Pukul 23:40 WIB';
+const APP_VERSION = '2.5.0';
+const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 00:50 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.4.1 (Rilis Terbaru)',
+    ver: 'Versi 2.5.0 (Rilis Terbaru)',
+    date: APP_RELEASE_DATETIME,
+    added: [
+      'Peta Juz 30 Interaktif per murid: 30 kotak juz terwarnai dari data setoran (bisa dibuka dari profil murid, dasbor pimpinan & halaman wali) dengan rincian blok per surah',
+      'Penilaian 4 Aspek per blok setoran: Tajwid, Makhraj, Kelancaran & Hafalan (skala 1–4) lewat tombol 🎯 di Mode Simak, lengkap dengan rerata otomatis di profil murid',
+      'Grafik Perkembangan SVG tanpa pustaka eksternal: tren capaian harian per murid & rerata capaian per kelas di dasbor pimpinan',
+      'Link Laporan untuk Wali Murid: halaman web baca-saja (wali.html) yang memuat data langsung dari Cloud, siap dibagikan via WhatsApp beserta TTD & kop sekolah',
+      'Riwayat Versi Cloud (5 slot berputar): snapshot otomatis tiap ±6 jam saat ada perubahan, bisa dipulihkan kapan saja dari menu Setelan → Cloud & Cadangan',
+      'Backup Otomatis Harian ke Cloud setiap aplikasi dibuka (baris BACKUP_ per tanggal, tidak mengganggu daftar rekan)',
+      'Sinkronisasi Pintar: data yang tidak berubah tidak dikirim ulang ke server (hemat kuota D1 & lebih cepat di jaringan lemah)',
+      'Pencarian Global 🌐 di toolbar: cari nama murid, panggilan, catatan guru, nama surah & rentang ayat, serta tanggal yang punya catatan nilai',
+      'Bingkai Avatar Animasi ala game: 11 desain (Bunga Mekar, Kupu-Kupu Rosa, Permata Pink, Petir Biru, Api Ungu, Baja Emas, Lebah Madu, Bintang Jatuh, Aurora, Pelangi Pastel & Bulan Kristal) berkategori Perempuan, Laki-laki & Universal — untuk avatar guru maupun tiap murid, tersimpan & tersinkron ke Cloud'
+    ],
+    simplified: [
+      'Seluruh kata "santri" diganti menjadi "murid" di seluruh aplikasi (identitas sekolah, bukan pondok)',
+      'Kata "Halaqah" pada pencarian pimpinan diganti "Kelas"'
+    ]
+  },
+  {
+    ver: 'Versi 2.4.1',
     date: APP_RELEASE_DATETIME,
     added: [
       'Dasbor Pimpinan kini memakai perintah login_pimpinan Worker: PIN divalidasi di server dan seluruh kelas (termasuk yang saklar Pantau Rekan-nya OFF) termuat dalam satu panggilan — lebih cepat & hemat kuota',
@@ -38,16 +57,16 @@ const CHANGELOG_DATA = [
     added: [
       'Layar Awal Bersih & Pendaftaran Bertahap (Wizard 4 Langkah) dengan tombol Selanjutnya & Kembali ala aplikasi perbankan',
       'Pilihan Kelas Terstruktur (Kelas 1–6 & Rombel 1 H / 2 WB / 3 B / 4 WD / 5 G) lengkap dengan keterangan kode lama (seperti 3.2) & kepanjangan nama tokoh agar mudah bagi ustadz/ustadzah senior',
-      'Galeri 20 Avatar 3D Couple (10 Cowok & 10 Cewek) untuk Guru, Kelola Santri, dan Kartu Profil Santri',
+      'Galeri 20 Avatar 3D Couple (10 Cowok & 10 Cewek) untuk Guru, Kelola Murid, dan Kartu Profil Murid',
       'Pre-Download & Cache Penuh ke IndexedDB (seluruh 20 avatar, foto profil, tanda tangan, dan teks Mushaf Al-Qur\'an diunduh sekali dan tersimpan permanen di perangkat untuk menghemat kuota/egress)',
-      'Sinkronisasi Avatar Santri & Guru ke Cloud D1 agar otomatis muncul kembali saat keluar lalu masuk ulang atau pindah perangkat',
+      'Sinkronisasi Avatar Murid & Guru ke Cloud D1 agar otomatis muncul kembali saat keluar lalu masuk ulang atau pindah perangkat',
       'Pintu Rahasia Portal Pimpinan (ketuk Logo/Judul aplikasi 5× di layar awal) dengan akun individual tiap pimpinan & daftar Tim Pimpinan Lembaga',
-      '6 Fitur Eksklusif Akun Pimpinan: Klasemen Antar-Kelas, Radar Keaktifan Jurnal, Pencarian Santri Lintas Kelas, Papan Pengumuman Pimpinan ke semua guru, Kop & TTD Kepala Madrasah Terpusat, serta Unduh Rekap Gabungan Se-Sekolah'
+      '6 Fitur Eksklusif Akun Pimpinan: Klasemen Antar-Kelas, Radar Keaktifan Jurnal, Pencarian Murid Lintas Kelas, Papan Pengumuman Pimpinan ke semua guru, Kop & TTD Kepala Madrasah Terpusat, serta Unduh Rekap Gabungan Se-Sekolah'
     ],
     simplified: [
       'Perbaikan zoom pratinjau Laporan JPG agar bisa diperbesar tajam dan digeser ke segala arah (kiri-kanan & atas-bawah)',
       'Perbaikan tanda tangan Guru & Kepala Madrasah pada pratinjau Piagam Mumtaz agar selalu muncul sempurna',
-      'Perbaikan pembesaran foto profil santri untuk nama yang mengandung tanda petik satu (apostrof)'
+      'Perbaikan pembesaran foto profil murid untuk nama yang mengandung tanda petik satu (apostrof)'
     ]
   },
   {
@@ -65,13 +84,13 @@ const CHANGELOG_DATA = [
     ver: 'Versi 2.1',
     date: '12 Desember 2026',
     added: [
-      'Profil Santri Edisi Emas (Mumtaz 100%) dengan efek konfeti perayaan & Edisi Perak (Mutqin >= 75%)',
-      'Cropper foto profil santri berbentuk lingkaran & pembesar foto profil layar penuh',
+      'Profil Murid Edisi Emas (Mumtaz 100%) dengan efek konfeti perayaan & Edisi Perak (Mutqin >= 75%)',
+      'Cropper foto profil murid berbentuk lingkaran & pembesar foto profil layar penuh',
       'Bank Preset Pembagian Blok Ayat Metode Ummi lengkap dari Juz 1 sampai Juz 30',
       'Tanda tangan digital langsung di layar maupun unggah foto tanda tangan otomatis transparan'
     ],
     simplified: [
-      'Pemotongan halaman PDF (A4/F4) otomatis tepat di garis antar-baris santri agar tidak terpotong'
+      'Pemotongan halaman PDF (A4/F4) otomatis tepat di garis antar-baris murid agar tidak terpotong'
     ]
   },
   {
@@ -80,7 +99,7 @@ const CHANGELOG_DATA = [
     added: [
       'Migrasi penuh ke penyimpanan hybrid IndexedDB (Offline-First) + Cloudflare Workers & D1 (Online Sync)',
       'Mushaf Utsmani Digital dengan pewarnaan Tajwid, terjemah Indonesia, audio murottal per ayat & fitur uji Tutup Kata',
-      'Mode Simak Kartu Geser & Roda Uji Acak santri dan potongan ayat',
+      'Mode Simak Kartu Geser & Roda Uji Acak murid dan potongan ayat',
       'Arsip riwayat harian per tanggal & arsip tutup semester'
     ],
     simplified: [
