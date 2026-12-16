@@ -3,13 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.5.0';
-const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 00:50 WIB';
+const APP_VERSION = '2.5.1';
+const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 12:15 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.5.0 (Rilis Terbaru)',
+    ver: 'Versi 2.5.1 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Rombak total Bingkai Avatar Animasi: kini 10 desain dengan mekanik gerak berbeda tiap bingkai — Sakura Haru (kelopak berjatuhan), Sayap Peri (sayap berkedip), Mutiara Rosa (mutiara mengorbit), Petir Badai (kilat menyambar + denyut listrik), Api Naga (bara memuncak), Baja Perang (cincin baja ganda berlawanan arah) & Matahari Emas (sinar berputar)',
+      'Bingkai Couple siap berdua: set Langit (Matahari Emas untuk cowok ♥ Bulan Lavender untuk cewek) dan set Istana (Mahkota Raja ♥ Mahkota Ratu) — cocok dipakai guru & murid atau dua murid sekaligus',
+      'Tab kategori baru di pemilih bingkai: 👧 Cewek, 👦 Cowok & 💑 Couple dengan pratinjau animasi langsung',
+      'Bingkai lama (v2.5.0) otomatis dipetakan ke desain baru yang setara — pilihan lama tidak hilang'
+    ],
+    simplified: [
+      'Perbaikan Menu Bawah yang bisa menghilang di sebagian HP: tinggi layar kini mengikuti area dinamis Android (100dvh) dan ada Penjaga Menu Bawah yang memaku menu ke dasar layar bila terdorong keluar (termasuk saat keyboard muncul)',
+      'Menu bawah kini menghormati safe-area HP notch/gesture bar (tidak lagi terpotong)',
+      'Di tabel jurnal bingkai tampil ringkas (cincin saja) agar rapi, tidak menutupi nama & tetap ringan untuk 30+ murid — hiasan penuh tetap tampil di profil murid & header guru',
+      'Cache css/js kini memakai nomor versi agar pembaruan selalu langsung terbaca di semua HP'
+    ]
+  },
+  {
+    ver: 'Versi 2.5.0',
+    date: '16 Desember 2026 • Pukul 00:50 WIB',
     added: [
       'Peta Juz 30 Interaktif per murid: 30 kotak juz terwarnai dari data setoran (bisa dibuka dari profil murid, dasbor pimpinan & halaman wali) dengan rincian blok per surah',
       'Penilaian 4 Aspek per blok setoran: Tajwid, Makhraj, Kelancaran & Hafalan (skala 1–4) lewat tombol 🎯 di Mode Simak, lengkap dengan rerata otomatis di profil murid',
