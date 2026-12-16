@@ -730,10 +730,15 @@ window.renderTabel = function () {
   const hasil = _v26RenderTabelAsli.apply(this, arguments);
   try {
     document.querySelectorAll('#dataTable tr.mumtaz-row td.name-cell').forEach(td => {
-      // Mahkota 👑 dibungkus agar bisa berdenyut (hanya tampilan, teks ekspor tetap polos)
-      const namaSpan = td.querySelector('.student-name > span');
-      if (namaSpan && namaSpan.innerHTML.indexOf('👑') === 0) {
-        namaSpan.innerHTML = '<span class="crown-gold">👑</span>' + namaSpan.innerHTML.slice(1);
+      // Mahkota 👑 dibungkus agar bisa berdenyut (hanya tampilan, teks ekspor tetap polos).
+      // Catatan: .student-name bisa berisi beberapa <span> (bingkai avatar avb + nama),
+      // jadi cari span yang isinya memang diawali 👑.
+      const kandidatSpan = td.querySelectorAll('.student-name > span');
+      for (const sp of kandidatSpan) {
+        if (sp.innerHTML.indexOf('👑') === 0) {
+          sp.innerHTML = sp.innerHTML.replace(/^👑\s*/, '<span class="crown-gold">👑</span> ');
+          break;
+        }
       }
       // Chip 🚀 jumlah setoran ekstra
       const stId = Number(td.getAttribute('data-stid'));
