@@ -3,13 +3,28 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.6.0';
-const APP_RELEASE_DATETIME = '16 Desember 2026 • Pukul 15:30 WIB';
+const APP_VERSION = '2.7.0';
+const APP_RELEASE_DATETIME = '17 Desember 2026 • Pukul 08:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.6.0 (Rilis Terbaru)',
+    ver: 'Versi 2.7.0 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '👤 Halaman Hasil untuk MURID (lihat.html): murid kini bisa melihat hasil hafalan dari rumah — seluruh tabel capaian kelas, daftar murid, dan membuka profil lengkap siapa saja (termasuk profil teman) untuk saling memotivasi; read-only tanpa login, dibagikan guru via tombol di menu Bagikan',
+      '🧑‍🏫 Halaman Hasil untuk WALI KELAS: pantau perkembangan kelas dari rumah — rata-rata capaian, jumlah murid 100%, murid yang perlu dibimbing, podium 3 besar & tabel kehadiran per murid (read-only)',
+      '🔗 Tombol baru "Buat & Bagikan Tautan Murid / Wali Kelas" di menu 📤 Bagikan: membuat tautan WhatsApp siap kirim untuk kedua peran sekaligus'
+    ],
+    simplified: [
+      'PERBAIKAN TUNTAS Menu Bawah yang hilang: menu navigasi (Tabel, Simak, Kalender, Bagikan, Setelan) kini DIPAKU PERMANEN ke dasar layar (position: fixed) — tidak mungkin lagi terdorong keluar layar oleh salah ukur tinggi di WebView Android; konten diberi ruang kosong di bawah agar baris terakhir tidak tertutup',
+      '🚀 Tampilan Setoran Ekstra di profil murid diubah menjadi TABEL rapi (tanggal, surah & blok, nilai, catatan) — sama rapi di halaman wali murid',
+      '🌈 Efek cahaya emas murid 100% DIRENDAHKAN total agar tidak lagi membuat lag: tanpa animasi, tanpa gradient, tanpa pendar/berkilau — penanda emas tetap jelas (latar kuning lembut, persen cokelat keemasan, lingkaran avatar emas tipis)',
+      '🔒 PRIVASI: fitur "Pantau Rekan Guru" (intip data ustadz/ustadzah lain) DIKUNCI permanen — tombolnya dihapus dari layar awal, saklar di Setelan diganti papan terkunci, dan akses jurnal rekan diblokir; data kelas hanya bisa diakses Anda, Pimpinan Lembaga, dan tautan baca-saja yang Anda bagikan sendiri (wali murid, murid & wali kelas)'
+    ]
+  },
+  {
+    ver: 'Versi 2.6.0',
+    date: '16 Desember 2026 • Pukul 15:30 WIB',
     added: [
       '🚀 Setoran Ekstra (Luar Target Semester): tempat mencatat hafalan murid yang melebihi target kelas (misalnya berlatih lagi di rumah bersama orang tua) — lengkap dengan surah, blok ayat, nilai, tanggal & catatan; tampil di profil murid, tabel (chip 🚀) dan Peta Juz 30, tanpa mengubah persen target kelas',
       'Unduh Awal Ayat Otomatis: begitu masuk aplikasi (atau selesai mengatur target surah/Bank Ummi), seluruh ayat surah target semester diunduh ke IndexedDB dengan indikator progres kecil — membuka ayat kini langsung muncul tanpa loading, bahkan saat offline',
