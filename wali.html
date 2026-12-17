@@ -35,21 +35,42 @@
     .petunjuk { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 11px; color: #92400e; margin-top: 10px; }
     .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 14px; padding: 14px; font-size: 13px; text-align: center; margin-top: 20px; }
     .btn-print { display: block; width: 100%; max-width: 560px; margin: 14px auto 0 auto; background: var(--green); color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .btn-back { display: inline-block; background: #f1f5f9; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; margin: 10px 6px 0 0; font-family: inherit; }
     .foot { text-align: center; font-size: 10px; color: var(--muted); margin-top: 14px; }
     select.pilih { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; margin-top: 8px; }
+    /* v2.8: Tab Anak Saya / Perkembangan Kelas */
+    .tab-wali { display: flex; gap: 6px; margin-top: 10px; }
+    .tab-wali button { flex: 1; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 6px; font-size: 11.5px; font-weight: 800; color: var(--muted); cursor: pointer; font-family: inherit; }
+    .tab-wali button.aktif { border-color: var(--green); background: #f0fdf4; color: #166534; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-box b { font-size: 20px; color: var(--green); display: block; }
+    .stat-box small { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .bar-outer { background: #e2e8f0; border-radius: 99px; height: 9px; overflow: hidden; }
+    .bar-inner { height: 100%; border-radius: 99px; background: var(--green2); }
+    .bar-inner.gold { background: #f59e0b; }
+    .bar-inner.warn { background: #fb923c; }
+    .bar-inner.danger { background: #ef4444; }
+    .podium { display: flex; gap: 8px; }
+    .podium .pod { flex: 1; background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 1.5px solid #fde68a; border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .podium .pod b { font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .podium .pod small { font-size: 10px; color: #b45309; font-weight: 800; }
     @media print {
       body { background: #fff; padding: 0; }
-      .btn-print, .petunjuk, .foot, .no-print { display: none !important; }
+      .btn-print, .petunjuk, .foot, .no-print, .btn-back, .tab-wali { display: none !important; }
       .card, .kop { break-inside: avoid; border-color: #cbd5e1; }
     }
   </style>
 </head>
 <body>
   <!-- Halaman laporan baca-saja untuk wali murid.
+       v2.8: wali dapat memantau hasil ANAKNYA (laporan rinci per murid)
+       maupun SEKELAS (tab Perkembangan Kelas: rekap capaian, podium, kehadiran).
        Data diambil langsung dari Cloudflare Worker (?action=load) memakai Kode Jurnal
        yang tercantum pada tautan (#w=KODE&m=idMurid). Tanpa login, tanpa tombol edit. -->
   <script src="js/config.js"></script>
   <script src="js/ummi-data.js"></script>
+  <div class="wrap tab-wali" id="tabWali" style="display:none;"></div>
   <div class="wrap" id="app"><div class="card" style="text-align:center;">Memuat data dari Cloud...</div></div>
   <button class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF Laporan</button>
   <div class="foot">Jurnal Hafalan Pro &bull; Halaman wali murid (read-only) &bull; Data diperbarui otomatis dari Cloud</div>
@@ -110,6 +131,147 @@
 
   function simbolNilai(v) {
     return { good: '✓ Lancar', mid: 'B Baik', bad: '-b Belum lancar', note: '✕ Absen' }[v] || 'Belum dinilai';
+  }
+
+  // ===== v2.8: Tab "Anak Saya" & "Perkembangan Kelas" =====
+  function warnaBarWali(p) { return p === 100 ? 'gold' : p >= 60 ? '' : p >= 30 ? 'warn' : 'danger'; }
+
+  function renderTabWali() {
+    const el = document.getElementById('tabWali');
+    if (!el) return;
+    const t = window._wTampilan || 'anak';
+    el.style.display = 'flex';
+    el.innerHTML = `
+      <button type="button" class="${t === 'anak' ? 'aktif' : ''}" onclick="setTampilanWali('anak')">👤 Anak Saya</button>
+      <button type="button" class="${t === 'kelas' ? 'aktif' : ''}" onclick="setTampilanWali('kelas')">🏫 Perkembangan Kelas</button>
+    `;
+  }
+
+  function setTampilanWali(t) {
+    window._wTampilan = t;
+    renderTabWali();
+    tampilkanWali();
+    window.scrollTo(0, 0);
+  }
+
+  function tampilkanWali() {
+    const st = window._rowState;
+    if (!st) return;
+    if (window._wTampilan === 'kelas') { renderKelasWali(st); return; }
+    if (window._wMuridId) renderLaporan(st, window._wMuridId);
+    else renderPilihMurid(st);
+  }
+
+  function pilihAnakWali(sel) {
+    if (!sel || !sel.value) return;
+    window._wMuridId = sel.value;
+    renderLaporan(window._rowState, sel.value);
+    window.scrollTo(0, 0);
+  }
+
+  function kembaliPilihAnak() {
+    window._wMuridId = null;
+    window._wTampilan = 'anak';
+    renderTabWali();
+    renderPilihMurid(window._rowState);
+    window.scrollTo(0, 0);
+  }
+
+  function bukaAnakDariKelas(id) {
+    window._wMuridId = String(id);
+    window._wTampilan = 'anak';
+    renderTabWali();
+    renderLaporan(window._rowState, window._wMuridId);
+    window.scrollTo(0, 0);
+  }
+
+  // ===== v2.8: Tampilan Perkembangan Kelas untuk wali murid =====
+  function renderKelasWali(st) {
+    const cms = st.customMediaSync || {};
+    const best = nilaiTerbaik(st);
+    const totalKolom = (st.surahs || []).reduce((a, s) => a + (s.ranges || []).length, 0);
+
+    const skor = (st.students || []).map(m => {
+      let tuntas = 0;
+      (st.surahs || []).forEach(s => (s.ranges || []).forEach((_, ri) => {
+        const v = best[m.id + '_' + s.id + '_' + ri];
+        if (v === 'good' || v === 'mid') tuntas++;
+      }));
+      const att = { H: 0, S: 0, I: 0, A: 0 };
+      Object.values(st.history || {}).forEach(rec => {
+        const c = (rec.attendance || {})[m.id];
+        if (c && att[c] !== undefined) att[c]++;
+      });
+      return { m: m, pct: totalKolom ? Math.round((tuntas / totalKolom) * 100) : 0, tuntas: tuntas, total: totalKolom, att: att };
+    }).sort((a, b) => b.pct - a.pct || (a.m.name || '').localeCompare(b.m.name || ''));
+
+    const rata = skor.length ? Math.round(skor.reduce((a, x) => a + x.pct, 0) / skor.length) : 0;
+    const mumtaz = skor.filter(x => x.pct === 100).length;
+    const bimbingan = skor.filter(x => x.pct < 50);
+    const top3 = skor.slice(0, 3);
+
+    const podiumHTML = top3.length ?
+      '<div class="podium">' + top3.map((x, i) =>
+        '<div class="pod"><div style="font-size:20px;">' + ['🥇','🥈','🥉'][i] + '</div><b>' + esc(x.m.name) + '</b><small>' + x.pct + '% • ' + x.tuntas + '/' + x.total + ' blok</small></div>'
+      ).join('') + '</div>' : '';
+
+    const baris = skor.map(x =>
+      '<tr' + (x.pct === 100 ? ' style="background:#fef7e0;"' : '') + '>' +
+      '<td class="kiri" style="font-weight:800; cursor:pointer; white-space:nowrap;" onclick="bukaAnakDariKelas(' + x.m.id + ')">👤 ' + esc(x.m.name) + '</td>' +
+      '<td style="font-weight:900; color:' + (x.pct === 100 ? '#b45309' : '#0284c7') + ';">' + x.pct + '%</td>' +
+      '<td><div class="bar-outer"><div class="bar-inner ' + warnaBarWali(x.pct) + '" style="width:' + x.pct + '%;"></div></div></td>' +
+      '<td style="color:#16a34a; font-weight:800;">' + x.att.H + '</td><td>' + x.att.S + '</td><td>' + x.att.I + '</td><td>' + x.att.A + '</td>' +
+      '</tr>'
+    ).join('');
+
+    const tanggalUpdate = st.updatedAt ? new Date(st.updatedAt) : new Date();
+    const ymdUpdate = tanggalUpdate.getFullYear() + '-' + String(tanggalUpdate.getMonth()+1).padStart(2,'0') + '-' + String(tanggalUpdate.getDate()).padStart(2,'0');
+
+    document.getElementById('app').innerHTML = `
+      <div class="kop">
+        ${cms.logo ? '<img class="logo" src="' + cms.logo + '" alt="Logo">' : ''}
+        <div style="min-width:0;">
+          <h1>${esc((st.sekolah || 'SEKOLAH').toUpperCase())}</h1>
+          <div class="alamat">${esc(st.alamat || '')}${st.kota ? ' — ' + esc(st.kota) : ''}</div>
+          <div class="judul">PERKEMBANGAN KELAS &bull; ${esc(st.kelas || '-')} &bull; Guru: ${esc(st.guru || '-')}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <b class="tag">📈 Rekap Perkembangan Kelas</b>
+        <div class="stat-grid">
+          <div class="stat-box"><b>${skor.length}</b><small>JUMLAH MURID</small></div>
+          <div class="stat-box"><b>${rata}%</b><small>RATA-RATA CAPAIAN</small></div>
+          <div class="stat-box"><b>${mumtaz}</b><small>MURID 100% 👑</small></div>
+          <div class="stat-box"><b>${bimbingan.length}</b><small>PERLU BIMBINGAN &lt; 50%</small></div>
+        </div>
+      </div>
+
+      ${podiumHTML ? '<div class="card"><b class="tag">🏆 Murid Paling Menonjol (Motivasi Kelas)</b>' + podiumHTML + '</div>' : ''}
+
+      ${bimbingan.length ? '<div class="card" style="border-color:#fca5a5; background:#fef2f2;"><b class="tag" style="color:#b91c1c;">🌱 Perlu Dibimbing Lebih (&lt; 50%)</b>' +
+        bimbingan.map(x => '<div style="font-size:12px; padding:4px 0; border-bottom:1px dashed #fecaca;">👤 <b>' + esc(x.m.name) + '</b> — ' + x.pct + '%</div>').join('') + '</div>' : ''}
+
+      <div class="card">
+        <b class="tag">📋 Capaian &amp; Kehadiran Per Murid</b>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <tr><th style="text-align:left;">Nama</th><th>Capaian</th><th style="min-width:64px;">Progres</th><th>H</th><th>S</th><th>I</th><th>A</th></tr>
+            ${baris}
+          </table>
+        </div>
+        <div style="font-size:10px; color:var(--muted); margin-top:7px;">
+          Ketuk nama untuk membuka laporan lengkap anak tersebut.
+          Kehadiran: <b>H</b> Hadir &bull; <b>S</b> Sakit &bull; <b>I</b> Izin &bull; <b>A</b> Alpa. Baris kuning = tuntas 100%.
+        </div>
+      </div>
+
+      <div class="petunjuk">
+        ℹ️ Tab <b>👤 Anak Saya</b> menampilkan laporan rinci per anak (bisa memilih nama di daftar).
+        Halaman ini read-only; data terbaru otomatis dari Cloud (terakhir diperbarui guru:
+        <b>${formatTanggalIndo(ymdUpdate)}</b>).
+      </div>
+    `;
   }
 
   function renderLaporan(st, muridId) {
@@ -211,7 +373,8 @@
     const tanggalUpdate = st.updatedAt ? new Date(st.updatedAt) : new Date();
 
     document.getElementById('app').innerHTML = `
-      <div class="kop">
+      <button type="button" class="btn-back no-print" style="margin:0;" onclick="kembaliPilihAnak()">🔄 Ganti Anak / Lihat Daftar Nama</button>
+      <div class="kop" style="margin-top:8px;">
         ${cms.logo ? '<img class="logo" src="' + cms.logo + '" alt="Logo">' : ''}
         <div style="min-width:0;">
           <h1>${esc((st.sekolah || 'SEKOLAH').toUpperCase())}</h1>
@@ -288,28 +451,26 @@
   }
 
   function renderPilihMurid(st) {
-    const h = parseHash();
-    const opts = (st.students || []).map(m =>
-      '<option value="' + m.id + '"' + (String(m.id) === String(h.m) ? ' selected' : '') + '>' + esc(m.name) + '</option>'
+    const opts = (st.students || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m =>
+      '<option value="' + m.id + '">' + esc(m.name) + '</option>'
     ).join('');
     document.getElementById('app').innerHTML = `
       <div class="kop">
         <div style="min-width:0;">
           <h1>${esc((st.sekolah || 'JURNAL HAFALAN').toUpperCase())}</h1>
-          <div class="judul">Pilih nama murid untuk melihat laporan</div>
+          <div class="judul">LAPORAN HAFALAN PER MURID &bull; ${esc(st.kelas || '-')}</div>
         </div>
       </div>
       <div class="card">
-        <b class="tag">👤 Daftar Murid Kelas ${esc(st.kelas || '-')}</b>
-        ${opts ? '<select class="pilih" id="selMurid" onchange="renderLaporan(window._rowState, this.value)">' + opts + '</select>' : '<small>Tidak ada murid.</small>'}
-        ${opts ? '<div id="isiLaporan" style="margin-top:10px;"></div>' : ''}
+        <b class="tag">👤 Pilih Nama Ananda</b>
+        ${opts ? '<select class="pilih" id="selMurid" onchange="pilihAnakWali(this)"><option value="">— Pilih nama murid —</option>' + opts + '</select>' : '<small>Tidak ada murid.</small>'}
+        <div style="font-size:11px; color:var(--muted); margin-top:8px; line-height:1.6;">
+          Setelah memilih, laporan rinci ananda tampil di halaman ini. Gunakan tombol
+          <b>🔄 Ganti Anak</b> untuk kembali ke daftar nama, atau tab <b>🏫 Perkembangan Kelas</b>
+          untuk memantau capaian seluruh murid sekelas.
+        </div>
       </div>
     `;
-    if (opts && h.m) {
-      renderLaporan(st, h.m);
-    } else if (opts) {
-      renderLaporan(st, document.getElementById('selMurid').value);
-    }
   }
 
   (async function init() {
@@ -323,8 +484,10 @@
       const st = await muatRow(h.w);
       if (!st || !st.students) throw new Error('Format data tidak dikenali.');
       window._rowState = st;
-      if (h.m) renderLaporan(st, h.m);
-      else renderPilihMurid(st);
+      window._wMuridId = h.m || null;
+      window._wTampilan = 'anak';
+      renderTabWali();
+      tampilkanWali();
     } catch (e) {
       box.innerHTML = '<div class="err">' + esc(e.message || 'Gagal memuat data.') + '<br><small>Pastikan koneksi internet aktif lalu muat ulang halaman.</small></div>';
     }
