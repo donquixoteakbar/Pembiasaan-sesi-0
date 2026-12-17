@@ -25,7 +25,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Ketuk <b>Masuk ke Jurnal Kelas</b> bila kelas Anda sudah pernah dibuat. Masukkan Kode Jurnal dan PIN Guru.',
       'Ketuk <b>Buat Jurnal Kelas Baru</b> bila ini pertama kali. Wizard akan memandu 4 langkah mudah: identitas sekolah, guru, murid, lalu kode jurnal.',
-      'Ketuk <b>Pantau Rekan Guru</b> untuk melihat jurnal guru lain (hanya melihat, tidak bisa mengubah).',
+      'Sejak <b>v2.7.0</b>, fitur <b>Pantau Rekan Guru</b> (intip jurnal guru lain) <b>dikunci demi privasi</b>: jurnal Anda tidak bisa dilihat guru lain, dan Anda pun tidak bisa melihat jurnal rekan. Data hanya bisa diakses Anda, akun Pimpinan Lembaga, dan tautan baca-saja yang Anda bagikan sendiri.',
       'Ketuk <b>Pulihkan dari File Cadangan</b> untuk memuat ulang data dari file .json yang pernah diunduh.',
       'Kalau aplikasi di HP ini sudah pernah dipakai, akan muncul kartu <b>Lanjut</b> di layar awal. Ketuk sekali, langsung masuk.'
     ]
@@ -117,7 +117,8 @@ const PANDUAN_BAB = [
       '<b>Peta Juz 30</b> menampilkan kotak berwarna: hijau/gold berarti sudah tuntas, abu-abu belum. Kotak dengan 🎯 adalah target kelas.',
       '<b>Grafik Perkembangan</b> menunjukkan naik-turunnya capaian murid dari hari ke hari.',
       'Ada tempat <b>Catatan Perkembangan/Tajwid</b> yang bisa dibaca wali murid.',
-      '<b>Link Wali</b> membuat tautan yang bisa dibagikan lewat WhatsApp. Wali murid bisa melihat rapor anaknya tanpa perlu login.'
+      '<b>Link Wali</b> membuat tautan yang bisa dibagikan lewat WhatsApp. Wali murid bisa melihat rapor anaknya tanpa perlu login.',
+      'Lebih lengkap (v2.7.0): buka menu <b>Bagikan</b> lalu <b>Tautan Hasil untuk Murid & Wali Kelas</b> — murid bisa melihat seluruh tabel capaian kelas & profil teman dari rumah, dan wali kelas bisa memantau perkembangan kelas. Semua baca-saja.'
     ]
   },
   {
