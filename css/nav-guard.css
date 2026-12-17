@@ -1,19 +1,35 @@
 /* ==========================================
-   PERBAIKAN MENU BAWAH (v2.5.1)
-   Dimuat SETELAH main.css — melengkapi, bukan mengganti.
-   1) 100dvh : tinggi aplikasi mengikuti area layar dinamis Android (bar URL
-      & keyboard ikut dihitung) sehingga menu bawah tidak terdorong keluar.
-      Browser lama yang tidak mengenal dvh otomatis memakai 100vh dari main.css.
-   2) safe-area : menu bawah tidak terpotong gesture bar / notch HP.
-   3) nav-float : jaring pengaman — bila karena sebab apa pun posisi menu
-      jatuh di luar area terlihat, JS (js/nav-guard.js) memberi class
-      body.nav-float dan menu dipaku permanen ke dasar area terlihat.
+   PERBAIKAN MENU BAWAH (v2.7.0)
+   Akar masalah menu bawah yang hilang: di WebView Android, tinggi 100vh/100dvh
+   bisa salah ukur (bar URL, keyboard, gesture bar) sehingga menu yang tadinya
+   mengalir di ujung flex .app-main terdorong keluar layar.
+   Solusi tuntas v2.7.0: menu bawah TIDAK lagi mengandalkan tinggi layar —
+   dipaku PERMANEN ke dasar area terlihat (position: fixed), sehingga tidak
+   mungkin hilang apa pun kondisinya. Konten diberi ruang kosong di bawah agar
+   baris terakhir tabel tidak tertutup menu.
+   nav-guard.js tetap dipasang sebagai jaring pengaman cadangan.
    ========================================== */
 
 .app-main { height: 100dvh; }
 
-.bottom-nav { padding-bottom: max(5px, env(safe-area-inset-bottom, 5px)); }
+/* 1) Menu bawah dipaku permanen ke dasar layar */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.16);
+  padding-bottom: max(5px, env(safe-area-inset-bottom, 5px));
+}
 
+/* 2) Ruang kosong di bawah konten agar baris terakhir tidak tertutup menu bawah */
+.table-wrap {
+  padding-bottom: 76px;
+}
+
+/* 3) nav-float : jaring pengaman lama (kini redundan, dipertahankan agar
+      perilaku lama tidak berubah bila JS masih menandainya) */
 body.nav-float .bottom-nav {
   position: fixed;
   left: 0;
@@ -22,3 +38,5 @@ body.nav-float .bottom-nav {
   z-index: 60;
   box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.16);
 }
+
+/* 4) Mode layar penuh tetap menyembunyikan menu (aturan main.css tetap berlaku) */
