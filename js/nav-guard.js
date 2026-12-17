@@ -1,10 +1,10 @@
 // ==========================================
-// PENJAGA MENU BAWAH (ANTI-HILANG) — v2.5.1
-// Di sebagian HP/WebView, tinggi 100vh tidak sama dengan tinggi layar yang
-// benar-benar terlihat (bar URL, keyboard, gesture bar) sehingga menu bawah
-// terdorong keluar layar dan Setelan/Simak/Kalender tidak bisa dibuka.
-// Modul ini memeriksa posisi nyata menu bawah; bila jatuh di luar area
-// terlihat, body diberi class "nav-float" dan menu dipaku ke dasar layar.
+// PENJAGA MENU BAWAH (ANTI-HILANG) — v2.7.0
+// Sejak v2.7.0 menu bawah DIPAKU PERMANEN ke dasar layar lewat css/nav-guard.css
+// (position: fixed), sehingga tidak mungkin lagi terdorong keluar layar oleh
+// salah ukur 100vh/100dvh di WebView Android.
+// Modul ini kini menjadi jaring pengaman cadangan: bila karena sebab apa pun
+// menu masih jatuh di luar area terlihat, body diberi class "nav-float".
 // Dimuat SETELAH app.js (lihat index.html).
 // ==========================================
 
