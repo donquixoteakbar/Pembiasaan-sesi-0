@@ -1,7 +1,7 @@
 /* ==========================================
    V2.6 ADD-ON STYLES — DIMUAT PALING AKHIR (SETELAH SEMUA CSS INTI)
    Berisi gaya khusus fitur v2.6:
-   - Cahaya emas bergerak untuk murid MUMTAZ 100% (Permintaan 4)
+   - Penanda emas murid MUMTAZ 100% (Permintaan 4 — v2.7.0 DIRENDAHKAN)
    - Overlay perayaan "Surah Selesai" (Permintaan 3)
    - Chip setoran ekstra & chip unduh ayat (Permintaan 2 & 5)
    - Buku panduan: langkah bernomor + daftar isi (Permintaan 1)
@@ -9,58 +9,42 @@
    ========================================== */
 
 /* ========================================================= */
-/* CAHAYA EMAS BERGERAK UNTUK MURID MUMTAZ 100%              */
+/* PENANDA EMAS MURID MUMTAZ 100% — VERSI RINGAN (v2.7.0)    */
+/* Permintaan guru: efek cahaya dikurangi karena membuat lag. */
+/* Kini 100% STATIS & POLA SEDERHANA: warna emas rata tanpa    */
+/* gradient, tanpa text-shadow, tanpa pendar box-shadow.      */
+/* Yang tersisa hanya pembeda warna agar tetap mudah dilihat.  */
 /* ========================================================= */
-@keyframes goldShine {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
 
-@keyframes crownPulse {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(245,158,11,0.55)); }
-  50%      { transform: scale(1.16); filter: drop-shadow(0 0 7px rgba(245,158,11,0.9)); }
-}
-
-@keyframes goldGlowPulse {
-  0%, 100% { box-shadow: 0 0 0 1.5px rgba(245,158,11,0.45), 0 0 6px rgba(245,158,11,0.35); }
-  50%      { box-shadow: 0 0 0 2.5px rgba(245,158,11,0.85), 0 0 14px rgba(245,158,11,0.65); }
-}
-
-/* Baris mumtaz: latar emas dengan kilau cahaya yang berjalan */
+/* Baris mumtaz: latar emas RATA (flat) — murah untuk dirender di HP */
 tr.mumtaz-row td.name-cell,
 tr.mumtaz-row td.num-cell {
-  background: linear-gradient(100deg, #fde68a 0%, #fffbeb 22%, #fef3c7 46%, #fff7d6 58%, #fde68a 100%);
-  background-size: 200% 100%;
-  animation: goldShine 3.6s linear infinite;
+  background: #fef7e0;
 }
 
-/* Angka persen emas berkilau */
+/* Angka persen emas: warna tebal saja, tanpa bayangan cahaya */
 tr.mumtaz-row .pct-text {
   color: #b45309;
-  text-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
 }
 
-/* Mahkota berdenyut */
+/* Mahkota: statis polos (tanpa denyut) */
 tr.mumtaz-row .crown-gold {
   display: inline-block;
-  animation: crownPulse 1.8s ease-in-out infinite;
 }
 
-/* Bar progres capaian versi emas bercahaya */
+/* Bar progres capaian versi emas: warna emas rata */
 tr.mumtaz-row .pct-bar {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24, #fde047, #fbbf24, #f59e0b);
-  background-size: 200% 100%;
-  animation: goldShine 2.8s linear infinite;
+  background: #f59e0b;
 }
 
-/* Avatar murid 100% berpendar lembut */
+/* Avatar murid 100%: cukup lingkaran emas tipis, tanpa pendar */
 tr.mumtaz-row .student-avatar-sm {
-  animation: goldGlowPulse 2.4s ease-in-out infinite;
+  border-color: #f59e0b;
 }
 
-/* Juz 100% di Peta Juz 30 bercahaya emas */
+/* Juz 100% di Peta Juz 30: emas statis dengan garis tepi tipis */
 .juz-gold-anim {
-  animation: goldGlowPulse 2.6s ease-in-out infinite !important;
+  box-shadow: 0 0 0 2px #ffffff inset !important;
 }
 
 /* ========================================================= */
