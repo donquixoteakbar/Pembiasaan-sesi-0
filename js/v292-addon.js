@@ -1,0 +1,1008 @@
+// ==========================================
+// V2.9.2 ADD-ON — DIMUAT PALING AKHIR (SETELAH v29-addon.js)
+// ==========================================
+// Isi modul (19 Desember 2026):
+//   1. KALENDER v2.9.2: 3 status sel ramah mata (WCAG AA) — hijau pertemuan
+//      tercatat, biru libur, oranye jam kosong, titik ungu sesi pengganti —
+//      plus chip rekap hari Efektif / Libur / Jam Kosong tiap bulan.
+//   2. TANDAI LIBUR / JAM KOSONG / SESI PENGGANTI per guru: rentang tanggal +
+//      alasan, konfirmasi pengaman data bila rentang memuat tanggal yang
+//      sudah tercatat (catatan TIDAK dihapus). Data: state.kalenderKelas.libur
+//      — ikut tersinkron Cloud D1 lewat saveState().
+//   3. TAB 📅 KALENDER di Dasbor Pimpinan: Libur Madrasah (rentang + alasan)
+//      dan Hari Non-Sesi Rutin Mingguan disimpan pada baris LEMBAGA_META_<kode>
+//      (meta.kalenderLembaga) — tersinkron D1, otomatis diterima semua guru
+//      serta halaman baca-saja murid & wali.
+//   4. STRIP REKAP TANGGAL di #sheet: status tanggal aktif + rekap bulan
+//      berjalan — ikut tercetak saat ekspor JPG/PDF.
+//   5. SNAPSHOT ↩️ URUNGKAN (8 dtk) untuk Hapus Catatan Tanggal & Kosongkan
+//      Tabel Ekstra — tombol biru mengambang muncul 8 detik setelah penghapusan.
+//   6. MODE HEMAT ANIMASI (+ hormati prefers-reduced-motion) + fallback
+//      variabel warna --paper2 / --green2.
+//   7. Pengingat validasi peran sisi Worker pada tab 👔 Tim dasbor pimpinan.
+// ==========================================
+
+(function v292Addon() {
+
+  // ==========================================
+  // 0. CSS: FALLBACK WARNA, KALENDER 3 STATUS, STRIP REKAP & HEMAT ANIMASI
+  // ==========================================
+  const style = document.createElement('style');
+  style.id = 'v292GayaUtama';
+  style.textContent = `
+    :root { --paper2: #eef2f6; --green2: #16a34a; }
+
+    .v292-chip { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; padding:4px 9px; border-radius:99px; border:1.5px solid; }
+    .v292-chip-efektif   { background:#dcfce7; color:#166534; border-color:#86efac; }
+    .v292-chip-libur     { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+    .v292-chip-jamkosong { background:#ffedd5; color:#9a3412; border-color:#fdba74; }
+    .v292-chip-ganti     { background:#ede9fe; color:#5b21b6; border-color:#c4b5fd; }
+
+    /* Strip rekap tanggal di #sheet (ikut ekspor JPG/PDF) */
+    .v292-strip {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+      gap:4px 8px; padding:5px 10px; margin:0 0 8px 0;
+      border-top:1.5px solid #cbd5e1; border-bottom:1.5px dashed #cbd5e1;
+      background:#f8fafc; font-size:10px; color:#334155; text-align:center;
+    }
+    .v292-strip b { color:#0f172a; }
+
+    /* Sel kalender: posisi relatif untuk titik penanda */
+    .cal-cell { position:relative; }
+    .cal-cell.v292-libur     { background:#93c5fd; color:#0c2d6b; }
+    .cal-cell.v292-jamkosong { background:#fdba74; color:#7c2d12; }
+    .cal-cell.v292-titik::after {
+      content:''; position:absolute; right:4px; bottom:4px;
+      width:7px; height:7px; border-radius:50%;
+      background:var(--v292-titik, #16a34a);
+    }
+    .cal-cell.v292-titik-ganti::after { background:#7c3aed; }
+
+    /* FAB Urungkan v2.9.2 (di atas FAB undo nilai yang lama) */
+    #fabUndoV292 { position:fixed; right:14px; bottom:118px; z-index:41;
+      background:linear-gradient(135deg,#0ea5e9,#0369a1); color:#fff; border:none;
+      border-radius:99px; padding:9px 14px; font-size:12px; font-weight:800;
+      box-shadow:0 6px 18px rgba(3,105,161,0.35); }
+
+    /* Mode Hemat Animasi: matikan seluruh animasi & transisi dekoratif */
+    body.v292-hemat-animasi *,
+    body.v292-hemat-animasi *::before,
+    body.v292-hemat-animasi *::after {
+      animation-duration:0.01ms !important; animation-iteration-count:1 !important;
+      transition-duration:0.01ms !important; scroll-behavior:auto !important;
+    }
+    body.v292-hemat-animasi .three-bg-canvas { display:none !important; }
+    body.v292-hemat-animasi .ripple-wave { display:none !important; }
+
+    /* Hormati pengaturan sistem "kurangi gerakan" */
+    @media (prefers-reduced-motion: reduce) {
+      .avb-ring, .avb-deco, .avb-glow, .avb-inner, .avb-inner > img,
+      .ripple-wave { animation:none !important; transition:none !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  // ==========================================
+  // 1. LAPISAN DATA KALENDER (GURU + PIMPINAN)
+  // ==========================================
+  const V292_HARI = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const V292_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const V292_BULAN_PDK = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const V292_JENIS = {
+    libur:     { emoji: '🌸', label: 'Hari Libur' },
+    jamkosong: { emoji: '⏰', label: 'Jam Kosong' },
+    ganti:     { emoji: '🔁', label: 'Sesi Pengganti' }
+  };
+
+  function v292KalenderGuru() {
+    if (!state.kalenderKelas || typeof state.kalenderKelas !== 'object') {
+      state.kalenderKelas = { libur: [] };
+    }
+    if (!Array.isArray(state.kalenderKelas.libur)) state.kalenderKelas.libur = [];
+    return state.kalenderKelas;
+  }
+
+  function v292MetaKal() {
+    const meta = (typeof lembagaMetaCache !== 'undefined' && lembagaMetaCache) ? lembagaMetaCache : null;
+    return (meta && meta.kalenderLembaga && typeof meta.kalenderLembaga === 'object') ? meta.kalenderLembaga : null;
+  }
+
+  function v292DalamRentang(ymd, mulai, selesai) {
+    const akhir = selesai || mulai;
+    return String(ymd) >= String(mulai) && String(ymd) <= String(akhir);
+  }
+
+  function v292CariEntri(flags, ymd, jenis) {
+    return (Array.isArray(flags) ? flags : []).find(f =>
+      f && (!jenis || f.jenis === jenis) && v292DalamRentang(ymd, f.mulai, f.selesai)) || null;
+  }
+
+  // Status satu tanggal (dua lapis: guru + pimpinan).
+  // Prioritas: Sesi Pengganti (guru) > Libur (guru/madrasah) > Jam Kosong (guru)
+  //            > Hari Non-Sesi rutin mingguan (pimpinan) > Efektif.
+  function v292StatusTanggal(ymd) {
+    const kal = v292KalenderGuru();
+    const meta = v292MetaKal();
+
+    const ganti = v292CariEntri(kal.libur, ymd, 'ganti');
+    if (ganti) return { status: 'efektif', jenis: 'ganti', alasan: ganti.alasan || '', entri: ganti };
+
+    const liburGuru = v292CariEntri(kal.libur, ymd, 'libur');
+    if (liburGuru) return { status: 'libur', jenis: 'libur', alasan: liburGuru.alasan || '', entri: liburGuru, sumber: 'Guru' };
+
+    const metaLibur = meta && Array.isArray(meta.libur) ? meta.libur : [];
+    const liburPim = v292CariEntri(metaLibur, ymd);
+    if (liburPim) return { status: 'libur', jenis: 'libur', alasan: liburPim.alasan || '', entri: liburPim, sumber: 'Pimpinan' };
+
+    const jamGuru = v292CariEntri(kal.libur, ymd, 'jamkosong');
+    if (jamGuru) return { status: 'jamkosong', jenis: 'jamkosong', alasan: jamGuru.alasan || '', entri: jamGuru, sumber: 'Guru' };
+
+    const nonSesi = meta && meta.nonSesi && Array.isArray(meta.nonSesi.hari) ? meta.nonSesi.hari : [];
+    const dow = new Date(ymd + 'T00:00:00').getDay();
+    if (nonSesi.indexOf(dow) !== -1) {
+      return { status: 'jamkosong', jenis: 'jamkosong', alasan: 'Hari non-sesi rutin (' + V292_HARI[dow] + ')', rutin: true, sumber: 'Pimpinan' };
+    }
+
+    return { status: 'efektif', jenis: '', alasan: '' };
+  }
+
+  // Rekap satu bulan: { efektif, libur, jamkosong }
+  function v292RekapBulan(y, m) {
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const rekap = { efektif: 0, libur: 0, jamkosong: 0 };
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const st = v292StatusTanggal(ymd);
+      if (st.status === 'libur') rekap.libur++;
+      else if (st.status === 'jamkosong') rekap.jamkosong++;
+      else rekap.efektif++;
+    }
+    return rekap;
+  }
+
+  function v292LabelStatus(st, ymd) {
+    const hari = V292_HARI[new Date(ymd + 'T00:00:00').getDay()];
+    const tgl = formatTanggalIndo(ymd);
+    if (st.jenis === 'ganti') return '🔁 Sesi Pengganti' + (st.alasan ? ': ' + st.alasan : '');
+    if (st.status === 'libur') {
+      const src = st.sumber === 'Pimpinan' ? 'Libur Madrasah (Pimpinan)' : 'Hari Libur (Guru)';
+      return '🌸 ' + src + (st.alasan ? ' — ' + st.alasan : '');
+    }
+    if (st.status === 'jamkosong') {
+      const src = st.rutin ? '' : ' (Guru)';
+      return '⏰ Jam Kosong' + src + (st.alasan ? ' — ' + st.alasan : '');
+    }
+    return hari + ', ' + tgl + ' — Hari Efektif (sesi hafalan berjalan normal)';
+  }
+
+  // Cermin kalender lembaga ke localStorage agar halaman baca-saja
+  // (lihat.html / wali.html) tetap bisa menampilkan info saat offline.
+  function v292CerminMeta(kode) {
+    const k = String(kode || '').trim().toUpperCase();
+    if (!k) return;
+    const meta = (typeof lembagaMetaCache !== 'undefined' && lembagaMetaCache) ? lembagaMetaCache : null;
+    if (!meta || !meta.kalenderLembaga) return;
+    try { localStorage.setItem('jhpMetaKalender_' + k, JSON.stringify(meta.kalenderLembaga)); } catch (e) { /* abaikan */ }
+  }
+
+  // ==========================================
+  // 2. STRIP REKAP TANGGAL DI #SHEET (IKUT EKSPOR JPG/PDF)
+  // ==========================================
+  function v292PerbaruiStripRekap() {
+    const sheet = document.getElementById('sheet');
+    if (!sheet) return;
+    const banner = sheet.querySelector('.export-banner');
+    if (!banner) return;
+
+    let strip = document.getElementById('v292StripRekap');
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'v292StripRekap';
+      strip.className = 'v292-strip';
+      banner.insertAdjacentElement('afterend', strip);
+    }
+
+    const st = v292StatusTanggal(currentDate);
+    const pD = currentDate.split('-');
+    const rekap = v292RekapBulan(parseInt(pD[0], 10), parseInt(pD[1], 10) - 1);
+    const chipCls = st.status === 'libur' ? 'v292-chip-libur' : (st.status === 'jamkosong' ? 'v292-chip-jamkosong' : (st.jenis === 'ganti' ? 'v292-chip-ganti' : 'v292-chip-efektif'));
+
+    strip.innerHTML =
+      '<span class="v292-chip ' + chipCls + '">' + escapeHTML(v292LabelStatus(st, currentDate)) + '</span>' +
+      '<span style="color:#64748b;">|</span>' +
+      '<span>Rekap ' + V292_BULAN_PDK[parseInt(pD[1], 10) - 1] + ' ' + pD[0] + ': <b>' + rekap.efektif + '</b> hari efektif &bull; <b>' + rekap.libur + '</b> libur &bull; <b>' + rekap.jamkosong + '</b> jam kosong</span>';
+  }
+
+  const _v292RenderTabelAsli = window.renderTabel;
+  window.renderTabel = function () {
+    const hasil = _v292RenderTabelAsli ? _v292RenderTabelAsli.apply(this, arguments) : undefined;
+    try { v292PerbaruiStripRekap(); } catch (e) { /* abaikan */ }
+    return hasil;
+  };
+
+  // ==========================================
+  // 3. KALENDER v2.9.2 (OVERRIDE TERAKHIR — MENGGANTIKAN VERSI v29)
+  // ==========================================
+  window.bukaKalenderRekap = function (y, m) {
+    if (typeof y === 'number') calViewYear = y;
+    else {
+      const p = currentDate.split('-');
+      calViewYear = parseInt(p[0], 10);
+      calViewMonth = parseInt(p[1], 10) - 1;
+    }
+    if (typeof m === 'number') calViewMonth = m;
+    if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+    if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+
+    // Segarkan kalender lembaga diam-diam (lapis pimpinan) bila online
+    if (state.kodeLembaga && typeof muatMetadataLembaga === 'function') {
+      try {
+        muatMetadataLembaga(state.kodeLembaga).then(() => { v292CerminMeta(state.kodeLembaga); }).catch(() => {});
+      } catch (e) { /* abaikan */ }
+    }
+
+    const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+    const bolehUbah = typeof isPeerReadOnlyMode !== 'undefined' && !isPeerReadOnlyMode;
+
+    const dayHeaders = V292_HARI.map(h => '<div class="cal-day-name">' + h.slice(0, 3) + '</div>').join('');
+
+    let cellsHTML = '';
+    for (let i = 0; i < firstDay; i++) cellsHTML += '<div class="cal-cell empty"></div>';
+
+    const rekap = v292RekapBulan(calViewYear, calViewMonth);
+    const penandaBulan = [];
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const ymd = calViewYear + '-' + String(calViewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const isFilled = apakahTanggalTerisi(ymd);
+      const isActive = (ymd === currentDate);
+      const st = v292StatusTanggal(ymd);
+
+      // Kumpulkan penanda guru yang menyentuh bulan ini (untuk daftar kelola)
+      (v292KalenderGuru().libur || []).forEach(f => {
+        if (f && f.id && v292DalamRentang(ymd, f.mulai, f.selesai) && !penandaBulan.some(x => x.id === f.id)) {
+          penandaBulan.push(f);
+        }
+      });
+
+      let cls = 'cal-cell ';
+      let titik = '';
+      if (st.status === 'libur') cls += 'v292-libur ';
+      else if (st.status === 'jamkosong') cls += 'v292-jamkosong ';
+      else if (isFilled) cls += 'filled ';
+      if (st.jenis === 'ganti') titik = 'v292-titik v292-titik-ganti';
+      else if (isFilled && (st.status === 'libur' || st.status === 'jamkosong')) titik = 'v292-titik';
+      if (isActive) cls += 'active-date ';
+
+      // Ketuk: tanggal berpenanda → dialog opsi v2.9.2; tanggal tercatat → dialog v2.9.1; kosong → langsung pilih
+      const aksi = (st.status !== 'efektif' || st.jenis === 'ganti')
+        ? "bukaOpsiTanggalV292('" + ymd + "')"
+        : (isFilled && bolehUbah ? "bukaOpsiTanggalKalender('" + ymd + "')" : "pilihTanggalKalender('" + ymd + "')");
+
+      cellsHTML += '<div class="' + cls + titik + '" onclick="' + aksi + '">' + day + '</div>';
+    }
+
+    const chipsRekap =
+      '<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px;">' +
+        '<span class="v292-chip v292-chip-efektif">🟢 Efektif: ' + rekap.efektif + '</span>' +
+        '<span class="v292-chip v292-chip-libur">🌸 Libur: ' + rekap.libur + '</span>' +
+        '<span class="v292-chip v292-chip-jamkosong">⏰ Jam Kosong: ' + rekap.jamkosong + '</span>' +
+      '</div>';
+
+    // Daftar penanda guru pada bulan ini (hapus per penanda)
+    const kelolaPenanda = (!bolehUbah || penandaBulan.length === 0) ? '' : `
+      <div class="card" style="margin-top:10px;">
+        <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">🌸 Kelola Penanda Libur / Jam Kosong (${V292_BULAN[calViewMonth]} ${calViewYear})</b>
+        ${penandaBulan.map(f => {
+          const j = V292_JENIS[f.jenis] || V292_JENIS.libur;
+          const rentang = (f.selesai && f.selesai !== f.mulai) ? formatTanggalIndo(f.mulai) + ' – ' + formatTanggalIndo(f.selesai) : formatTanggalIndo(f.mulai);
+          return '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 2px; border-bottom:1px dashed var(--line);">' +
+            '<span style="font-size:11.5px; font-weight:700; color:var(--ink); min-width:0;">' + j.emoji + ' ' + rentang + (f.alasan ? ' — ' + escapeHTML(f.alasan) : '') + '</span>' +
+            '<button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px; flex-shrink:0;" onclick="v292HapusPenanda(\'' + f.id + '\')">🗑️ Hapus</button>' +
+          '</div>';
+        }).join('')}
+      </div>
+    `;
+
+    // Pertahankan fitur v2.9.1: Kelola Tanggal Tercatat (hapus catatan nilai)
+    const tercatatBulanIni = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      const ymd = calViewYear + '-' + String(calViewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      if (apakahTanggalTerisi(ymd)) tercatatBulanIni.push(ymd);
+    }
+    const kelolaTercatat = (!bolehUbah || tercatatBulanIni.length === 0) ? '' : `
+      <div class="card" style="margin-top:10px;">
+        <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">🗑️ Kelola Tanggal Tercatat (${V292_BULAN[calViewMonth]} ${calViewYear})</b>
+        <p style="font-size:10.5px; color:var(--muted); margin:0 0 8px 0;">
+          Salah tekan tanggal? Hapus di sini — nilai, kehadiran &amp; setoran ekstra pada tanggal itu ikut terhapus (bisa diurungkan 8 detik).
+        </p>
+        <div style="max-height:150px; overflow-y:auto;">
+          ${tercatatBulanIni.slice().reverse().map(ymd => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 2px; border-bottom:1px dashed var(--line);">
+              <span style="font-size:12px; font-weight:700; color:var(--ink);">📅 ${formatTanggalIndo(ymd)}${ymd === currentDate ? ' <span style="font-size:9px; color:var(--green);">(aktif)</span>' : ''}</span>
+              <button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px;" onclick="hapusTanggalKalender('${ymd}')">🗑️ Hapus</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    showModal('📅 Kalender Pertemuan & Rekap', `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <button type="button" class="btn-small alt" onclick="bukaKalenderRekap(${calViewYear}, ${calViewMonth - 1})">◀ Bulan Lalu</button>
+        <b style="font-size:14px; color:var(--green);">${V292_BULAN[calViewMonth]} ${calViewYear}</b>
+        <button type="button" class="btn-small alt" onclick="bukaKalenderRekap(${calViewYear}, ${calViewMonth + 1})">Bulan Depan ▶</button>
+      </div>
+
+      ${chipsRekap}
+
+      <div class="card" style="padding:10px;">
+        <div class="cal-grid">${dayHeaders}${cellsHTML}</div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--muted); margin-bottom:10px; padding:0 4px;">
+        <span>🟢 Pertemuan tercatat</span>
+        <span>🔵 Libur</span>
+        <span>🟠 Jam kosong</span>
+        <span>🟣 Titik: sesi pengganti</span>
+        <span>🟡 Bingkai: tanggal aktif</span>
+      </div>
+
+      ${bolehUbah ? `
+        <button type="button" class="btn" style="margin-bottom:8px;" onclick="v292BukaTandai()">🌸 Tandai Hari Libur / Jam Kosong / Sesi Pengganti</button>
+        <div style="font-size:10.5px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:9px; padding:6px 9px; margin-bottom:10px;">
+          💡 Ketuk <b>tanggal berwarna biru/oranye</b> untuk membuka atau menghapus penandanya, dan ketuk <b>tanggal hijau</b> untuk memilih ulang atau menghapus catatan hari itu.
+        </div>
+      ` : ''}
+
+      ${kelolaPenanda}
+      ${kelolaTercatat}
+
+      <button type="button" class="btn" onclick="pilihTanggalKalender('${getTodayYMD()}')">📍 Lompat ke Hari Ini (${formatTanggalPendek(getTodayYMD())})</button>
+    `);
+  };
+
+  // Dialog opsi tanggal berpenanda (libur / jam kosong / sesi pengganti)
+  window.bukaOpsiTanggalV292 = function (ymd) {
+    const st = v292StatusTanggal(ymd);
+    const isFilled = apakahTanggalTerisi(ymd);
+    const j = V292_JENIS[st.jenis] || V292_JENIS.libur;
+
+    const infoHTML = (st.status === 'libur')
+      ? '<div class="card" style="background:#eff6ff; border-color:#93c5fd;"><b style="font-size:12.5px; color:#1e40af;">🌸 Hari Libur' + (st.sumber === 'Pimpinan' ? ' Madrasah (dari Pimpinan)' : '') + '</b>' +
+        '<div style="font-size:11.5px; color:#1e3a8a; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tidak ada sesi hafalan pada tanggal ini.') + '</div></div>'
+      : (st.status === 'jamkosong')
+        ? '<div class="card" style="background:#fff7ed; border-color:#fdba74;"><b style="font-size:12.5px; color:#9a3412;">⏰ Jam Kosong' + (st.rutin ? ' (hari non-sesi rutin)' : '') + '</b>' +
+          '<div style="font-size:11.5px; color:#7c2d12; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tidak ada sesi hafalan pada tanggal ini.') + '</div></div>'
+        : '<div class="card" style="background:#f5f3ff; border-color:#c4b5fd;"><b style="font-size:12.5px; color:#5b21b6;">🔁 Sesi Pengganti</b>' +
+          '<div style="font-size:11.5px; color:#4c1d95; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tanggal ini menggantikan sesi yang terlewat.') + '</div></div>';
+
+    showModal('📅 ' + formatTanggalIndo(ymd), `
+      ${infoHTML}
+      ${isFilled ? '<div class="card"><b style="font-size:12px; color:var(--green);">📋 Tanggal ini juga punya catatan nilai</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">Buka untuk melihat atau menghapus catatannya.</div></div>' : ''}
+      <button type="button" class="btn" style="margin-bottom:0;" onclick="pilihTanggalKalender('${ymd}')">📋 Buka Tanggal Ini</button>
+      ${(st.entri && st.entri.id && (st.sumber === 'Guru' || st.jenis === 'ganti')) ? '<button type="button" class="btn alt" style="margin-bottom:0;" onclick="v292HapusPenandaId(\'' + st.entri.id + '\')">🗑️ Hapus Penanda ' + j.emoji + ' ' + j.label + '</button>' : ''}
+      ${isFilled ? '<button type="button" class="btn danger" style="margin-bottom:0;" onclick="hapusTanggalKalender(\'' + ymd + '\')">🗑️ Hapus Catatan Tanggal Ini</button>' : ''}
+      <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Penanda libur/jam kosong tidak menghapus catatan nilai — hanya menandai kalender &amp; laporan.</p>
+    `);
+  };
+
+  // Form tandai libur / jam kosong / sesi pengganti (guru)
+  window.v292BukaTandai = function () {
+    const harini = getTodayYMD();
+    showModal('🌸 Tandai Hari Libur / Jam Kosong', `
+      <div class="card">
+        <div class="form-group">
+          <label>Jenis Penanda</label>
+          <select id="v292JenisFlag" class="form-control">
+            <option value="libur">🌸 Hari Libur — kelas tidak ada sesi (mis. libur umum, acara madrasah)</option>
+            <option value="jamkosong">⏰ Jam Kosong — biasanya sesi, hari ini kosong (mis. ujian, kegiatan sekolah)</option>
+            <option value="ganti">🔁 Sesi Pengganti — menggantikan sesi yang terlewat (tetap dihitung efektif)</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>Mulai Tanggal</label>
+            <input type="date" id="v292FlagMulai" class="form-control" value="${harini}">
+          </div>
+          <div class="form-group">
+            <label>Selesai (opsional)</label>
+            <input type="date" id="v292FlagSelesai" class="form-control" value="">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Alasan / Keterangan (tampil di kalender, laporan &amp; halaman murid)</label>
+          <input type="text" id="v292FlagAlasan" class="form-control" maxlength="80" placeholder="Contoh: Libur Semester, Rapat Guru, Ujian Pertengahan">
+        </div>
+      </div>
+      <div class="card" style="background:#f0fdf4; border-color:#86efac;">
+        <div style="font-size:11px; color:#166534; line-height:1.6;">
+          ✅ Penanda otomatis tersinkron ke Cloud dan tampil di kalender guru, strip rekap laporan JPG/PDF, serta halaman murid &amp; wali.<br>
+          🛡️ Bila ada tanggal yang sudah tercatat nilainya di rentang ini, aplikasi akan meminta konfirmasi pengaman data — <b>catatan tidak akan dihapus</b>.
+        </div>
+      </div>
+      <button type="button" class="btn" style="margin-bottom:0;" onclick="v292SimpanPenanda()">💾 Simpan Penanda</button>
+    `);
+  };
+
+  window.v292SimpanPenanda = async function () {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      showToast('👁️ Mode Pantau (Read-Only).');
+      return;
+    }
+    const jenis = (document.getElementById('v292JenisFlag') || {}).value || 'libur';
+    const mulai = (document.getElementById('v292FlagMulai') || {}).value || '';
+    const selesai = (document.getElementById('v292FlagSelesai') || {}).value || '';
+    const alasan = ((document.getElementById('v292FlagAlasan') || {}).value || '').trim();
+
+    if (!mulai) { showToast('⚠️ Isi tanggal mulai terlebih dahulu.'); return; }
+    let akhir = selesai;
+    if (akhir && akhir < mulai) { akhir = mulai; }
+
+    // Konfirmasi pengaman data: hitung tanggal tercatat di dalam rentang
+    let tercatat = 0;
+    if (akhir) {
+      const d = new Date(mulai + 'T00:00:00');
+      while (true) {
+        const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        if (ymd > akhir) break;
+        if (apakahTanggalTerisi(ymd)) tercatat++;
+        d.setDate(d.getDate() + 1);
+        if (tercatat > 400) break; // pengaman loop
+      }
+    } else if (apakahTanggalTerisi(mulai)) {
+      tercatat = 1;
+    }
+
+    if (tercatat > 0) {
+      const lanjut = confirm(
+        '🛡️ Konfirmasi Pengaman Data\n\n' +
+        'Ada ' + tercatat + ' tanggal yang SUDAH tercatat nilainya di rentang ini.\n\n' +
+        'Tenang — penanda ' + (V292_JENIS[jenis] || V292_JENIS.libur).label + ' TIDAK menghapus catatan nilai, kehadiran, atau setoran ekstra. Tanggal tetap bisa dibuka seperti biasa.\n\nLanjutkan menandai?'
+      );
+      if (!lanjut) return;
+    }
+
+    v292KalenderGuru().libur.push({
+      id: 'K' + Date.now(),
+      mulai: mulai,
+      selesai: akhir || mulai,
+      jenis: jenis,
+      alasan: alasan
+    });
+
+    await saveState(false);
+    tutupModal();
+    renderTabel();
+    showToast('✅ Penanda ' + (V292_JENIS[jenis] || V292_JENIS.libur).label + ' tersimpan & tersinkron.', 'online');
+    bukaKalenderRekap();
+  };
+
+  // Hapus penanda berdasarkan ID (dari daftar kelola / dialog opsi)
+  window.v292HapusPenandaId = async function (id) {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      showToast('👁️ Mode Pantau (Read-Only).');
+      return;
+    }
+    const kal = v292KalenderGuru();
+    const f = (kal.libur || []).find(x => x && x.id === id);
+    if (!f) { showToast('Penanda sudah tidak ada.'); return; }
+    const j = V292_JENIS[f.jenis] || V292_JENIS.libur;
+    if (!confirm('Hapus penanda ' + j.label + ' (' + formatTanggalPendek(f.mulai) + (f.selesai && f.selesai !== f.mulai ? ' – ' + formatTanggalPendek(f.selesai) : '') + ')?\n\nKalender & laporan akan kembali menganggap tanggal ini hari efektif normal. Catatan nilai tidak terpengaruh.')) return;
+
+    kal.libur = kal.libur.filter(x => x && x.id !== id);
+    await saveState(false);
+    renderTabel();
+    showToast('🗑️ Penanda dihapus.', 'online');
+    bukaKalenderRekap();
+  };
+
+  // Hapus SEMUA penanda yang menyentuh satu tanggal (dari dialog opsi tanggal)
+  window.v292HapusPenanda = async function (ymd) {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      showToast('👁️ Mode Pantau (Read-Only).');
+      return;
+    }
+    const kal = v292KalenderGuru();
+    const kena = (kal.libur || []).filter(f => f && v292DalamRentang(ymd, f.mulai, f.selesai));
+    if (kena.length === 0) { showToast('Tanggal ini tidak berpenanda.'); return; }
+    if (!confirm('Hapus penanda pada tanggal ini (' + kena.length + ' penanda)?\n\nCatatan nilai tidak terpengaruh.')) return;
+
+    kal.libur = kal.libur.filter(f => !(f && v292DalamRentang(ymd, f.mulai, f.selesai)));
+    await saveState(false);
+    renderTabel();
+    showToast('🗑️ Penanda tanggal dihapus.', 'online');
+    bukaKalenderRekap();
+  };
+
+  // ==========================================
+  // 4. SNAPSHOT ↩️ URUNGKAN (8 DTK) — HAPUS TANGGAL & KOSONGKAN TABEL EKSTRA
+  // ==========================================
+  let v292UndoAktif = null; // { label, pulihkan, timer }
+
+  function v292RekamSnapshotTanggal(ymd) {
+    const rec = (state.history && state.history[ymd]) ? JSON.parse(JSON.stringify(state.history[ymd])) : null;
+    const ekstra = {};
+    let jmlEkstra = 0;
+    (state.students || []).forEach(st => {
+      if (Array.isArray(st.extraSetoran) && st.extraSetoran.some(e => (e.tgl || '') === ymd)) {
+        ekstra[st.id] = JSON.parse(JSON.stringify(st.extraSetoran));
+        jmlEkstra += st.extraSetoran.filter(e => (e.tgl || '') === ymd).length;
+      }
+    });
+    const kolom = (Array.isArray(window._ekstraKolomTabel))
+      ? JSON.parse(JSON.stringify(window._ekstraKolomTabel.filter(c => (c.tgl || '') === ymd)))
+      : null;
+    const ada = !!rec || jmlEkstra > 0 || (kolom && kolom.length > 0);
+    return { ymd: ymd, rec: rec, ekstra: ekstra, jmlEkstra: jmlEkstra, kolom: kolom, ada: ada };
+  }
+
+  function v292HentikanUndoAktif() {
+    if (v292UndoAktif && v292UndoAktif.timer) clearInterval(v292UndoAktif.timer);
+    v292UndoAktif = null;
+    const fab = document.getElementById('fabUndoV292');
+    if (fab) fab.classList.add('hidden-fab');
+  }
+
+  function v292TampilkanFabUndo(label, pulihkan) {
+    v292HentikanUndoAktif();
+    const fab = document.getElementById('fabUndoV292');
+    if (!fab) return;
+    v292UndoAktif = { label: label, pulihkan: pulihkan, timer: null };
+    let detik = 8;
+    const lbl = document.getElementById('v292UndoDetik');
+    if (lbl) lbl.textContent = detik;
+    fab.classList.remove('hidden-fab');
+    v292UndoAktif.timer = setInterval(() => {
+      detik--;
+      if (detik <= 0) {
+        v292HentikanUndoAktif();
+        return;
+      }
+      const l = document.getElementById('v292UndoDetik');
+      if (l) l.textContent = detik;
+    }, 1000);
+  }
+
+  window.v292UrungkanAksi = async function () {
+    const aksi = v292UndoAktif;
+    if (!aksi) return;
+    v292HentikanUndoAktif();
+    try {
+      await aksi.pulihkan();
+      showToast('↩️ ' + aksi.label + ' dikembalikan seperti semula.', 'online');
+    } catch (e) {
+      showToast('Gagal mengurungkan: ' + e.message, 'error');
+    }
+  };
+
+  function v292PulihkanSnapshot(snap) {
+    return async function () {
+      // 1) Kembalikan riwayat hari yang terhapus
+      if (snap.rec) {
+        if (!state.history) state.history = {};
+        state.history[snap.ymd] = JSON.parse(JSON.stringify(snap.rec));
+      }
+      // 2) Kembalikan setoran ekstra murid
+      (state.students || []).forEach(st => {
+        if (snap.ekstra && snap.ekstra[st.id]) {
+          st.extraSetoran = JSON.parse(JSON.stringify(snap.ekstra[st.id]));
+        }
+      });
+      // 3) Kembalikan kolom blok ekstra sesi (modul v28)
+      if (snap.kolom && Array.isArray(window._ekstraKolomTabel)) {
+        window._ekstraKolomTabel = window._ekstraKolomTabel
+          .filter(c => (c.tgl || '') !== snap.ymd)
+          .concat(JSON.parse(JSON.stringify(snap.kolom)));
+      }
+      perbaruiHeaderUI();
+      renderTabel();
+      await saveState(false);
+    };
+  }
+
+  // Bungkus hapusTanggalKalender (v2.9.1): pasca-hapus, tawarkan Urungkan 8 dtk
+  const _v292HapusTglAsli = window.hapusTanggalKalender;
+  if (typeof _v292HapusTglAsli === 'function') {
+    window.hapusTanggalKalender = async function (ymd) {
+      const sebelum = v292RekamSnapshotTanggal(ymd);
+      const hasil = await _v292HapusTglAsli.apply(this, arguments);
+      const sesudah = v292RekamSnapshotTanggal(ymd);
+      if (sebelum.ada && !sesudah.ada) {
+        v292TampilkanFabUndo('Catatan tanggal ' + formatTanggalPendek(ymd), v292PulihkanSnapshot(sebelum));
+      }
+      return hasil;
+    };
+  }
+
+  // Bungkus tombol "Kosongkan Tabel Ekstra Hari Ini" (v2.9.1): tombol asli memegang
+  // referensi leksikal fungsi v29, maka tombolnya ditukar dengan klon yang memasang
+  // snapshot sebelum aksi dan menawarkan Urungkan setelahnya.
+  function v292PaketKosongEkstra() {
+    const sebelum = v292RekamSnapshotTanggal(currentDate);
+    return Promise.resolve(hapusSeluruhTabelEkstra()).then(() => {
+      const sesudah = v292RekamSnapshotTanggal(currentDate);
+      if (sebelum.ada && !sesudah.ada) {
+        v292TampilkanFabUndo('Tabel ekstra ' + formatTanggalPendek(currentDate), v292PulihkanSnapshot(sebelum));
+      }
+    });
+  }
+
+  const _v292BukaEkstraAsli = window.bukaSimakEkstraTabel;
+  window.bukaSimakEkstraTabel = function () {
+    const hasil = _v292BukaEkstraAsli ? _v292BukaEkstraAsli.apply(this, arguments) : undefined;
+    setTimeout(() => {
+      const btn = document.getElementById('btnV29KosongkanEkstra');
+      if (btn && !btn._v292Dipasang) {
+        btn._v292Dipasang = true;
+        const klon = btn.cloneNode(true);
+        btn.replaceWith(klon);
+        klon.addEventListener('click', v292PaketKosongEkstra);
+      }
+    }, 80);
+    return hasil;
+  };
+
+  // ==========================================
+  // 5. MODE HEMAT ANIMASI (+ PREFERS-REDUCED-MOTION)
+  // ==========================================
+  function v292TerapkanHemat() {
+    const hemat = !!(state.animasiHemat);
+    const sistem = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    document.body.classList.toggle('v292-hemat-animasi', hemat || sistem);
+  }
+
+  window.v292ToggleAnimasiHemat = async function (val) {
+    state.animasiHemat = !!val;
+    await saveState(false);
+    v292TerapkanHemat();
+    showToast(val ? '🐢 Mode Hemat Animasi aktif — aplikasi makin ringan.' : '✨ Animasi kembali normal.', 'online');
+  };
+
+  const _v292SetelanTampilanAsli = window.bukaSetelanTampilan;
+  if (typeof _v292SetelanTampilanAsli === 'function') {
+    window.bukaSetelanTampilan = function () {
+      const hasil = _v292SetelanTampilanAsli.apply(this, arguments);
+      setTimeout(() => {
+        const body = document.getElementById('modalBody');
+        if (!body || document.getElementById('v292CardHemat')) return;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = 'v292CardHemat';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="min-width:0;">
+              <b style="font-size:13px; color:var(--green); display:block;">🐢 Mode Hemat Animasi</b>
+              <small style="font-size:10.5px; color:var(--muted); display:block; margin-top:2px;">
+                Matikan seluruh animasi, transisi &amp; latar 3D seketika agar aplikasi ringan di HP lemah dan hemat baterai.
+                Otomatis ikut aktif bila sistem HP mengatur "kurangi gerakan".
+              </small>
+            </div>
+            <label class="ios-switch" style="flex-shrink:0;">
+              <input type="checkbox" ${state.animasiHemat ? 'checked' : ''} onchange="v292ToggleAnimasiHemat(this.checked)">
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        `;
+        body.appendChild(card);
+      }, 40);
+      return hasil;
+    };
+  }
+
+  // ==========================================
+  // 6. DASBOR PIMPINAN: TAB 📅 KALENDER LEMBAGA + PENGINGAT TAB TIM
+  // ==========================================
+  let v292PimCalY = new Date().getFullYear();
+  let v292PimCalM = new Date().getMonth();
+
+  const _v292RenderPimAsli = window.renderDasborPimpinan;
+  window.renderDasborPimpinan = function () {
+    // Tab kalender lembaga: hindari kedip konten tab lama — kosongkan dulu
+    if (typeof activePimpinanTab !== 'undefined' && activePimpinanTab === 'kalender') {
+      const b = document.getElementById('pimpinanBody');
+      if (b) b.innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted); font-size:12px;">📅 Memuat kalender lembaga...</div>';
+      setTimeout(v292SetelahRenderPimpinan, 60);
+      return undefined;
+    }
+    const hasil = _v292RenderPimAsli ? _v292RenderPimAsli.apply(this, arguments) : undefined;
+    setTimeout(v292SetelahRenderPimpinan, 60);
+    return hasil;
+  };
+
+  function v292SetelahRenderPimpinan() {
+    if (typeof activePimpinanTab === 'undefined') return;
+    const body = document.getElementById('pimpinanBody');
+    if (!body) return;
+
+    if (activePimpinanTab === 'kalender') {
+      v292RenderPanelKalenderPim(body);
+      return;
+    }
+
+    // a) Sisipkan tombol tab 📅 Kalender pada baris sub-tab yang ada
+    const tabsRow = body.querySelector('.sub-tabs');
+    if (tabsRow && !document.getElementById('pimTabV292Kalender')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pimTabV292Kalender';
+      btn.className = 'sub-tab-btn';
+      btn.setAttribute('onclick', "setTabDasborPimpinan('kalender')");
+      btn.innerHTML = '📅 Kalender';
+      tabsRow.appendChild(btn);
+    }
+
+    // b) Tab 👔 Tim: pengingat validasi peran di sisi server (Worker)
+    if (activePimpinanTab === 'tim') v292KartuPengingatTim(body);
+  }
+
+  function v292KartuPengingatTim(body) {
+    if (document.getElementById('v292PengingatTim')) return;
+    const kartu = document.createElement('div');
+    kartu.id = 'v292PengingatTim';
+    kartu.className = 'card';
+    kartu.style.cssText = 'border-color:#93c5fd; background:#eff6ff; margin-top:10px;';
+    kartu.innerHTML = `
+      <b style="font-size:12px; color:#1d4ed8; display:block; margin-bottom:4px;">🔐 Validasi Peran Dijaga di Sisi Server</b>
+      <div style="font-size:11px; color:#1e3a8a; line-height:1.6;">
+        PIN &amp; peran pimpinan (Kepala Madrasah, Wakil, Koordinator, dll.) divalidasi langsung oleh
+        <b>Cloudflare Worker</b> saat login (perintah <b>login_pimpinan</b>) — bukan hanya di aplikasi,
+        dan PIN pimpinan tidak disimpan di perangkat.
+        <ul style="margin:6px 0 0 18px; padding:0;">
+          <li>Jangan bagikan <b>Kode Rahasia Pimpinan</b> kepada pihak di luar tim.</li>
+          <li>Akun yang tidak lagi dipakai cukup dinonaktifkan atau dihapus di atas.</li>
+          <li>Setiap perubahan daftar tim tersinkron ke Cloud (D1) secara otomatis.</li>
+        </ul>
+      </div>
+    `;
+    body.appendChild(kartu);
+  }
+
+  window.v292PimGeserBulan = function (delta) {
+    v292PimCalM += delta;
+    if (v292PimCalM < 0) { v292PimCalM = 11; v292PimCalY--; }
+    if (v292PimCalM > 11) { v292PimCalM = 0; v292PimCalY++; }
+    renderDasborPimpinan();
+  };
+
+  function v292RenderPanelKalenderPim(body) {
+    const meta = (typeof lembagaMetaCache !== 'undefined' && lembagaMetaCache) ? lembagaMetaCache : {};
+    const kal = (meta.kalenderLembaga && typeof meta.kalenderLembaga === 'object') ? meta.kalenderLembaga : { libur: [], nonSesi: { hari: [] } };
+    const liburList = Array.isArray(kal.libur) ? kal.libur : [];
+    const nonSesi = (kal.nonSesi && Array.isArray(kal.nonSesi.hari)) ? kal.nonSesi.hari : [];
+
+    const firstDay = new Date(v292PimCalY, v292PimCalM, 1).getDay();
+    const daysInMonth = new Date(v292PimCalY, v292PimCalM + 1, 0).getDate();
+
+    let efektif = 0, libur = 0, jamkosong = 0;
+    let cellsHTML = '';
+    for (let i = 0; i < firstDay; i++) cellsHTML += '<div class="cal-cell empty"></div>';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const ymd = v292PimCalY + '-' + String(v292PimCalM + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const liburKena = v292CariEntri(liburList, ymd);
+      const dow = new Date(ymd + 'T00:00:00').getDay();
+      const nonSesiKena = !liburKena && nonSesi.indexOf(dow) !== -1;
+      if (liburKena) libur++;
+      else if (nonSesiKena) jamkosong++;
+      else efektif++;
+
+      let cls = 'cal-cell ';
+      if (liburKena) cls += 'v292-libur ';
+      else if (nonSesiKena) cls += 'v292-jamkosong ';
+      cellsHTML += '<div class="' + cls + '" title="' + escapeHTML(ymd) + '">' + day + '</div>';
+    }
+
+    const hariCheckbox = V292_HARI.map((h, idx) => `
+      <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:var(--ink); background:${nonSesi.indexOf(idx) !== -1 ? '#ffedd5; border:1.5px solid #fdba74' : 'var(--bg); border:1.5px solid var(--line)'}; border-radius:9px; padding:5px 8px; cursor:pointer;">
+        <input type="checkbox" class="v292-pim-hari" value="${idx}" ${nonSesi.indexOf(idx) !== -1 ? 'checked' : ''}> ${h}
+      </label>
+    `).join('');
+
+    body.innerHTML = `
+      <div class="sub-tabs" style="margin-bottom:12px;">
+        <button type="button" class="sub-tab-btn" onclick="setTabDasborPimpinan('kelas')">🏆 Kelas</button>
+        <button type="button" class="sub-tab-btn" onclick="setTabDasborPimpinan('cari')">🔍 Cari Murid</button>
+        <button type="button" class="sub-tab-btn" onclick="setTabDasborPimpinan('kop')">📢 Info &amp; Kop</button>
+        <button type="button" class="sub-tab-btn" onclick="setTabDasborPimpinan('tim')">👔 Tim (${(meta.leaders || []).length || 1})</button>
+        <button type="button" class="sub-tab-btn active" id="pimTabV292Kalender">📅 Kalender</button>
+      </div>
+
+      <div class="card" style="background:var(--th-surah); border-color:var(--green);">
+        <b style="font-size:12.5px; color:var(--th-surah-ink);">📅 Kalender Lembaga</b>
+        <div style="font-size:11px; color:var(--ink); margin-top:4px; line-height:1.6;">
+          Tetapkan <b>Libur Madrasah</b> dan <b>hari non-sesi rutin mingguan</b> di sini — otomatis diterima
+          seluruh guru, tampil di kalender &amp; strip laporan mereka, serta di halaman murid &amp; wali
+          (lihat.html &amp; wali.html). Tersinkron ke Cloud (D1) melalui baris LEMBAGA_META.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0;">
+        <button type="button" class="btn-small alt" onclick="v292PimGeserBulan(-1)">◀ Bulan Lalu</button>
+        <b style="font-size:14px; color:var(--green);">${V292_BULAN[v292PimCalM]} ${v292PimCalY}</b>
+        <button type="button" class="btn-small alt" onclick="v292PimGeserBulan(1)">Bulan Depan ▶</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px;">
+        <span class="v292-chip v292-chip-efektif">🟢 Efektif: ${efektif}</span>
+        <span class="v292-chip v292-chip-libur">🌸 Libur Madrasah: ${libur}</span>
+        <span class="v292-chip v292-chip-jamkosong">⏰ Non-Sesi Rutin: ${jamkosong}</span>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div class="cal-grid">
+          ${V292_HARI.map(h => '<div class="cal-day-name">' + h.slice(0, 3) + '</div>').join('')}
+          ${cellsHTML}
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:10px;">
+        <b style="font-size:12.5px; color:var(--green); display:block; margin-bottom:6px;">🌸 Tandai Libur Madrasah</b>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>Mulai Tanggal</label>
+            <input type="date" id="v292PimMulai" class="form-control" value="${getTodayYMD()}">
+          </div>
+          <div class="form-group">
+            <label>Selesai (opsional)</label>
+            <input type="date" id="v292PimSelesai" class="form-control" value="">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Alasan / Keterangan</label>
+          <input type="text" id="v292PimAlasan" class="form-control" maxlength="80" placeholder="Contoh: Libur Semester 1, Iedul Fitri, Peringatan Hari Guru">
+        </div>
+        <button type="button" class="btn" style="margin-bottom:0;" onclick="v292SimpanLiburMadrasah()">💾 Simpan Libur Madrasah</button>
+      </div>
+
+      <div class="card" style="margin-top:10px;">
+        <b style="font-size:12.5px; color:var(--green); display:block; margin-bottom:6px;">⏰ Hari Non-Sesi Rutin Mingguan</b>
+        <p style="font-size:10.5px; color:var(--muted); margin:0 0 8px 0;">
+          Hari yang di seluruh madrasah memang tidak ada sesi hafalan (mis. Ahad &amp; Jumat). Tanggal pada hari tsb dihitung Jam Kosong — bukan hari efektif.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${hariCheckbox}</div>
+        <button type="button" class="btn" style="margin-bottom:0;" onclick="v292SimpanNonSesiPim()">💾 Simpan Hari Non-Sesi</button>
+      </div>
+
+      ${liburList.length ? `
+        <div class="card" style="margin-top:10px;">
+          <b style="font-size:12.5px; color:var(--green); display:block; margin-bottom:6px;">🗑️ Daftar Libur Madrasah Terpasang</b>
+          <div style="max-height:190px; overflow-y:auto;">
+            ${liburList.slice().reverse().map(f => `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 2px; border-bottom:1px dashed var(--line);">
+                <span style="font-size:11.5px; font-weight:700; color:var(--ink); min-width:0;">
+                  🌸 ${formatTanggalIndo(f.mulai)}${(f.selesai && f.selesai !== f.mulai) ? ' – ' + formatTanggalIndo(f.selesai) : ''}${f.alasan ? ' — ' + escapeHTML(f.alasan) : ''}
+                </span>
+                <button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px; flex-shrink:0;" onclick="v292HapusLiburMadrasah('${escapeHTML(f.id || '')}')">🗑️ Hapus</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  window.v292SimpanLiburMadrasah = async function () {
+    if (!currentPimpinanKode) return;
+    const mulai = (document.getElementById('v292PimMulai') || {}).value || '';
+    const selesai = (document.getElementById('v292PimSelesai') || {}).value || '';
+    const alasan = ((document.getElementById('v292PimAlasan') || {}).value || '').trim();
+    if (!mulai) { showToast('⚠️ Isi tanggal mulai terlebih dahulu.'); return; }
+
+    showLoading('Menyimpan libur madrasah...');
+    try {
+      const meta = (await muatMetadataLembaga(currentPimpinanKode, true)) || { kodeLembaga: currentPimpinanKode };
+      meta.kalenderLembaga = (meta.kalenderLembaga && typeof meta.kalenderLembaga === 'object') ? meta.kalenderLembaga : { libur: [], nonSesi: { hari: [] } };
+      if (!Array.isArray(meta.kalenderLembaga.libur)) meta.kalenderLembaga.libur = [];
+      meta.kalenderLembaga.libur.push({
+        id: 'L' + Date.now(),
+        mulai: mulai,
+        selesai: (selesai && selesai >= mulai) ? selesai : mulai,
+        alasan: alasan
+      });
+      await simpanMetadataLembaga(currentPimpinanKode, meta);
+      hideLoading();
+      renderDasborPimpinan();
+      showToast('🌸 Libur madrasah tersimpan & tersinkron ke seluruh guru.', 'online');
+    } catch (e) {
+      hideLoading();
+      showToast('Gagal menyimpan: ' + e.message, 'error');
+    }
+  };
+
+  window.v292SimpanNonSesiPim = async function () {
+    if (!currentPimpinanKode) return;
+    const dipilih = Array.from(document.querySelectorAll('input.v292-pim-hari:checked')).map(c => parseInt(c.value, 10)).sort();
+
+    showLoading('Menyimpan hari non-sesi...');
+    try {
+      const meta = (await muatMetadataLembaga(currentPimpinanKode, true)) || { kodeLembaga: currentPimpinanKode };
+      meta.kalenderLembaga = (meta.kalenderLembaga && typeof meta.kalenderLembaga === 'object') ? meta.kalenderLembaga : { libur: [], nonSesi: { hari: [] } };
+      meta.kalenderLembaga.nonSesi = { hari: dipilih };
+      await simpanMetadataLembaga(currentPimpinanKode, meta);
+      hideLoading();
+      renderDasborPimpinan();
+      showToast(dipilih.length ? '⏰ Hari non-sesi tersimpan: ' + dipilih.map(h => V292_HARI[h]).join(', ') + '.' : '⏰ Hari non-sesi dikosongkan.', 'online');
+    } catch (e) {
+      hideLoading();
+      showToast('Gagal menyimpan: ' + e.message, 'error');
+    }
+  };
+
+  window.v292HapusLiburMadrasah = async function (id) {
+    if (!currentPimpinanKode || !id) return;
+    if (!confirm('Hapus penanda libur madrasah ini?\n\nKalender seluruh guru & halaman murid/wali akan kembali menganggap tanggal ini hari efektif normal.')) return;
+
+    showLoading('Menghapus libur madrasah...');
+    try {
+      const meta = (await muatMetadataLembaga(currentPimpinanKode, true)) || { kodeLembaga: currentPimpinanKode };
+      if (meta.kalenderLembaga && Array.isArray(meta.kalenderLembaga.libur)) {
+        meta.kalenderLembaga.libur = meta.kalenderLembaga.libur.filter(f => f && f.id !== id);
+      }
+      await simpanMetadataLembaga(currentPimpinanKode, meta);
+      hideLoading();
+      renderDasborPimpinan();
+      showToast('🗑️ Libur madrasah dihapus.', 'online');
+    } catch (e) {
+      hideLoading();
+      showToast('Gagal menghapus: ' + e.message, 'error');
+    }
+  };
+
+  // ==========================================
+  // 7. CERMIN KALENDER LEMBAGA (MUAT & SIMPAN METADATA) UNTUK HALAMAN BACA-SAJA
+  // ==========================================
+  if (typeof muatMetadataLembaga === 'function' && !window.muatMetadataLembaga._v292Cermin) {
+    const _v292MuatMetaAsli = muatMetadataLembaga;
+    window.muatMetadataLembaga = async function () {
+      const hasil = await _v292MuatMetaAsli.apply(this, arguments);
+      try { v292CerminMeta(arguments[0]); } catch (e) { /* abaikan */ }
+      try { v292PerbaruiStripRekap(); } catch (e) { /* abaikan */ }
+      return hasil;
+    };
+    window.muatMetadataLembaga._v292Cermin = true;
+  }
+
+  if (typeof simpanMetadataLembaga === 'function' && !window.simpanMetadataLembaga._v292Cermin) {
+    const _v292SimpanMetaAsli = simpanMetadataLembaga;
+    window.simpanMetadataLembaga = async function () {
+      const hasil = await _v292SimpanMetaAsli.apply(this, arguments);
+      try { v292CerminMeta(arguments[0]); } catch (e) { /* abaikan */ }
+      return hasil;
+    };
+    window.simpanMetadataLembaga._v292Cermin = true;
+  }
+
+  // ==========================================
+  // INISIALISASI
+  // ==========================================
+  function v292Init() {
+    // FAB Urungkan v2.9.2
+    if (!document.getElementById('fabUndoV292')) {
+      const fab = document.createElement('button');
+      fab.type = 'button';
+      fab.id = 'fabUndoV292';
+      fab.className = 'hidden-fab';
+      fab.setAttribute('onclick', 'v292UrungkanAksi()');
+      fab.innerHTML = '↩️ Urungkan (<span id="v292UndoDetik">8</span> dtk)';
+      document.body.appendChild(fab);
+    }
+    // Pastikan kalender kelas ada
+    try { v292KalenderGuru(); } catch (e) { /* state belum siap */ }
+    // Terapkan hemat animasi (termasuk hormat prefers-reduced-motion)
+    try { v292TerapkanHemat(); } catch (e) { /* abaikan */ }
+    // Ikuti perubahan preferensi sistem
+    if (window.matchMedia) {
+      try {
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { try { v292TerapkanHemat(); } catch (e) {} });
+      } catch (e) { /* abaikan */ }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', v292Init);
+  } else {
+    v292Init();
+  }
+
+})();
