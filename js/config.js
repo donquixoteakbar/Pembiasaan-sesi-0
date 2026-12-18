@@ -3,13 +3,26 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.1';
-const APP_RELEASE_DATETIME = '18 Desember 2026 • Pukul 13:00 WIB';
+const APP_VERSION = '2.9.2';
+const APP_RELEASE_DATETIME = '19 Desember 2026 • Pukul 01:45 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.1 (Rilis Terbaru)',
+    ver: 'Versi 2.9.2 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🌸 HARI LIBUR & JAM KOSONG DUA LAPIS: guru menandai Hari Libur / Jam Kosong / Sesi Pengganti kelas langsung di Kalender Pertemuan (rentang tanggal + alasan, dengan konfirmasi pengaman data — catatan nilai tidak pernah terhapus); Pimpinan Lembaga menetapkan Libur Madrasah & hari non-sesi rutin mingguan lewat tab 📅 Kalender di Dasbor Pimpinan — semuanya tersinkron ke Cloud (D1) dan otomatis diterima seluruh guru serta halaman murid & wali',
+      '📅 KALENDER v2.9.2 dengan 3 status sel ramah mata (kontras WCAG AA): hijau = pertemuan tercatat, biru = libur, oranye = jam kosong, plus titik ungu sesi pengganti — lengkap dengan chip rekap hitungan hari Efektif / Libur / Jam Kosong tiap bulan',
+      '📄 STRIP REKAP TANGGAL di atas tabel jurnal: status tanggal aktif (Efektif / Libur / Jam Kosong beserta alasannya) + rekap bulan berjalan, dan ikut tercetak saat ekspor JPG/PDF',
+      '↩️ SNAPSHOT URUNGKAN (8 detik): "Hapus Catatan Tanggal" dan "Kosongkan Tabel Ekstra" kini bisa dibatalkan dengan satu ketuk tombol biru ↩️ Urungkan yang muncul sesaat setelah penghapusan',
+      '🐢 MODE HEMAT ANIMASI di Setelan → Tema & Tampilan: matikan seluruh animasi & latar 3D seketika untuk HP lemah / hemat baterai — otomatis ikut aktif bila sistem HP mengatur "kurangi gerakan" (prefers-reduced-motion)',
+      '🔄 Halaman murid & wali (lihat.html / wali.html) kini menampilkan kartu info ramah Hari Libur & Jam Kosong (dua lapis: guru + pimpinan) dan tombol "Coba Lagi" saat data gagal dimuat',
+      '🔐 Tab 👔 Tim di dasbor pimpinan kini mengingatkan bahwa PIN & peran pimpinan divalidasi langsung di sisi server (Cloudflare Worker)'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.1',
+    date: '18 Desember 2026 • Pukul 13:00 WIB',
     added: [
       '🎀 BORDER BERGERAK kini tampil juga di halaman baca-saja: lihat.html (link murid & wali kelas) dan wali.html (link wali murid) kini memuat bingkai avatar animasi pilihan murid — sakura berjatuhan, petir, api naga, dan kawan-kawan lainnya — persis seperti tabel di aplikasi utama',
       '✍️ TARGET CUSTOM saat pendaftaran: langkah 3 wizard kini punya pilihan "Custom — Susun Sendiri Surah & Ayatnya" — pilih surah dari daftar 114 surah, tulis blok ayatnya (kosongkan = otomatis satu blok penuh), susun berapa pun surah, urutkan, dan jadikan target semester jurnal baru',
@@ -26,7 +39,7 @@ const CHANGELOG_DATA = [
   },
   {
     ver: 'Versi 2.9.0',
-    date: APP_RELEASE_DATETIME,
+    date: '18 Desember 2026 • Pukul 13:00 WIB',
     added: [
       '🤝 Mode Pantau Rekan Guru KEMBALI atas permintaan guru: tombol "Pantau Rekan Guru" muncul lagi di layar awal, saklar "Izinkan Rekan Guru Memantau" aktif kembali di Setelan Cloud & Keamanan — intip jurnal rekan yang membuka akses (baca-saja, tanpa PIN, per Kode Lembaga)',
       '🎭 40 AVATAR BARU resolusi tinggi (2048px) terpisah per peran: 10 avatar guru cowok, 10 guru cewek, 10 murid cowok, 10 murid cewek (seragam sekolah, pramuka, paskibra, sains, seni, bola, gamer, dll). Guru hanya bisa memakai avatar guru, murid hanya avatar murid — dan keduanya bisa mengunggah foto/gambar sendiri langsung dari galeri pemilih avatar',
@@ -108,7 +121,7 @@ const CHANGELOG_DATA = [
   },
   {
     ver: 'Versi 2.4.1',
-    date: APP_RELEASE_DATETIME,
+    date: '15 Desember 2026 • Pukul 17:15 WIB',
     added: [
       'Dasbor Pimpinan kini memakai perintah login_pimpinan Worker: PIN divalidasi di server dan seluruh kelas (termasuk yang saklar Pantau Rekan-nya OFF) termuat dalam satu panggilan — lebih cepat & hemat kuota',
       'Akun Pimpinan kini terdaftar di tabel pimpinan_accounts Worker sehingga fitur TTD Kepala Madrasah Terpusat tersinkron penuh: TTD otomatis tersuntik ke data setiap guru saat menarik data dari Cloud',
@@ -133,7 +146,7 @@ const CHANGELOG_DATA = [
   },
   {
     ver: 'Versi 2.3',
-    date: APP_RELEASE_DATETIME,
+    date: '14 Desember 2026',
     added: [
       'Layar Awal Bersih & Pendaftaran Bertahap (Wizard 4 Langkah) dengan tombol Selanjutnya & Kembali ala aplikasi perbankan',
       'Pilihan Kelas Terstruktur (Kelas 1–6 & Rombel 1 H / 2 WB / 3 B / 4 WD / 5 G) lengkap dengan keterangan kode lama (seperti 3.2) & kepanjangan nama tokoh agar mudah bagi ustadz/ustadzah senior',
@@ -710,10 +723,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.1';
+  cssBingkai.href = 'css/borders.css?v=2.9.2';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.1';
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.2';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -790,4 +803,19 @@ function hideLoading() {
       timerPengamat = setTimeout(jalankanSemua, 90);
     }).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
+})();
+
+// ==========================================
+// v2.9.2: KARTU INFO HARI LIBUR & JAM KOSONG + TOMBOL COBA LAGI
+// (lihat.html & wali.html) — dimuat lewat injeksi di sini agar tidak
+// mengubah file HTML halaman baca-saja. Kartu menampilkan penanda libur/
+// jam kosong lapis guru (data jurnal) dan lapis pimpinan (LEMBAGA_META).
+// ==========================================
+(function muatAddonV292BacaSaja() {
+  const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
+  if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
+  const s = document.createElement('script');
+  s.src = 'js/v292-readonly.js?v=2.9.2';
+  s.async = false;
+  document.head.appendChild(s);
 })();
