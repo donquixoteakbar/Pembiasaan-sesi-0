@@ -3,12 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.0';
-const APP_RELEASE_DATETIME = '17 Desember 2026 • Pukul 12:00 WIB';
+const APP_VERSION = '2.9.1';
+const APP_RELEASE_DATETIME = '18 Desember 2026 • Pukul 13:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.0 (Rilis Terbaru)',
+    ver: 'Versi 2.9.1 (Rilis Terbaru)',
+    date: APP_RELEASE_DATETIME,
+    added: [
+      '🎀 BORDER BERGERAK kini tampil juga di halaman baca-saja: lihat.html (link murid & wali kelas) dan wali.html (link wali murid) kini memuat bingkai avatar animasi pilihan murid — sakura berjatuhan, petir, api naga, dan kawan-kawan lainnya — persis seperti tabel di aplikasi utama',
+      '✍️ TARGET CUSTOM saat pendaftaran: langkah 3 wizard kini punya pilihan "Custom — Susun Sendiri Surah & Ayatnya" — pilih surah dari daftar 114 surah, tulis blok ayatnya (kosongkan = otomatis satu blok penuh), susun berapa pun surah, urutkan, dan jadikan target semester jurnal baru',
+      '⭐ PRESET CUSTOM PER GURU: di tab "Preset Saya" ada tombol "Buat Preset Custom" — susun daftar blok dari nol (atau salin blok tabel hari ini) tanpa mengubah tabel; preset tersimpan per jurnal guru sendiri, tidak tercampur guru lain, sementara Bank Ummi tetap jadi preset standar sekolah',
+      '🗑️ HAPUS TANGGAL KALENDER (2 cara): ketuk tanggal hijau di Kalender Pertemuan untuk memilih "Buka" atau "Hapus Catatan", dan ada daftar "Kelola Tanggal Tercatat" dengan tombol hapus per tanggal — nilai, kehadiran & setoran ekstra tanggal itu ikut terhapus (konfirmasi dulu), pas untuk salah tekan 31 Desember',
+      '🗑️ HAPUS TABEL HAFALAN EKSTRA: tabel Simak Ekstra kini punya tombol "Kosongkan Tabel Ekstra Hari Ini" — seluruh blok & nilai ekstra tanggal aktif terhapus sekaligus dengan konfirmasi',
+      '👁️ Mode Pantau Rekan kini tanpa menu Pengaturan: tombol ⚙️ Setelan disembunyikan dari navigasi bawah dan aksesnya dijaga — keluar mode cukup lewat tombol "Keluar" di banner read-only',
+      '🏛️ HAPUS AKUN PIMPINAN: di dasbor pimpinan tab 👔 Tim, Kepala Madrasah dapat menghapus akun pimpinan lain, dan setiap pimpinan dapat menghapus akunnya sendiri ("Hapus Akun Saya") — cocok untuk akun uji-coba; data jurnal kelas tidak terpengaruh',
+      '🚀 Pintasan baru "Ekstra" di toolbar layar utama: tabel Simak Hafalan Ekstra kini bisa dibuka langsung tanpa lewat profil murid atau Mode Simak'
+    ],
+    simplified: [
+      'Ringkasan pendaftaran (langkah 4) kini menampilkan pilihan Target Hafalan, termasuk hitungan surah & blok saat memakai Custom'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.0',
     date: APP_RELEASE_DATETIME,
     added: [
       '🤝 Mode Pantau Rekan Guru KEMBALI atas permintaan guru: tombol "Pantau Rekan Guru" muncul lagi di layar awal, saklar "Izinkan Rekan Guru Memantau" aktif kembali di Setelan Cloud & Keamanan — intip jurnal rekan yang membuka akses (baca-saja, tanpa PIN, per Kode Lembaga)',
@@ -677,3 +694,100 @@ function hideLoading() {
   const el = document.getElementById('loadingScreen');
   if (el) el.style.display = 'none';
 }
+
+// ==========================================
+// v2.9.1: BINGKAI AVATAR BERGERAK DI HALAMAN BACA-SAJA (lihat.html & wali.html)
+// Kedua halaman ini memuat config.js, sehingga CSS & mesin bingkai disuntikkan
+// dari sini (tanpa mengubah file HTML-nya), lalu avatar murid dibungkus persis
+// seperti tabel di aplikasi utama (table-simak.js).
+// ==========================================
+(function pasangBingkaiHalamanBacaSaja() {
+  const namaHalaman = (location.pathname.split('/').pop() || '').toLowerCase();
+  const isLihat = namaHalaman.indexOf('lihat.html') !== -1;
+  const isWali = namaHalaman.indexOf('wali.html') !== -1;
+  if (!isLihat && !isWali) return;
+
+  // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
+  const cssBingkai = document.createElement('link');
+  cssBingkai.rel = 'stylesheet';
+  cssBingkai.href = 'css/borders.css?v=2.9.1';
+  document.head.appendChild(cssBingkai);
+  const jsBingkai = document.createElement('script');
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.1';
+  jsBingkai.async = false;
+  document.head.appendChild(jsBingkai);
+
+  // 2) Cari kunci bingkai milik murid tertentu dari data jurnal yang dimuat halaman
+  function kunciBingkaiMurid(muridId) {
+    let st = null;
+    if (isWali && window._rowState) st = window._rowState;
+    else if (typeof _state !== 'undefined') st = _state;
+    if (!st || !Array.isArray(st.students)) return null;
+    const m = st.students.find(x => String(x.id) === String(muridId));
+    return (m && m.bingkai) ? m.bingkai : null;
+  }
+
+  // 3) Bungkus satu elemen avatar (idempoten — tidak dibungkus dua kali)
+  function bungkusNodeAvatar(el, size, key) {
+    if (!el || el.closest('.avb') || !key || typeof bungkusAvatarBingkai !== 'function') return;
+    const wadah = document.createElement('span');
+    wadah.innerHTML = bungkusAvatarBingkai(el.outerHTML, key, size);
+    const bingkai = wadah.firstElementChild;
+    if (bingkai && el.parentNode) el.parentNode.replaceChild(bingkai, el);
+  }
+
+  // 4) Override avatarMuridHTML agar avatar daftar/tabel ikut terbungkus bingkai
+  function pasangOverrideAvatarMurid() {
+    if (typeof window.avatarMuridHTML !== 'function' || window.avatarMuridHTML._v29Bingkai) return;
+    window.avatarMuridHTML = function (st, murid, cms, cls) {
+      const src = sumberAvatarMurid(st, murid, cms);
+      let html;
+      if (src) {
+        html = `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" alt="Foto ${esc(murid.name)}" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
+      } else {
+        html = `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
+      }
+      // v2.9.1: bungkus dengan bingkai bergerak pilihan murid (border animasi),
+      // persis seperti tabel di aplikasi utama (table-simak.js).
+      if (murid.bingkai && typeof bungkusAvatarBingkai === 'function') {
+        html = bungkusAvatarBingkai(html, murid.bingkai, cls === 'avatar' ? 34 : 26);
+      }
+      return html;
+    };
+    window.avatarMuridHTML._v29Bingkai = true;
+  }
+
+  // 5) Bungkus avatar besar di kepala profil (lihat: 58px, wali: 64px)
+  function terapkanBingkaiKepala() {
+    if (isLihat) {
+      let key = null;
+      try { key = kunciBingkaiMurid(typeof _profilId !== 'undefined' ? _profilId : null); } catch (e) {}
+      const el = document.querySelector('#app .card img[style*="width:58px"], #app .card .inisial-sm');
+      if (el) bungkusNodeAvatar(el, 58, key);
+    } else {
+      const key = kunciBingkaiMurid(window._wMuridId);
+      const el = document.querySelector('.murid-head img.foto, .murid-head .inisial');
+      if (el) bungkusNodeAvatar(el, 64, key);
+    }
+  }
+
+  function jalankanSemua() {
+    pasangOverrideAvatarMurid();
+    terapkanBingkaiKepala();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', jalankanSemua);
+  } else {
+    jalankanSemua();
+  }
+
+  // 6) Pengamat DOM: profil/laporan dirender ulang dinamis — bungkus ulang otomatis
+  let timerPengamat = null;
+  try {
+    new MutationObserver(() => {
+      clearTimeout(timerPengamat);
+      timerPengamat = setTimeout(jalankanSemua, 90);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
