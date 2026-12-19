@@ -4,6 +4,10 @@
 //  1. Kartu info ramah "Hari Libur & Jam Kosong" (lapis guru + lapis pimpinan)
 //  2. Tombol "Coba Lagi" pada kartu error (bukan layar error teknis)
 //  3. Hormati prefers-reduced-motion + fallback warna --green2/--paper2
+//  4. v2.9.3: ANTI-LOOP — observer #app tidak lagi memicu dirinya sendiri
+//     (HTML kartu dibandingkan dulu; tulis DOM hanya bila berubah + pengamat
+//     diputus/flag penjaga saat modul menulis) dan semua teks pengguna
+//     (f.alasan → e.teks) di-escapeHTML sebelum masuk kartu.innerHTML (XSS).
 // Data diambil dari: state jurnal halaman (kalenderKelas) + baris LEMBAGA_META_<kode>
 // (fetch langsung ke Worker) + cermin localStorage 'jhpMetaKalender_<kode>'.
 // ==========================================
@@ -136,58 +140,109 @@
     return entri;
   }
 
+  // ---- Pengaman anti-loop & sanitasi (v2.9.3) ----
+  // Observer yang menulis ke #app sendiri bisa memicu dirinya terus-menerus:
+  // pasangKartu lama selalu hapus + pasang ulang kartu → mutasi → observer
+  // → pasangKartu lagi (tiap 250 ms) sehingga halaman beku & boros CPU.
+  // Penangkalnya dua lapis:
+  //   1. Bandingkan HTML lama vs baru — tulis DOM HANYA bila benar-benar berubah.
+  //   2. Saat modul ini menulis ke #app, observer diputus sesaat (disconnect)
+  //      lalu dipasang kembali, ditambah flag penjaga sedangMenulis.
+  let pengamatAktif = null;    // referensi observer (diisi di blok pantau di bawah)
+  let targetPengamat = null;   // elemen #app yang dipantau
+  let htmlKartuTerakhir = '';  // HTML kartu yang terakhir benar-benar ditulis
+  let sedangMenulis = false;   // flag penjaga: true selagi modul menulis ke #app
+
+  function escapeHTML(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function denganPengamatDiam(fn) {
+    if (pengamatAktif) pengamatAktif.disconnect();
+    sedangMenulis = true;
+    try { fn(); }
+    finally {
+      sedangMenulis = false;
+      if (pengamatAktif && targetPengamat) {
+        pengamatAktif.observe(targetPengamat, { childList: true, subtree: true });
+      }
+    }
+  }
+
   function pasangKartu() {
-    const app = document.getElementById('app');
+    const app = targetPengamat || document.getElementById('app');
     if (!app) return;
 
-    // 2) Kartu error ramah + tombol Coba Lagi
+    // 2) Kartu error ramah + tombol Coba Lagi (tulis dengan pengaman anti-loop)
     const err = app.querySelector('.err');
     if (err && !err.querySelector('.v292-retry')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-back no-print v292-retry';
-      btn.style.marginTop = '10px';
-      btn.textContent = '🔄 Coba Lagi (muat ulang halaman)';
-      btn.addEventListener('click', function () { location.reload(); });
-      err.appendChild(btn);
+      denganPengamatDiam(function () {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-back no-print v292-retry';
+        btn.style.marginTop = '10px';
+        btn.textContent = '🔄 Coba Lagi (muat ulang halaman)';
+        btn.addEventListener('click', function () { location.reload(); });
+        err.appendChild(btn);
+      });
     }
 
     const st = dapatState();
     if (!st || !Array.isArray(st.students)) return; // data belum siap — tunggu render berikutnya
 
-    // 3) Kartu info kalender (selalu satu, dibangun ulang setiap render)
-    const lama = document.getElementById('v292KartuKalender');
-    if (lama) lama.remove();
-
+    // 3) Kartu info kalender — dibangun di memori dulu, ditulis ke DOM HANYA
+    //    bila HTML-nya berbeda dari yang terakhir terpasang (anti-loop).
+    //    v2.9.3: seluruh teks entri (termasuk f.alasan) di-escapeHTML dulu.
     const entri = kumpulEntri();
-    const kartu = document.createElement('div');
-    kartu.id = 'v292KartuKalender';
-    kartu.className = 'card';
-    kartu.style.cssText = 'border:1.5px solid #93c5fd; background:#eff6ff; margin-top:10px;';
-
     const daftarHTML = entri.length
       ? '<div style="margin-top:6px;">' + entri.slice(0, 12).map(function (e) {
-          const rentang = e.rutin ? '' : '<b>' + labelRentang(e.mulai, e.selesai) + '</b> — ';
-          return '<div style="padding:5px 0; border-bottom:1px dashed #bfdbfe; font-size:12px; color:#1e3a8a;">' + rentang + e.teks + '</div>';
-        }).join('') + '</div>'
+          const rentang = e.rutin ? '' : '<b>' + escapeHTML(labelRentang(e.mulai, e.selesai)) + '</b> — ';
+          return '<div style="padding:5px 0; border-bottom:1px dashed #bfdbfe; font-size:12px; color:#1e3a8a;">' + rentang + escapeHTML(e.teks) + '</div>';
+        }).join('') +
+        (entri.length > 12
+          ? '<div style="padding:6px 0 2px 0; font-size:10.5px; color:#3b82f6; font-weight:600;">… +' + (entri.length - 12) + ' entri lainnya (total ' + entri.length + ' penanda libur/jam kosong)</div>'
+          : '') +
+        '</div>'
       : '<p style="font-size:11.5px; color:#1e3a8a; margin:6px 0 0 0;">Belum ada hari libur / jam kosong yang ditandai. Semua tanggal berjalan normal.</p>';
 
-    kartu.innerHTML =
+    const htmlKartu =
       '<b class="tag" style="color:#1d4ed8;">📅 Info Hari Libur &amp; Jam Kosong</b>' +
       '<div style="font-size:11px; color:#1e3a8a; margin-top:2px;">Tidak ada sesi hafalan pada tanggal bertanda di bawah — capaian, kehadiran &amp; progres tidak terpengaruh.</div>' +
       daftarHTML;
 
-    app.appendChild(kartu);
+    const lama = document.getElementById('v292KartuKalender');
+    if (lama && htmlKartu === htmlKartuTerakhir) return; // sama & masih terpasang → jangan sentuh DOM
+
+    denganPengamatDiam(function () {
+      const lamaSekarang = document.getElementById('v292KartuKalender');
+      if (lamaSekarang) lamaSekarang.remove();
+      const kartu = document.createElement('div');
+      kartu.id = 'v292KartuKalender';
+      kartu.className = 'card';
+      kartu.style.cssText = 'border:1.5px solid #93c5fd; background:#eff6ff; margin-top:10px;';
+      kartu.innerHTML = htmlKartu;
+      app.appendChild(kartu);
+      htmlKartuTerakhir = htmlKartu;
+    });
   }
 
   // Pantau #app: wali berganti tampilan (anak/kelas/laporan) & lihat merender ulang
   const target = document.getElementById('app');
+  targetPengamat = target;
   if (target) {
     let timer = null;
     const pengamat = new MutationObserver(function () {
+      if (sedangMenulis) return; // flag penjaga: abaikan mutasi milik modul ini
       clearTimeout(timer);
       timer = setTimeout(function () { try { pasangKartu(); } catch (e) { /* abaikan */ } }, 250);
     });
+    pengamatAktif = pengamat;
     pengamat.observe(target, { childList: true, subtree: true });
   }
   setTimeout(function () { try { pasangKartu(); } catch (e) { /* abaikan */ } tarikMetaLive(); }, 600);
