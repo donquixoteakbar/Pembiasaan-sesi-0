@@ -357,15 +357,21 @@ function bukaTambahKolomEkstra() {
       const meta = ekstraSurahMetaByName(item.name);
       const chips = (item.ranges || []).map(r => {
         const sudah = meta && ekstraKolomSudahAda(meta.n, r);
-        const namaAman = escapeHTML(item.name).replace(/'/g, "\\'");
-        const rangeAman = escapeHTML(r).replace(/'/g, "\\'");
+        // v2.9.3: nama & rentang dikirim lewat atribut data-* (pola table-simak.js).
+        // Menyisipkan escapeHTML(nama).replace(/'/g,"\\'") ke string onclick memicu
+        // "Uncaught SyntaxError: missing ) after argument list" pada 17 surah
+        // bertanda petik (Al-A'la, Ali 'Imran, An-Nisa', dll): escapeHTML mengubah '
+        // menjadi entitas &#39;, lalu parser atribut mendekodenya kembali menjadi '
+        // mentah sehingga literal string JS di dalam onclick terpotong. this.dataset
+        // selalu memberi nilai mentah yang benar tanpa perlu meng-escape petik.
         return `<button type="button" class="btn-small ${sudah ? '' : 'gold'}" style="padding:5px 9px; font-size:11px; margin:2px; ${sudah ? 'background:#dcfce7; color:#166534;' : ''}"
-          onclick="chipEkstraDitekan(this, ${meta ? meta.n : 0}, '${namaAman}', '${rangeAman}')">
+          data-n="${meta ? meta.n : 0}" data-nama="${escapeHTML(item.name)}" data-range="${escapeHTML(r)}"
+          onclick="chipEkstraDitekan(this, Number(this.dataset.n), this.dataset.nama, this.dataset.range)">
           ${sudah ? '✓ ' : '＋ '}${escapeHTML(r)}</button>`;
       }).join('');
-      const namaAman2 = escapeHTML(item.name).replace(/'/g, "\\'");
       const semuaBlok = meta ? `<button type="button" class="btn-small" style="padding:5px 9px; font-size:10.5px; margin:2px;"
-        onclick="tambahSeluruhBlokSurahEkstra(${meta.n}, '${namaAman2}')">⏩ Semua blok</button>` : '';
+        data-n="${meta.n}" data-nama="${escapeHTML(item.name)}"
+        onclick="tambahSeluruhBlokSurahEkstra(Number(this.dataset.n), this.dataset.nama)">⏩ Semua blok</button>` : '';
       return `
         <div style="border:1px solid var(--line); border-radius:12px; padding:8px 9px; margin-bottom:7px; background:var(--paper2);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
