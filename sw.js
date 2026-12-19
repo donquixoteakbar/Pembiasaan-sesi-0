@@ -1,0 +1,187 @@
+// ==========================================
+// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v2.9.4)
+// ==========================================
+// Tujuan: mengaktifkan "Instal Aplikasi" (PWA) di Chrome Android/desktop
+// dan membuat aplikasi tetap terbuka saat koneksi internet terputus.
+//
+// Strategi cache:
+//   1. HTML, JS, CSS & manifest  → NETWORK-FIRST: selalu minta versi terbaru
+//      ke jaringan dulu supaya pembaruan versi cepat masuk; bila jaringan
+//      gagal barulah memakai salinan cache (fallback offline).
+//   2. API Cloudflare Worker (*.workers.dev) & SEMUA request non-GET
+//      → TIDAK PERNAH disentuh/di-cache: data jurnal & sinkronisasi D1
+//      selalu segar langsung ke jaringan.
+//   3. Aset statis lain (ikon, avatar, foto, font & pustaka CDN)
+//      → STALE-WHILE-REVALIDATE: tampil instan dari cache, diperbarui
+//      diam-diam di latar belakang.
+//   4. Navigasi gagal total (offline & belum pernah dibuka) → halaman
+//      "Coba Lagi" yang ramah, bukan layar kosong/error teknis.
+//
+// Naikkan CACHE_NAME mengikuti APP_VERSION setiap rilis → cache lama
+// otomatis dibuang saat activate, sehingga tidak menumpuk di perangkat.
+// ==========================================
+
+const CACHE_NAME = 'jurnal-hafalan-v2.9.4';
+
+// Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
+// (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
+//  dimuat lewat tautan guru — otomatis di-cache networkFirst saat pertama
+//  kali dikunjungi.)
+const CORE_ASSETS = [
+  './',
+  'index.html',
+  'manifest.json',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'css/main.css',
+  'css/print.css',
+  'css/export-fix.css',
+  'css/borders.css',
+  'css/nav-guard.css',
+  'css/themes.css',
+  'css/v26-addon.css',
+  'css/v28-addon.css',
+  'js/config.js',
+  'js/ummi-data.js',
+  'js/avatar-borders.js',
+  'js/storage.js',
+  'js/mushaf.js',
+  'js/table-simak.js',
+  'js/export-print.js',
+  'js/panduan-data.js',
+  'js/settings-guide.js',
+  'js/profile-rekap.js',
+  'js/fitur-tambahan.js',
+  'js/app.js',
+  'js/auth-portals.js',
+  'js/v26-addon.js',
+  'js/v27-addon.js',
+  'js/v28-addon.js',
+  'js/v29-addon.js',
+  'js/v292-addon.js',
+  'js/v292-readonly.js',
+  'js/nav-guard.js'
+];
+
+// ============ INSTALL: pasang aset inti ============
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(
+        // cache: 'reload' = ambil langsung dari jaringan, bukan cache HTTP lama
+        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })))
+      ))
+      .then(() => self.skipWaiting())
+  );
+});
+
+// ============ ACTIVATE: buang cache versi lama ============
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((kunci) => Promise.all(
+        kunci.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+// ============ FETCH ============
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+
+  // (1) Non-GET (POST/PUT sinkronisasi D1, upload, dsb.) → JANGAN disentuh
+  //     sama sekali: tanpa respondWith browser mengirim langsung ke jaringan
+  //     dan responsnya tidak pernah masuk cache.
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+
+  // (2) API Cloudflare Worker (D1) → SELALU jaringan murni, tanpa cache apa pun.
+  if (url.hostname === 'workers.dev' || url.hostname.endsWith('.workers.dev')) return;
+
+  if (url.origin !== self.location.origin) {
+    // (3) CDN pihak ketiga (font, Three.js, jsPDF, html2canvas, QRCode)
+    event.respondWith(staleWhileRevalidate(req));
+    return;
+  }
+
+  const namaFile = url.pathname.split('/').pop() || '';
+  const isHTML = (req.mode === 'navigate') || namaFile.endsWith('.html');
+  const isKode = isHTML || namaFile === '' ||
+    namaFile.endsWith('.js') || namaFile.endsWith('.css') || namaFile.endsWith('.json');
+
+  if (isKode) {
+    // (4) HTML / JS / CSS / manifest same-origin → network-first
+    event.respondWith(networkFirst(req, isHTML));
+    return;
+  }
+
+  // (5) Aset statis lain (ikon, avatar, foto murid) → stale-while-revalidate
+  event.respondWith(staleWhileRevalidate(req));
+});
+
+// ---------- Helper: network-first (kode & halaman) ----------
+async function networkFirst(req, isHalaman) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const segar = await fetch(req);
+    if (segar && segar.ok) {
+      // Request mode 'navigate' tidak boleh dipakai sebagai kunci cache.put
+      const kunci = (req.mode === 'navigate')
+        ? new Request(req.url, { method: 'GET' })
+        : req;
+      cache.put(kunci, segar.clone());
+    }
+    return segar;
+  } catch (e) {
+    // ignoreSearch: salinan ber-URL '?v=x' lama tetap terpakai saat offline
+    const tersimpan = await cache.match(req, { ignoreSearch: true });
+    if (tersimpan) return tersimpan;
+    if (isHalaman) {
+      const beranda = (await cache.match('./')) || (await cache.match('index.html'));
+      if (beranda) return beranda;
+      return halamanOffline();
+    }
+    return new Response('', { status: 504, statusText: 'Offline' });
+  }
+}
+
+// ---------- Helper: stale-while-revalidate (aset statis) ----------
+async function staleWhileRevalidate(req) {
+  const cache = await caches.open(CACHE_NAME);
+  const tersimpan = await cache.match(req, { ignoreSearch: true });
+  const segarkan = fetch(req)
+    .then((res) => {
+      // res.type 'opaque' (CDN tanpa CORS) pun sah untuk disimpan
+      if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+      return res;
+    })
+    .catch(() => null);
+  if (tersimpan) return tersimpan;
+  const res = await segarkan;
+  if (res) return res;
+  return new Response('', { status: 504, statusText: 'Offline' });
+}
+
+// ---------- Helper: halaman offline ramah ----------
+function halamanOffline() {
+  return new Response(
+    '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+    '<title>Offline — Jurnal Hafalan</title></head>' +
+    '<body style="font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;">' +
+    '<div style="max-width:420px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 4px 16px rgba(15,23,42,0.08);">' +
+    '<div style="font-size:44px;">📶</div>' +
+    '<h1 style="font-size:18px;margin:8px 0 4px 0;">Belum ada koneksi internet</h1>' +
+    '<p style="font-size:13px;color:#64748b;line-height:1.6;margin:0 0 16px 0;">Jurnal Hafalan belum bisa memuat data terbaru. Periksa koneksi internet Anda, lalu muat ulang halaman — catatan tersimpan aman di perangkat &amp; Cloud.</p>' +
+    '<button onclick="location.reload()" style="background:#0284c7;color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:14px;font-weight:700;">🔄 Coba Lagi</button>' +
+    '</div></body></html>',
+    {
+      status: 503,
+      statusText: 'Offline',
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+    }
+  );
+}
