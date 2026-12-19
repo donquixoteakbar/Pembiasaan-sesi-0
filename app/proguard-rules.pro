@@ -1,3 +1,0 @@
--keepattributes *Annotation*
--keepclassmembers class kotlinx.serialization.json.** { *; }
--dontwarn okhttp3.**

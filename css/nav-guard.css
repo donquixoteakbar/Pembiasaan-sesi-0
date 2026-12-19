@@ -1,0 +1,42 @@
+/* ==========================================
+   PERBAIKAN MENU BAWAH (v2.7.0)
+   Akar masalah menu bawah yang hilang: di WebView Android, tinggi 100vh/100dvh
+   bisa salah ukur (bar URL, keyboard, gesture bar) sehingga menu yang tadinya
+   mengalir di ujung flex .app-main terdorong keluar layar.
+   Solusi tuntas v2.7.0: menu bawah TIDAK lagi mengandalkan tinggi layar —
+   dipaku PERMANEN ke dasar area terlihat (position: fixed), sehingga tidak
+   mungkin hilang apa pun kondisinya. Konten diberi ruang kosong di bawah agar
+   baris terakhir tabel tidak tertutup menu.
+   nav-guard.js tetap dipasang sebagai jaring pengaman cadangan.
+   ========================================== */
+
+.app-main { height: 100dvh; }
+
+/* 1) Menu bawah dipaku permanen ke dasar layar */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.16);
+  padding-bottom: max(5px, env(safe-area-inset-bottom, 5px));
+}
+
+/* 2) Ruang kosong di bawah konten agar baris terakhir tidak tertutup menu bawah */
+.table-wrap {
+  padding-bottom: 76px;
+}
+
+/* 3) nav-float : jaring pengaman lama (kini redundan, dipertahankan agar
+      perilaku lama tidak berubah bila JS masih menandainya) */
+body.nav-float .bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.16);
+}
+
+/* 4) Mode layar penuh tetap menyembunyikan menu (aturan main.css tetap berlaku) */

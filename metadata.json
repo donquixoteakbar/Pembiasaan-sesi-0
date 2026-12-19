@@ -1,6 +1,0 @@
-{
-  "name": "Jurnal Hafalan",
-  "description": "Buku digital Tahfidz & Tilawah Al-Qur'an untuk guru madrasah, pimpinan lembaga, dan wali murid — lengkap dengan tabel setoran, Mushaf Tajwid & audio murottal, peta Juz 30, bingkai avatar animasi, kalender libur dua lapis, ekspor JPG/PDF/Piagam Mumtaz, dan sinkronisasi Cloud.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil Hafalan Kelas — Murid &amp; Wali Kelas</title>
+  <!-- v2.9.4: favicon PNG -->
+  <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
+  <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --green: #0284c7; --green2: #16a34a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --gold: #f59e0b; --th-surah: #e0f2fe; --th-surah-ink: #0369a1; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: var(--ink); padding: 14px 10px 40px 10px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .kop { background: #fff; border: 1px solid var(--line); border-bottom: 3px solid var(--green); border-radius: 14px; padding: 14px; }
+    .kop h1 { font-size: 16px; letter-spacing: 0.4px; }
+    .kop .alamat { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .kop .judul { font-size: 11px; font-weight: 800; color: var(--green); margin-top: 5px; border-top: 1.5px dashed var(--line); padding-top: 5px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+    .card b.tag { font-size: 12px; color: var(--green2); display: block; margin-bottom: 7px; }
+    .chip { display: inline-block; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 999px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; margin: 2px 4px 2px 0; }
+    .chip.gold { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-box b { font-size: 20px; color: var(--green); display: block; }
+    .stat-box small { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .bar-outer { background: #e2e8f0; border-radius: 99px; height: 9px; overflow: hidden; }
+    .bar-inner { height: 100%; border-radius: 99px; background: var(--green2); }
+    .bar-inner.gold { background: #f59e0b; }
+    .bar-inner.warn { background: #fb923c; }
+    .bar-inner.danger { background: #ef4444; }
+    .podium { display: flex; gap: 8px; }
+    .podium .pod { flex: 1; background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 1.5px solid #fde68a; border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .podium .pod b { font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .podium .pod small { font-size: 10px; color: #b45309; font-weight: 800; }
+    .murid-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--line); cursor: pointer; }
+    .murid-row:last-child { border-bottom: none; }
+    .inisial-sm { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg,#22c55e,#0284c7); color: #fff; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .murid-row img.avatar { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--green); background: #fff; }
+    .murid-row .skor { font-weight: 900; color: var(--green); }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    table.tbl th { background: #f0fdf4; color: #166534; padding: 6px 4px; border: 1px solid #dcfce7; }
+    table.tbl td { padding: 6px 4px; border: 1px solid var(--line); text-align: center; }
+    table.tbl td.kiri { text-align: left; }
+    .juz-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .juz-grid .jz { border-radius: 10px; padding: 8px 0; text-align: center; font-size: 11px; font-weight: 900; color: #fff; }
+    .petunjuk { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 11px; color: #92400e; margin-top: 10px; }
+    .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 14px; padding: 14px; font-size: 13px; text-align: center; margin-top: 20px; }
+    .btn-print { display: block; width: 100%; max-width: 720px; margin: 14px auto 0 auto; background: var(--green); color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .btn-back { display: inline-block; background: #f1f5f9; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; margin: 10px 6px 0 0; font-family: inherit; }
+    .foot { text-align: center; font-size: 10px; color: var(--muted); margin-top: 14px; }
+    select.pilih { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; margin-top: 8px; }
+    .role-btn { display: block; width: 100%; text-align: left; border: 1.5px solid var(--line); background: #f8fafc; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-family: inherit; }
+    .role-btn.aktif { border-color: var(--green); background: #f0fdf4; }
+    .role-btn small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+    /* ===== v2.9.0: TABEL PENUH ALA APLIKASI UTAMA (read-only) ===== */
+    .sheet { background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px 8px; margin-top: 10px; overflow-x: auto; }
+    .tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .jurnal-ro {
+      border-collapse: separate; border-spacing: 0;
+      width: max-content; min-width: 100%;
+      font-size: 12px; background: #fff;
+    }
+    .jurnal-ro th, .jurnal-ro td {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      text-align: center; vertical-align: middle;
+    }
+    .jurnal-ro thead th {
+      position: sticky; top: 0; z-index: 12;
+      background: var(--th-surah); color: var(--th-surah-ink);
+      font-weight: 800; padding: 6px 4px; font-size: 11.5px;
+    }
+    .jurnal-ro thead tr:nth-child(2) th {
+      top: 29px; z-index: 11; background: #fff; color: var(--ink);
+      font-size: 11px; min-width: 44px;
+    }
+    .jurnal-ro th.num-head, .jurnal-ro td.num-cell {
+      position: sticky; left: 0; width: 30px; min-width: 30px; max-width: 30px;
+      z-index: 10; background: #fff; font-weight: 700; font-size: 11px; color: var(--muted);
+    }
+    .jurnal-ro th.num-head { z-index: 15; background: var(--th-surah); color: var(--th-surah-ink); }
+    .jurnal-ro th.name-head, .jurnal-ro td.name-cell {
+      position: sticky; left: 30px; width: 158px; min-width: 158px; max-width: 158px;
+      z-index: 10; background: #fff; text-align: left; padding: 5px 7px;
+      border-right: 2px solid var(--line);
+    }
+    .jurnal-ro th.name-head { z-index: 15; background: var(--th-surah); color: var(--th-surah-ink); }
+    .jurnal-ro th.mark-head { z-index: 14; min-width: 58px; background: var(--th-surah); color: var(--th-surah-ink); }
+    .jurnal-ro tr.mumtaz-row td.name-cell, .jurnal-ro tr.mumtaz-row td.num-cell { background: linear-gradient(90deg, #fef3c7, #fffbeb); }
+    .student-name { display: flex; align-items: center; gap: 5px; font-weight: 800; font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+    .student-avatar-sm { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--green); flex-shrink: 0; background: #fff; }
+    .avatar-inisial-sm {
+      width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+      background: linear-gradient(135deg,#22c55e,#0284c7); color: #fff;
+      font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mumtaz .student-avatar-sm, .mumtaz .avatar-inisial-sm { border-color: #f59e0b; }
+    .subtext { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .att-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 900; }
+    .att-H { background: #dcfce7; color: #166534; }
+    .att-S { background: #fef9c3; color: #854d0e; }
+    .att-I { background: #e0f2fe; color: #075985; }
+    .att-A { background: #fee2e2; color: #991b1b; }
+    .jurnal-ro td.cell {
+      width: 44px; min-width: 44px; height: 34px;
+      font-weight: 900; font-size: 14px; user-select: none;
+    }
+    .jurnal-ro td.cell.good { background: #dcfce7; color: #15803d; }
+    .jurnal-ro td.cell.mid  { background: #dbeafe; color: #1d4ed8; }
+    .jurnal-ro td.cell.bad  { background: #fee2e2; color: #b91c1c; }
+    .jurnal-ro td.cell.note { background: #f1f5f9; color: #64748b; }
+    .jurnal-ro td.pct-cell { position: relative; min-width: 56px; font-size: 12px; background: #f8fafc; }
+    .pct-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(16, 185, 129, 0.18); z-index: 1; }
+    .pct-text { position: relative; z-index: 2; font-weight: 900; }
+    .legend-ro { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--muted); margin-top: 8px; padding: 0 2px; }
+    .legend-ro b.g { color: #15803d; } .legend-ro b.m { color: #1d4ed8; } .legend-ro b.b { color: #b91c1c; } .legend-ro b.n { color: #64748b; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .btn-print, .petunjuk, .foot, .no-print { display: none !important; }
+      .card, .kop, .sheet { break-inside: avoid; border-color: #cbd5e1; }
+      .jurnal-ro thead th, .jurnal-ro thead tr:nth-child(2) th, .jurnal-ro th.num-head, .jurnal-ro th.name-head { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Halaman baca-saja untuk MURID & WALI KELAS.
+       v2.9.0: bentuknya kini TABEL PENUH seperti aplikasi utama — kop surat, tabel ber-border,
+       avatar murid, kotak nilai berwarna (✓/B/-b/✕), bar capaian & keterangan nilai.
+       Tanpa menu navigasi bawah, tanpa tombol edit.
+       Murid dapat melihat seluruh tabel capaian kelas dan membuka profil siapa pun
+       (termasuk profil teman) sebagai motivasi dari rumah. Wali kelas dapat memantau
+       perkembangan kelas. Data diambil langsung dari Cloudflare Worker (?action=load)
+       memakai Kode Jurnal yang dibagikan guru (#k=KODE&r=murid|walikelas). -->
+  <script src="js/config.js?v=2.9.4"></script>
+  <script src="js/ummi-data.js?v=2.9.4"></script>
+  <div class="wrap" id="app"><div class="card" style="text-align:center;">Memuat data dari Cloud...</div></div>
+  <button class="btn-print no-print" onclick="window.print()">🖨️ Cetak / Simpan PDF Halaman Ini</button>
+  <div class="foot">Jurnal Hafalan Pro &bull; Halaman murid &amp; wali kelas (read-only) &bull; Data diperbarui otomatis dari Cloud</div>
+
+  <script>
+  function escapeHTML(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function esc(s) { return escapeHTML(s); }
+  function formatTanggalIndo(ymd) {
+    if (!ymd || ymd.length < 10) return '-';
+    const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const p = String(ymd).split('-');
+    return parseInt(p[2],10) + ' ' + (bulan[parseInt(p[1],10)-1] || p[1]) + ' ' + p[0];
+  }
+  function tglPendek(ymd) {
+    if (!ymd || ymd.length < 10) return '-';
+    const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const p = String(ymd).split('-');
+    return parseInt(p[2],10) + ' ' + (bulan[parseInt(p[1],10)-1] || p[1]);
+  }
+  function parseHash() {
+    const h = (location.hash || '').replace(/^#/, '');
+    const out = {};
+    h.split('&').forEach(seg => {
+      const i = seg.indexOf('=');
+      if (i > 0) out[seg.slice(0, i)] = decodeURIComponent(seg.slice(i + 1));
+    });
+    return out;
+  }
+
+  let _state = null;        // data jurnal dari Cloud
+  let _role = null;         // 'murid' | 'walikelas'
+  let _kode = null;         // Kode Jurnal (syncId)
+  let _view = 'daftar';     // 'daftar' | 'profil' | 'pilihProfil'
+  let _profilId = null;     // murid yang profilnya dibuka
+
+  async function muatRow(syncId) {
+    const res = await fetch(String(CLOUD_API_URL).replace(/\/+$/, ''), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'load', syncId: String(syncId || '').trim().toUpperCase() })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || 'Data tidak ditemukan di server.');
+    return data.state || null;
+  }
+
+  // ===== Perhitungan capaian (dipakai semua tampilan) =====
+  function nilaiTerbaik(st) {
+    const rank = { good: 4, mid: 3, bad: 2, note: 1 };
+    const best = {};
+    Object.values(st.history || {}).forEach(rec => {
+      const m = rec.marks || {};
+      for (const k in m) {
+        const v = m[k];
+        if (!v) continue;
+        if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+      }
+    });
+    return best;
+  }
+  function simbolPendek(v) { return { good: '✓', mid: 'B', bad: '-b', note: '✕' }[v] || ''; }
+  function simbolNilai(v) {
+    return { good: '✓ Lancar', mid: 'B Baik', bad: '-b Belum lancar', note: '✕ Absen' }[v] || 'Belum dinilai';
+  }
+  function warnaBar(p) { return p === 100 ? 'gold' : p >= 60 ? '' : p >= 30 ? 'warn' : 'danger'; }
+  function hitungPersenMurid(st, muridId, best) {
+    const totalKolom = (st.surahs || []).reduce((a, s) => a + (s.ranges || []).length, 0);
+    let tuntas = 0;
+    (st.surahs || []).forEach(s => (s.ranges || []).forEach((_, ri) => {
+      const v = best[muridId + '_' + s.id + '_' + ri];
+      if (v === 'good' || v === 'mid') tuntas++;
+    }));
+    return { pct: totalKolom ? Math.round((tuntas / totalKolom) * 100) : 0, tuntas, total: totalKolom };
+  }
+  function hitungKehadiran(st, muridId) {
+    const att = { H: 0, S: 0, I: 0, A: 0 };
+    Object.values(st.history || {}).forEach(rec => {
+      const c = (rec.attendance || {})[muridId];
+      if (c && att[c] !== undefined) att[c]++;
+    });
+    return att;
+  }
+  function kehadiranUtama(st, muridId) {
+    const c = hitungKehadiran(st, muridId);
+    let kode = 'H', max = -1;
+    for (const k in c) { if (c[k] > max) { max = c[k]; kode = k; } }
+    if (max <= 0) kode = 'H';
+    return kode;
+  }
+  function semuaSkor(st) {
+    const best = nilaiTerbaik(st);
+    return (st.students || []).map(m => {
+      const h = hitungPersenMurid(st, m.id, best);
+      return { murid: m, pct: h.pct, tuntas: h.tuntas, total: h.total };
+    }).sort((a, b) => b.pct - a.pct || (a.murid.name || '').localeCompare(b.murid.name || ''));
+  }
+
+  // ===== Sumber avatar murid (foto unggahan → avatar bawaan → inisial) =====
+  function sumberAvatarMurid(st, murid, cms) {
+    if (cms.studentPhotos && cms.studentPhotos[murid.id]) return cms.studentPhotos[murid.id];
+    if (murid.avatar) return 'assets/avatars/' + murid.avatar;
+    if (murid.avatarCode) return 'assets/avatars/' + murid.avatarCode; // data lama
+    return '';
+  }
+  function avatarMuridHTML(st, murid, cms, cls) {
+    const src = sumberAvatarMurid(st, murid, cms);
+    if (src) return `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" alt="Foto ${esc(murid.name)}" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
+    return `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
+  }
+
+  // ===== TABEL PENUH v2.9.0 (ala aplikasi utama, read-only) =====
+  function tabelPenuhHTML(st) {
+    const best = nilaiTerbaik(st);
+    const cms = st.customMediaSync || {};
+    const totalKolom = (st.surahs || []).reduce((a, s) => a + (s.ranges || []).length, 0);
+
+    // Kepala 2 baris: baris 1 = nama surah (colspan), baris 2 = blok ayat
+    let kepala1 = (st.surahs || []).map(s =>
+      `<th class="surah-grp" colspan="${Math.max(1, (s.ranges || []).length)}">📖 ${esc(s.name)}</th>`
+    ).join('');
+    let kepala2 = (st.surahs || []).map(s =>
+      (s.ranges || []).map(r => `<th>${esc(r)}</th>`).join('') || '<th>-</th>'
+    ).join('');
+
+    const baris = (st.students || []).map((m, i) => {
+      const h = hitungPersenMurid(st, m.id, best);
+      const isMumtaz = totalKolom > 0 && h.pct === 100;
+      const att = kehadiranUtama(st, m.id);
+      const displayName = m.nickname ? m.nickname : m.name;
+      const sel = (st.surahs || []).map(s => (s.ranges || []).map((_, ri) => {
+        const v = best[m.id + '_' + s.id + '_' + ri];
+        const cls = v ? ' ' + v : '';
+        return `<td class="cell${cls}"><span class="mark">${simbolPendek(v) || '&middot;'}</span></td>`;
+      }).join('')).join('');
+      return `
+        <tr class="${isMumtaz ? 'mumtaz-row' : ''}">
+          <td class="num-cell">${i + 1}</td>
+          <td class="name-cell ${isMumtaz ? 'mumtaz' : ''}" onclick="bukaProfil(${m.id})">
+            <div class="student-name">
+              ${avatarMuridHTML(st, m, cms)}
+              <span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${esc(displayName)}</span>
+            </div>
+            <div class="subtext">
+              <span class="att-badge att-${att}">${att}</span>
+              <span>${h.tuntas}/${h.total} tuntas</span>
+            </div>
+          </td>
+          ${sel}
+          <td class="pct-cell">
+            <div class="pct-bar" style="width:${h.pct}%;"></div>
+            <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${h.pct}%</b>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const kosongRow = (st.students || []).length === 0
+      ? `<tr><td class="num-cell">1</td><td class="name-cell" colspan="${(st.surahs || []).reduce((a, s) => a + (s.ranges || []).length, 0) + 1}">Belum ada murid terdaftar.</td><td class="pct-cell">-</td></tr>` : '';
+
+    return `
+      <div class="card" style="padding:10px 8px;">
+        <b class="tag">📋 Tabel Capaian Seluruh Kelas${st.kelas ? ' — ' + esc(st.kelas) : ''}</b>
+        <div class="sheet" style="margin-top:0; padding:0; border-radius:10px;">
+          <table class="jurnal-ro">
+            <thead>
+              <tr><th class="num-head" rowspan="2">No</th><th class="name-head" rowspan="2">Nama Murid</th>${kepala1}<th class="mark-head" rowspan="2">Capaian</th></tr>
+              <tr>${kepala2}</tr>
+            </thead>
+            <tbody>${baris || kosongRow}</tbody>
+          </table>
+        </div>
+        <div class="legend-ro">
+          <span><b class="g">✓</b> Lancar</span>
+          <span><b class="m">B</b> Baik</span>
+          <span><b class="b">-b</b> Belum lancar</span>
+          <span><b class="n">✕</b> Absen</span>
+          <span><b style="color:#cbd5e1;">·</b> Belum dinilai</span>
+          <span>👑 Baris kuning = tuntas 100%</span>
+          <span>Tampil nilai terbaik yang pernah dicapai</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== Layar pilih peran + kode =====
+  function renderPilihPeran(pesan = '') {
+    const tersimpanKode = localStorage.getItem('lh_kode') || '';
+    const r = _role || localStorage.getItem('lh_role') || 'murid';
+    document.getElementById('app').innerHTML = `
+      <div class="kop">
+        <h1>📖 Hasil Hafalan Al-Qur'an</h1>
+        <div class="judul">HALAMAN BACA-SAJA UNTUK MURID &amp; WALI KELAS</div>
+      </div>
+      <div class="card">
+        <b class="tag">🚪 Saya siapa?</b>
+        <button type="button" class="role-btn ${r === 'murid' ? 'aktif' : ''}" onclick="pilihPeran('murid')">
+          <b>👤 Saya Murid</b>
+          <small>Lihat seluruh tabel capaian kelas &amp; buka profil siapa saja — termasuk profil teman — sebagai motivasi belajar dari rumah.</small>
+        </button>
+        <button type="button" class="role-btn ${r === 'walikelas' ? 'aktif' : ''}" onclick="pilihPeran('walikelas')">
+          <b>🧑‍🏫 Saya Wali Kelas</b>
+          <small>Lihat perkembangan kelas: rata-rata capaian, kehadiran, murid paling menonjol &amp; yang perlu dibimbing.</small>
+        </button>
+        ${pesan ? '<div style="color:#b91c1c; font-size:11.5px; font-weight:700; margin-top:8px;">' + esc(pesan) + '</div>' : ''}
+      </div>
+      <div class="card">
+        <b class="tag">🔑 Masukkan Kode Jurnal dari Guru</b>
+        <p style="font-size:11px; color:var(--muted); line-height:1.5;">
+          Kode Jurnal (misal <b>SKB01-A1B2</b>) dibagikan ustadz/ustadzah pembimbing kelas Anda
+          lewat WhatsApp. Tanpa kode, halaman ini tidak menampilkan data apa pun.
+        </p>
+        <input type="text" id="inpKode" class="pilih" style="text-transform:uppercase; font-weight:800; letter-spacing:1px;"
+          placeholder="Kode Jurnal..." value="${esc(tersimpanKode)}">
+        <button type="button" class="btn-print no-print" style="margin:10px 0 0 0; padding:10px;" onclick="mulaiDariInput()">🔓 Lihat Hasil Hafalan</button>
+      </div>
+      <div class="petunjuk">ℹ️ Halaman ini <b>hanya bisa melihat</b>, tidak bisa mengubah nilai. Jika tombol Lihat tidak berfungsi, pastikan Kode Jurnal benar dan internet aktif.</div>
+    `;
+  }
+
+  function pilihPeran(role) {
+    _role = role;
+    localStorage.setItem('lh_role', role);
+    renderPilihPeran();
+  }
+
+  function mulaiDariInput() {
+    const inp = document.getElementById('inpKode');
+    const kode = (inp ? inp.value : '').trim().toUpperCase();
+    if (!kode) { renderPilihPeran('Kode Jurnal belum diisi. Minta kepada guru pembimbing ya.'); return; }
+    if (!_role) _role = localStorage.getItem('lh_role') || 'murid';
+    localStorage.setItem('lh_kode', kode);
+    location.hash = '#k=' + encodeURIComponent(kode) + '&r=' + _role;
+    bootstrap();
+  }
+
+  // ===== TAMPILAN MURID: tabel penuh + daftar murid =====
+  function renderMuridMode(st) {
+    const skor = semuaSkor(st);
+    const rata = skor.length ? Math.round(skor.reduce((a, x) => a + x.pct, 0) / skor.length) : 0;
+    const cms = st.customMediaSync || {};
+
+    const daftar = skor.map(x => `
+      <div class="murid-row" onclick="bukaProfil(${x.murid.id})">
+        ${avatarMuridHTML(st, x.murid, cms, 'avatar')}
+        <div style="flex:1; min-width:0;">
+          <b style="font-size:12.5px;">${esc(x.murid.name)}</b>
+          <div class="bar-outer" style="margin-top:4px;"><div class="bar-inner ${warnaBar(x.pct)}" style="width:${x.pct}%;"></div></div>
+        </div>
+        <span class="skor">${x.pct}%</span>
+        <span style="font-size:10px; color:var(--muted); flex-shrink:0;">lihat profil ›</span>
+      </div>
+    `).join('');
+
+    document.getElementById('app').innerHTML = `
+      ${kopHTML(st)}
+      <div class="card">
+        <b class="tag">📊 Capaian Kelas ${esc(st.kelas || '-')}</b>
+        <span class="chip">Murid: <b>${skor.length}</b></span>
+        <span class="chip">Rata-rata kelas: <b>${rata}%</b></span>
+        <span class="chip gold">MasyaAllah, yang 100%: <b>${skor.filter(x => x.pct === 100).length}</b></span>
+        <div style="font-size:10.5px; color:var(--muted); margin-top:6px;">
+          Ketuk <b>nama murid</b> untuk membuka profil lengkapnya — boleh profil teman, yuk saling memotivasi! 💪
+        </div>
+      </div>
+      ${tabelPenuhHTML(st)}
+      <div class="card no-print">
+        <b class="tag">⏭️ Lompat Cepat ke Profil</b>
+        <select class="pilih" onchange="if(this.value) bukaProfil(this.value)">
+          <option value="">— Pilih nama murid —</option>
+          ${(st.students || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join('')}
+        </select>
+      </div>
+      <div class="card">
+        <b class="tag">👥 Daftar Murid (Urut Capaian)</b>
+        ${daftar || '<small style="color:var(--muted);">Belum ada murid.</small>'}
+      </div>
+      ${petunjukHTML(st)}
+    `;
+  }
+
+  // ===== TAMPILAN WALI KELAS: perkembangan kelas =====
+  function renderWaliKelasMode(st) {
+    const skor = semuaSkor(st);
+    const rata = skor.length ? Math.round(skor.reduce((a, x) => a + x.pct, 0) / skor.length) : 0;
+    const mumtaz = skor.filter(x => x.pct === 100);
+    const bimbingan = skor.filter(x => x.pct < 50);
+
+    const top3 = skor.slice(0, 3);
+    const podiumHTML = top3.length ? `
+      <div class="podium">
+        ${top3.map((x, i) => '<div class="pod"><div style="font-size:20px;">' + ['🥇','🥈','🥉'][i] + '</div><b>' + esc(x.murid.name) + '</b><small>' + x.pct + '% • ' + x.tuntas + '/' + x.total + ' blok</small></div>').join('')}
+      </div>` : '';
+
+    const baris = skor.map(x => {
+      const att = hitungKehadiran(st, x.murid.id);
+      return `<tr${x.pct === 100 ? ' style="background:#fef7e0;"' : ''}>
+        <td class="kiri" style="font-weight:800; cursor:pointer; white-space:nowrap;" onclick="bukaProfil(${x.murid.id})">👤 ${esc(x.murid.name)}</td>
+        <td style="font-weight:900;">${x.pct}%</td>
+        <td><div class="bar-outer"><div class="bar-inner ${warnaBar(x.pct)}" style="width:${x.pct}%;"></div></div></td>
+        <td style="color:#16a34a; font-weight:800;">${att.H}</td>
+        <td>${att.S}</td><td>${att.I}</td><td>${att.A}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('app').innerHTML = `
+      ${kopHTML(st)}
+      <div class="card">
+        <b class="tag">📈 Perkembangan Kelas ${esc(st.kelas || '-')}</b>
+        <div class="stat-grid">
+          <div class="stat-box"><b>${skor.length}</b><small>JUMLAH MURID</small></div>
+          <div class="stat-box"><b>${rata}%</b><small>RATA-RATA CAPAIAN</small></div>
+          <div class="stat-box"><b>${mumtaz.length}</b><small>MURID 100% 👑</small></div>
+          <div class="stat-box"><b>${bimbingan.length}</b><small>PERLU BIMBINGAN &lt; 50%</small></div>
+        </div>
+      </div>
+      ${podiumHTML ? '<div class="card"><b class="tag">🏆 Murid Paling Menonjol (Motivasi Kelas)</b>' + podiumHTML + '</div>' : ''}
+      ${bimbingan.length ? '<div class="card" style="border-color:#fca5a5; background:#fef2f2;"><b class="tag" style="color:#b91c1c;">🌱 Perlu Dibimbing Lebih (&lt; 50%)</b>' +
+        bimbingan.map(x => '<div style="font-size:12px; padding:4px 0; border-bottom:1px dashed #fecaca;">👤 <b>' + esc(x.murid.name) + '</b> — ' + x.pct + '%</div>').join('') + '</div>' : ''}
+      ${tabelPenuhHTML(st)}
+      <div class="card">
+        <b class="tag">📋 Kehadiran Per Murid</b>
+        <div class="tbl-scroll">
+          <table class="tbl">
+            <tr><th style="text-align:left;">Nama Murid</th><th>Capaian</th><th style="min-width:70px;">Progres</th><th>H</th><th>S</th><th>I</th><th>A</th></tr>
+            ${baris}
+          </table>
+        </div>
+        <div style="font-size:10px; color:var(--muted); margin-top:7px;">Kehadiran: <b>H</b> Hadir &bull; <b>S</b> Sakit &bull; <b>I</b> Izin &bull; <b>A</b> Alpa. Ketuk nama untuk membuka profil lengkap murid.</div>
+      </div>
+      <div class="card no-print">
+        <b class="tag">⏭️ Lompat Cepat ke Profil Murid</b>
+        <select class="pilih" onchange="if(this.value) bukaProfil(this.value)">
+          <option value="">— Pilih nama murid —</option>
+          ${(st.students || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join('')}
+        </select>
+      </div>
+      ${petunjukHTML(st)}
+    `;
+  }
+
+  // ===== PROFIL MURID (untuk murid, wali kelas & melihat profil teman) =====
+  function bukaProfil(muridId) {
+    _view = 'profil';
+    _profilId = String(muridId);
+    renderProfil();
+    window.scrollTo(0, 0);
+  }
+
+  function renderProfil() {
+    const st = _state;
+    const murid = (st.students || []).find(x => String(x.id) === String(_profilId));
+    if (!murid) { document.getElementById('app').innerHTML = '<div class="err">Murid tidak ditemukan.</div>'; return; }
+
+    const cms = st.customMediaSync || {};
+    const best = nilaiTerbaik(st);
+    const h = hitungPersenMurid(st, murid.id, best);
+    const att = hitungKehadiran(st, murid.id);
+
+    const rincian = (st.surahs || []).map(s => {
+      const rows = (s.ranges || []).map((r, ri) => {
+        const v = best[murid.id + '_' + s.id + '_' + ri];
+        return '<tr><td class="kiri">ayat ' + esc(r) + '</td><td>' + simbolNilai(v) + '</td></tr>';
+      }).join('');
+      return '<div style="margin-top:8px;"><b style="font-size:12px;">📖 ' + esc(s.name) + '</b>' +
+        '<table class="tbl" style="margin-top:4px;"><tr><th style="text-align:left;">Blok Ayat</th><th>Penilaian Terbaik</th></tr>' + rows + '</table></div>';
+    }).join('');
+
+    let petaHTML = '';
+    if (typeof UMMI_JUZ_DATA !== 'undefined') {
+      const cellDone = {}, cellTot = {};
+      for (const jz in UMMI_JUZ_DATA) {
+        let d = 0, t = 0;
+        (UMMI_JUZ_DATA[jz] || []).forEach(item => {
+          const s = (st.surahs || []).find(x => x.name === item.name);
+          item.ranges.forEach(r => {
+            t++;
+            if (s) {
+              const ri = s.ranges.indexOf(r);
+              if (ri >= 0) { const v = best[murid.id + '_' + s.id + '_' + ri]; if (v === 'good' || v === 'mid') d++; }
+            }
+          });
+        });
+        cellDone[jz] = d; cellTot[jz] = t;
+      }
+      petaHTML = '<div class="juz-grid" style="margin-top:8px;">' + Array.from({length: 30}, (_, i) => {
+        const jz = i + 1, d = cellDone[jz] || 0, t = cellTot[jz] || 1;
+        const p = Math.round((d / t) * 100);
+        const bg = p === 100 ? '#f59e0b' : p >= 60 ? '#22c55e' : p >= 30 ? '#facc15' : p > 0 ? '#fb923c' : '#e2e8f0';
+        const ink = p >= 30 ? '#fff' : '#475569';
+        return '<div class="jz" style="background:' + bg + '; color:' + ink + ';">Juz ' + jz + '<span style="display:block;font-size:9px;">' + p + '%</span></div>';
+      }).join('') + '</div>';
+    }
+
+    let aspekHTML = '';
+    const tot = { t: 0, m: 0, k: 0, h: 0 }, cnt = { t: 0, m: 0, k: 0, h: 0 };
+    Object.values(st.history || {}).forEach(rec => {
+      const a = rec.aspek || {};
+      for (const k in a) {
+        if (!k.startsWith(String(murid.id) + '_')) continue;
+        [['t','Tajwid'],['m','Makhraj'],['k','Kelancaran'],['h','Hafalan']].forEach(p => {
+          const v = Number(a[k][p[0]]);
+          if (v >= 1 && v <= 4) { tot[p[0]] += v; cnt[p[0]]++; }
+        });
+      }
+    });
+    if (cnt.t || cnt.m || cnt.k || cnt.h) {
+      const chip = (lbl, c, t) => cnt[c] ? '<span class="chip">' + lbl + ': <b>' + (Math.round((tot[c]/cnt[c])*10)/10).toFixed(1) + '</b> / 4</span>' : '';
+      aspekHTML = '<div class="card"><b class="tag">🎯 Rerata Penilaian 4 Aspek</b>' +
+        chip('Tajwid','t') + chip('Makhraj','m') + chip('Kelancaran','k') + chip('Hafalan','h') + '</div>';
+    }
+
+    // Setoran Ekstra — rapi dalam bentuk tabel
+    let ekstraHTML = '';
+    const ekstraList = Array.isArray(murid.extraSetoran) ? murid.extraSetoran : [];
+    if (ekstraList.length) {
+      const LBL = { good: '✓ Lancar', mid: 'B Baik', bad: '-b Belum lancar' };
+      ekstraHTML = '<div class="card" style="border:1.5px solid #f59e0b; background:#fffbeb;"><b class="tag" style="color:#b45309;">🚀 Setoran Ekstra Luar Target (' + ekstraList.length + ')</b>' +
+        '<div class="tbl-scroll"><table class="tbl"><tr><th>Tanggal</th><th style="text-align:left;">Surah &amp; Blok</th><th>Nilai</th></tr>' +
+        ekstraList.map(ex => '<tr><td>' + esc(ex.tgl || '-') + '</td><td class="kiri"><b>🚀 ' + esc(ex.surahName) + '</b> ' + esc(ex.rangeStr || '') + '</td><td style="color:#b45309; font-weight:800;">' + (LBL[ex.status] || '') + '</td></tr>').join('') +
+        '</table></div><div style="font-size:10.5px; color:#92400e; margin-top:6px;">Hafalan di luar target semester — dilampaui murid, Alhamdulillah ✨</div></div>';
+    }
+
+    const dates = Object.keys(st.history || {}).filter(d => {
+      const rec = st.history[d];
+      return rec && (rec.touched || (rec.marks && Object.keys(rec.marks).some(k => k.startsWith(String(murid.id) + '_'))));
+    }).sort();
+    const tanggalUpdate = st.updatedAt ? new Date(st.updatedAt) : new Date();
+
+    const srcA = sumberAvatarMurid(st, murid, cms);
+    const avatarHTML = srcA
+      ? '<img style="width:58px; height:58px; border-radius:50%; object-fit:cover; border:3px solid #16a34a;" src="' + esc(srcA) + '" alt="Foto" onerror="this.outerHTML=\'<div class=&quot;inisial-sm&quot; style=&quot;width:58px; height:58px; font-size:22px;&quot;>' + esc((murid.name || '?')[0].toUpperCase()) + '</div>\'">'
+      : '<div class="inisial-sm" style="width:58px; height:58px; font-size:22px;">' + esc((murid.name || '?')[0].toUpperCase()) + '</div>';
+
+    document.getElementById('app').innerHTML = `
+      <button type="button" class="btn-back no-print" onclick="kembaliKeDaftar()">◀ Kembali ke Daftar Kelas</button>
+      <div class="kop" style="margin-top:8px;">
+        ${cms.logo ? '<img style="width:40px; height:40px; object-fit:contain; border-radius:8px; float:left; margin-right:10px;" src="' + cms.logo + '" alt="Logo">' : ''}
+        <h1 style="font-size:15px;">Profil Hafalan: ${esc(murid.name)}</h1>
+        <div class="alamat">Kelas ${esc(st.kelas || '-')} &bull; Guru: ${esc(st.guru || '-')}</div>
+        <div style="clear:both;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; gap:12px; align-items:center;">
+          ${avatarHTML}
+          <div style="flex:1;">
+            <b style="font-size:16px;">${esc(murid.name)}</b>
+            <div class="bar-outer" style="margin-top:6px;"><div class="bar-inner ${warnaBar(h.pct)}" style="width:${h.pct}%;"></div></div>
+            <div style="font-size:10px; color:var(--muted); margin-top:3px;">Capaian target semester</div>
+          </div>
+          <b style="font-size:22px; color:${h.pct === 100 ? '#b45309' : '#0284c7'}; flex-shrink:0;">${h.pct}%</b>
+        </div>
+        <div style="margin-top:10px;">
+          <span class="chip">Tuntas: <b>${h.tuntas}/${h.total}</b> blok</span>
+          <span class="chip">Hadir: <b>${att.H}</b> hari</span>
+          <span class="chip">Sakit: <b>${att.S}</b></span>
+          <span class="chip">Izin: <b>${att.I}</b></span>
+          <span class="chip">Alpa: <b>${att.A}</b></span>
+        </div>
+        ${h.pct === 100 ? '<div class="petunjuk" style="margin-top:10px;">👑 <b>MasyaAllah! Target semester sudah tuntas 100%.</b> Terus semangat menghafal di rumah!</div>' : ''}
+      </div>
+
+      ${petaHTML ? '<div class="card"><b class="tag">🗺️ Peta Juz 30</b>' + petaHTML + '</div>' : ''}
+      ${aspekHTML}
+      ${ekstraHTML}
+
+      <div class="card">
+        <b class="tag">📖 Rincian Hafalan Per Surah</b>
+        ${rincian || '<small style="color:var(--muted);">Belum ada target surah.</small>'}
+      </div>
+
+      <div class="card">
+        <b class="tag">📅 Tanggal Tercatat (${dates.length} hari)</b>
+        <div style="font-size:11px; color:var(--muted); line-height:1.7;">
+          ${dates.slice(-14).reverse().map(d => tglPendek(d)).join(' &bull; ') || '—'}
+        </div>
+      </div>
+
+      ${murid.notes ? '<div class="card"><b class="tag">📝 Catatan Guru</b><div style="font-size:12px; line-height:1.6; white-space:pre-wrap;">' + esc(murid.notes) + '</div></div>' : ''}
+
+      <div class="petunjuk">
+        ℹ️ Terakhir diperbarui guru: <b>${formatTanggalIndo(
+          tanggalUpdate.getFullYear() + '-' + String(tanggalUpdate.getMonth()+1).padStart(2,'0') + '-' + String(tanggalUpdate.getDate()).padStart(2,'0')
+        )} • ${String(tanggalUpdate.getHours()).padStart(2,'0')}:${String(tanggalUpdate.getMinutes()).padStart(2,'0')}</b>.
+        Halaman ini hanya bisa dilihat, tidak bisa diubah.
+      </div>
+    `;
+  }
+
+  function kembaliKeDaftar() {
+    _view = 'daftar';
+    _profilId = null;
+    renderUtama();
+    window.scrollTo(0, 0);
+  }
+
+  function kopHTML(st) {
+    const cms = st.customMediaSync || {};
+    return `
+      <div class="kop">
+        ${cms.logo ? '<img style="width:46px; height:46px; object-fit:contain; border-radius:10px; float:left; margin-right:10px;" src="' + cms.logo + '" alt="Logo">' : ''}
+        <h1>${esc((st.sekolah || 'SEKOLAH').toUpperCase())}</h1>
+        <div class="alamat">${esc(st.alamat || '')}${st.kota ? ' — ' + esc(st.kota) : ''}</div>
+        <div class="judul">${_role === 'murid' ? 'HASIL HAFALAN KELAS — UNTUK MURID' : 'PERKEMBANGAN KELAS — UNTUK WALI KELAS'} &bull; ${esc(st.kelas || '-')} &bull; Guru: ${esc(st.guru || '-')}</div>
+        <div style="clear:both;"></div>
+      </div>
+      <div class="card no-print" style="padding:9px 12px;">
+        <span class="chip">Kode Jurnal: <b>${esc(_kode)}</b></span>
+        <span class="chip">Guru: <b>${esc(st.guru || '-')}</b></span>
+        <button type="button" class="btn-back" style="margin:6px 0 0 0; font-size:11px;" onclick="gantiPeran()">🔄 Ganti Peran / Kode</button>
+      </div>
+    `;
+  }
+
+  function petunjukHTML(st) {
+    const tanggalUpdate = st.updatedAt ? new Date(st.updatedAt) : new Date();
+    return `
+      <div class="petunjuk">
+        ℹ️ Halaman ini bersifat <b>read-only</b> dan memuat data terbaru langsung dari Cloud setiap dibuka
+        (terakhir diperbarui guru: <b>${formatTanggalIndo(
+          tanggalUpdate.getFullYear() + '-' + String(tanggalUpdate.getMonth()+1).padStart(2,'0') + '-' + String(tanggalUpdate.getDate()).padStart(2,'0')
+        )}</b>). Simpan tautan ini di WhatsApp agar mudah dibuka lagi kapan saja.
+      </div>
+    `;
+  }
+
+  function gantiPeran() {
+    _state = null;
+    _view = 'daftar';
+    renderPilihPeran();
+    window.scrollTo(0, 0);
+  }
+
+  function renderUtama() {
+    if (_role === 'murid') renderMuridMode(_state);
+    else renderWaliKelasMode(_state);
+  }
+
+  async function bootstrap() {
+    const h = parseHash();
+    if (h.k) _kode = String(h.k).trim().toUpperCase();
+    if (h.r === 'murid' || h.r === 'walikelas') { _role = h.r; localStorage.setItem('lh_role', h.r); }
+    if (!_kode) _kode = localStorage.getItem('lh_kode') || null;
+    if (!_role) _role = localStorage.getItem('lh_role') || null;
+
+    const box = document.getElementById('app');
+    if (!_kode || !_role) { renderPilihPeran(); return; }
+
+    // Deep-link profil: #...&m=idMurid
+    if (h.m) { _profilId = String(h.m); _view = 'profil'; }
+
+    box.innerHTML = '<div class="card" style="text-align:center;">⏳ Memuat data kelas dari Cloud...</div>';
+    try {
+      const st = await muatRow(_kode);
+      if (!st || !st.students) throw new Error('Format data tidak dikenali.');
+      _state = st;
+      if (_view === 'profil') renderProfil();
+      else renderUtama();
+    } catch (e) {
+      localStorage.removeItem('lh_kode');
+      renderPilihPeran(e.message || 'Gagal memuat data. Pastikan Kode Jurnal benar & internet aktif.');
+    }
+  }
+
+  bootstrap();
+  </script>
+</body>
+</html>
