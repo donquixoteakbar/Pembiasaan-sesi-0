@@ -3,13 +3,25 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.3';
-const APP_RELEASE_DATETIME = '19 Desember 2026 • Pukul 11:00 WIB';
+const APP_VERSION = '2.9.4';
+const APP_RELEASE_DATETIME = '19 Desember 2026 • Pukul 18:45 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.3 (Rilis Terbaru)',
+    ver: 'Versi 2.9.4 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '📱 INSTAL SEBAGAI APLIKASI KINI AKTIF di Chrome Android: Chrome selama ini menolak dengan pesan "Aplikasi ini tidak dapat diinstal" karena manifest, ikon PNG & service worker belum ada — kini ketiga syaratnya lengkap, sehingga muncul opsi "Install app / Tambahkan ke layar utama" dan jurnal terbuka layar penuh ala aplikasi native (standalone, portrait) dengan ikon sendiri di launcher HP',
+      '🧩 manifest.json baru: nama "Jurnal Hafalan Al-Qur\'an Pro" (short name "Jurnal Hafalan"), warna tema biru #0284c7 & latar #f8fafc, ikon PNG 192×192 dan 512×512 (purpose "any" + "maskable") — tampil rapi di launcher Android maupun layar utama iPhone (apple-touch-icon)',
+      '⚙️ Service Worker baru (sw.js) offline-first: halaman, CSS & JS memakai strategi network-first agar pembaruan versi langsung terbaca, aset inti (3 halaman + seluruh css/js + ikon) di-pra-cache saat install, cache versi lama otomatis dibuang saat service worker baru aktif — dan permintaan POST serta seluruh API Cloud (workers.dev) TIDAK PERNAH di-cache supaya data sinkronisasi D1 selalu segar',
+      '🖼️ Favicon PNG buku Al-Qur\'an kini terpasang di index.html, lihat.html & wali.html — tab browser, daftar aplikasi & layar utama tidak lagi memakai ikon kosong',
+      '🔢 Versi naik ke 2.9.4 dan cache-busting seluruh css/js naik ke ?v=2.9.4 agar perangkat murid & wali langsung menerima berkas terbaru tanpa cache lama'
+    ],
+    simplified: []
+  },
+  {
+    ver: 'Versi 2.9.3',
+    date: '19 Desember 2026 • Pukul 11:00 WIB',
     added: [
       '🛠️ PERBAIKAN KRITIS SIMAK EKSTRA: chip blok ayat di 📚 Bank Ummi & tombol "⏩ Semua blok" kini mengirim nama surah lewat atribut data-* (pola table-simak.js) — tombol pada 17 surah bertanda petik (Al-A\'la, Ali \'Imran, An-Nisa\', Saba\', dll) tidak lagi memunculkan "Uncaught SyntaxError: missing ) after argument list" dan bisa dinilai normal kembali',
       '🛠️ HALAMAN MURID & WALI TIDAK LAGI BEKU: kartu "Info Hari Libur & Jam Kosong" sebelumnya dipasang ulang terus-menerus oleh pengamat DOM (tiap 250 ms) — kini HTML kartu dibandingkan dulu & DOM hanya ditulis ulang bila isinya benar-benar berubah, dengan pengamat diputus sesaat + flag penjaga saat modul menulis',
@@ -734,10 +746,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.3';
+  cssBingkai.href = 'css/borders.css?v=2.9.4';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.3';
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.4';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -826,7 +838,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=2.9.3';
+  s.src = 'js/v292-readonly.js?v=2.9.4';
   s.async = false;
   document.head.appendChild(s);
 })();
