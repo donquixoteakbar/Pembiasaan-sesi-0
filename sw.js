@@ -26,13 +26,12 @@ const CACHE_NAME = 'jurnal-hafalan-v2.9.4';
 // Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
 // (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
 //  dimuat lewat tautan guru — otomatis di-cache networkFirst saat pertama
-//  kali dikunjungi.)
+//  kali dikunjungi. Ikon aplikasi dilayani worker ikon lintas-origin —
+//  Chrome mengambilnya langsung saat install, jadi tidak di-pra-cache di sini.)
 const CORE_ASSETS = [
   './',
   'index.html',
   'manifest.json',
-  'assets/icons/icon-192.png',
-  'assets/icons/icon-512.png',
   'css/main.css',
   'css/print.css',
   'css/export-fix.css',
@@ -118,7 +117,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // (5) Aset statis lain (ikon, avatar, foto murid) → stale-while-revalidate
+  // (5) Aset statis lain (avatar, foto murid) → stale-while-revalidate
   event.respondWith(staleWhileRevalidate(req));
 });
 
