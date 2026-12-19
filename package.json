@@ -1,0 +1,16 @@
+{
+  "name": "jurnal-hafalan-al-quran-pro",
+  "version": "2.9.4",
+  "private": true,
+  "description": "Buku Digital Tahfidz & Tilawah Al-Qur'an",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'Static site ready — no build step required'",
+    "lint": "node --check server.js && node -e \"const fs=require('fs'),cp=require('child_process'); for(const f of fs.readdirSync('js').filter(x=>x.endsWith('.js'))){cp.execFileSync(process.execPath,['--check','js/'+f],{stdio:'inherit'});}\""
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
