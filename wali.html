@@ -755,8 +755,9 @@
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah menu.
        Menjaga privasi keluarga: bagian "Perlu Dibimbing Lebih" pada Perkembangan Kelas hanya menampilkan jumlah murid.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info hari libur). -->
-  <script src="js/config.js?v=2.9.4"></script>
-  <script src="js/ummi-data.js?v=2.9.4"></script>
+  <script src="js/config.js?v=2.9.5"></script>
+  <script src="js/ummi-data.js?v=2.9.5"></script>
+  <script src="js/v295-semester.js?v=2.9.5"></script>
 
   <div class="wrap">
     <div id="tabWali" style="display:none;"></div>
@@ -907,7 +908,10 @@
 
   function hitungKehadiranWali(st, muridId) {
     const att = { H: 0, S: 0, I: 0, A: 0 };
-    Object.values(st.history || {}).forEach(rec => {
+    // v2.9.5: hari libur (penanda guru/pimpinan) tidak dihitung dalam kehadiran
+    Object.keys(st.history || {}).forEach(ymd => {
+      if (window.V295Semester && window.V295Semester.adalahTanggalLibur && window.V295Semester.adalahTanggalLibur(st, ymd)) return;
+      const rec = st.history[ymd] || {};
       const c = (rec.attendance || {})[muridId];
       if (c && att[c] !== undefined) att[c]++;
     });
@@ -1489,7 +1493,8 @@
   }
 
   function tampilkanWali() {
-    const st = window._rowState;
+    // v2.9.5: semester terpilih (aktif / arsip read-only) menentukan data yang dirender
+    const st = (window.V295Semester && window.V295Semester.lihatViewState) ? window.V295Semester.lihatViewState(window._rowState) : window._rowState;
     if (!st) return;
     const app = document.getElementById('app');
     const view = window._wView || 'home';
@@ -1546,6 +1551,9 @@
       box.innerHTML = `<div class="err">${esc(e.message || 'Gagal memuat data.')}<br><small>Pastikan koneksi internet aktif lalu muat ulang halaman.</small></div>`;
     }
   })();
+
+  // v2.9.5: pemasang pemilih semester (dropdown 📅) untuk halaman wali
+  if (window.V295Semester) window.V295Semester.registerViewer(function () { tampilkanWali(); });
   </script>
 </body>
 </html>

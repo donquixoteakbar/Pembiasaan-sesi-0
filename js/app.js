@@ -20,6 +20,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       await pulihkanMediaDariCloud(state);
     }
 
+    // v2.9.5: migrasi struktur semester (metaSemester / arsipSemester / carryOverSemester)
+    // aman & idempoten — data lama otomatis berlabel "Semester 1" tanpa menghapus apa pun
+    if (window.V295Semester) window.V295Semester.migrasi(state);
+
     terapkanTemaDanUkuran();
     pasangGesturTombolKeluarFullscreen();
 

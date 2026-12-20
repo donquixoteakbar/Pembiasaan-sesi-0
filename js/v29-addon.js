@@ -447,6 +447,24 @@ const _v29MulaiWizardAsli = window.mulaiWizardDaftarGuru;
 window.mulaiWizardDaftarGuru = function () {
   const hasil = _v29MulaiWizardAsli ? _v29MulaiWizardAsli.apply(this, arguments) : undefined;
   if (!Array.isArray(wizardDraft.customSurahs)) wizardDraft.customSurahs = [];
+  // v2.9.5: default Tahun Ajaran & Semester untuk jurnal baru (saran dari tanggal hari ini)
+  try {
+    const saran = (window.V295Semester && window.V295Semester.saranTA) ? window.V295Semester.saranTA() : { ta: '', semester: 1 };
+    if (!wizardDraft.tahunAjaran) wizardDraft.tahunAjaran = saran.ta;
+    if (!wizardDraft.semester) wizardDraft.semester = saran.semester;
+  } catch (e) {}
+  if (!wizardDraft.v295Lanjut) wizardDraft.v295Lanjut = null;
+  return hasil;
+};
+
+// v2.9.5: simpan isian Tahun Ajaran & Semester dari langkah 2 wizard
+const _v29SimpanDraftStep2Asli = window.simpanDraftStep2;
+window.simpanDraftStep2 = function () {
+  const hasil = _v29SimpanDraftStep2Asli ? _v29SimpanDraftStep2Asli.apply(this, arguments) : undefined;
+  try {
+    if (document.getElementById('wizTahunAjaran')) wizardDraft.tahunAjaran = document.getElementById('wizTahunAjaran').value.trim();
+    if (document.getElementById('wizSemester')) wizardDraft.semester = Number(document.getElementById('wizSemester').value) || 1;
+  } catch (e) {}
   return hasil;
 };
 
@@ -556,6 +574,37 @@ window.renderWizardDaftarGuru = function () {
             <div style="font-size:11px; color:var(--ink); margin-top:2px;">
               Kode lama: <b>${escapeHTML(previewKelas.legacyLabel)}</b> &bull; Rombel <b>${escapeHTML(previewKelas.full)}</b>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">📅 Semester &amp; Tahun Ajaran (v2.9.5)</b>
+        <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>Tahun Ajaran</label>
+            <input type="text" id="wizTahunAjaran" class="form-control" placeholder="Contoh: 2026/2027" value="${escapeHTML(wizardDraft.tahunAjaran || '')}">
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>Semester</label>
+            <select id="wizSemester" class="form-control">
+              <option value="1" ${Number(wizardDraft.semester) === 1 ? 'selected' : ''}>Semester 1 (Ganjil)</option>
+              <option value="2" ${Number(wizardDraft.semester) === 2 ? 'selected' : ''}>Semester 2 (Genap)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed var(--line); padding-top:10px; margin-top:6px;">
+          <label style="font-size:12px; font-weight:800; color:var(--green); display:block; margin-bottom:4px;">🔁 Lanjutkan dari Kelas / Semester Sebelumnya (opsional)</label>
+          <small style="font-size:10.5px; color:var(--muted); display:block; margin-bottom:8px;">
+            Bawa daftar murid (nama, foto, avatar &amp; bingkai) + rangkuman hafalan terakhir ke jurnal baru. Jurnal lama tetap utuh sebagai arsip; guru baru tetap mendapat Kode Jurnal &amp; PIN sendiri.
+          </small>
+          ${(window.V295Semester && window.V295Semester.rangkumanLanjutHTML) ? window.V295Semester.rangkumanLanjutHTML() : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <label class="btn-small alt" style="padding:7px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; margin:0;">📁 Dari File Backup JSON
+              <input type="file" accept=".json,.JSON" style="display:none;" onchange="v295LanjutkanJSONChange(event)">
+            </label>
+            <button type="button" class="btn-small alt" style="padding:7px 12px;" onclick="v295LanjutkanTarikCloud()">☁️ Tarik dari Jurnal Lama (Cloud)</button>
           </div>
         </div>
       </div>
@@ -674,6 +723,8 @@ window.renderWizardDaftarGuru = function () {
           <div>• Kelas: <b>${escapeHTML(infoKelas.shortLabel)}</b> <span style="color:var(--muted);">(Kode lama: ${escapeHTML(infoKelas.legacyLabel)})</span></div>
           <div>• Target Hafalan: <b>${escapeHTML(targetLabel)}</b></div>
           <div>• Jumlah Murid: <b>${jmlMurid} Murid</b></div>
+          <div>• Semester: <b>${escapeHTML('Semester ' + (Number(wizardDraft.semester) || 1) + (wizardDraft.tahunAjaran ? ' • TA ' + wizardDraft.tahunAjaran : ''))}</b></div>
+          ${(window.V295Semester && window.V295Semester.rangkumanLanjutHTML) ? window.V295Semester.rangkumanLanjutHTML() : ''}
         </div>
       </div>
 
@@ -753,6 +804,13 @@ window.eksekusiSelesaiWizardGuru = async function () {
     avatar: ''
   }));
 
+  // v2.9.5: bila memilih "Lanjutkan dari Kelas/Semester Sebelumnya", gunakan daftar murid
+  // UTUH dari jurnal asal (id sama → foto, avatar & bingkai otomatis terbawa)
+  const lanjutV295 = (wizardDraft.v295Lanjut && wizardDraft.v295Lanjut.sumber) ? wizardDraft.v295Lanjut : null;
+  const studentsFinal = (lanjutV295 && Array.isArray(lanjutV295.sumber.students) && lanjutV295.sumber.students.length)
+    ? JSON.parse(JSON.stringify(lanjutV295.sumber.students))
+    : students;
+
   let surahSrc = UMMI_JUZ_DATA[30];
   if (wizardDraft.presetKey === 'juz30_pendek') {
     surahSrc = [
@@ -799,14 +857,29 @@ window.eksekusiSelesaiWizardGuru = async function () {
     syncId: generatedSyncId,
     pin: wizardDraft.pin,
     allowPeerView: false,
-    students,
+    students: studentsFinal,
     surahs,
     history: {
       [currentDate]: { marks: {}, attendance: {}, touched: true }
     },
+    // v2.9.5: struktur semester jurnal baru
+    metaSemester: {
+      tahunAjaran: (wizardDraft.tahunAjaran || '').trim(),
+      semesterAktif: Number(wizardDraft.semester) || 1,
+      label: 'Semester ' + (Number(wizardDraft.semester) || 1)
+    },
+    arsipSemester: [],
+    carryOverSemester: { surahs: [], marksByDate: {}, dariLabel: '' },
     updatedAt: Date.now(),
     deviceId: DEVICE_ID
   };
+
+  // v2.9.5: foto & bingkai murid ikut dari jurnal asal (id murid dipertahankan)
+  if (lanjutV295) {
+    state.customMediaSync = state.customMediaSync || {};
+    const cmsAsal = lanjutV295.sumber.customMediaSync || {};
+    state.customMediaSync.studentPhotos = Object.assign({}, cmsAsal.studentPhotos || {});
+  }
 
   if (state.guruAvatar) {
     localMedia.photo = getAvatarDataUrl(state.guruAvatar);
@@ -818,6 +891,17 @@ window.eksekusiSelesaiWizardGuru = async function () {
     state.customMediaSync.photo = wizardDraft.guruFotoData;
   }
   await hydrateLocalMediaFromState(state);
+
+  // v2.9.5: versi foto kualitas penuh dari file backup menang di atas versi terkompresi cloud
+  if (lanjutV295 && lanjutV295.media) {
+    if (lanjutV295.media.studentPhotos) {
+      localMedia.studentPhotos = Object.assign({}, localMedia.studentPhotos || {}, lanjutV295.media.studentPhotos);
+    }
+    if (lanjutV295.media.studentPhotosZoom) {
+      localMedia.studentPhotosZoom = Object.assign({}, localMedia.studentPhotosZoom || {}, lanjutV295.media.studentPhotosZoom);
+    }
+    try { await JurnalDB.set('app_media_v21', localMedia); } catch (e) {}
+  }
   await saveState(false);
 
   // Tampilkan kartu Kode Jurnal agar mudah dicatat/disalin guru

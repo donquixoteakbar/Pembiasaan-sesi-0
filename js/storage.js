@@ -772,6 +772,8 @@ async function cekUpdateDariServer(silent = false) {
     const remoteState = row.payload;
     if ((remoteState.updatedAt || 0) > (state.updatedAt || 0) || !silent) {
       state = { ...state, ...remoteState, setupDone: true };
+      // v2.9.5: pastikan struktur semester terbentuk pada data yang ditarik dari Cloud
+      if (window.V295Semester) window.V295Semester.migrasi(state);
       await hydrateLocalMediaFromState(state);
       await JurnalDB.set('app_state_v21', state);
       // Hash dasar diperbarui agar Sinkronisasi Pintar tidak mengirim ulang data yang baru ditarik
@@ -799,6 +801,8 @@ async function cekUpdateDariServer(silent = false) {
 // EKSPOR & IMPOR CADANGAN FILE OFFLINE (.JSON)
 // ==========================================
 function eksporBackupJSON() {
+  // v2.9.5: pastikan struktur semester (metaSemester/arsipSemester/carryOverSemester) ikut dalam backup
+  if (window.V295Semester) window.V295Semester.migrasi(state);
   const bundle = {
     version: APP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -827,6 +831,8 @@ function prosesImportJSON(event) {
 
       isPeerReadOnlyMode = false;
       state = { ...state, ...importedState, setupDone: true, deviceId: DEVICE_ID };
+      // v2.9.5: migrasi semester pada data hasil impor backup
+      if (window.V295Semester) window.V295Semester.migrasi(state);
       if (importedMedia) {
         localMedia = { ...localMedia, ...importedMedia };
         if (!localMedia.studentPhotos) localMedia.studentPhotos = {};

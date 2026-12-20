@@ -3,13 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.4';
-const APP_RELEASE_DATETIME = '19 Desember 2026 • Pukul 18:45 WIB';
+const APP_VERSION = '2.9.5';
+const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 07:35 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.4 (Rilis Terbaru)',
+    ver: 'Versi 2.9.5 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '📅 MANAJEMEN SEMESTER (menu baru di Setelan): atur Tahun Ajaran & Semester Aktif (1/2), kelola target surah khusus per semester, tombol "📦 Tutup Semester & Mulai Semester Baru" — semester lama diarsipkan read-only (nilai, absen, target & persentase akhir tetap bisa dilihat), file cadangan .json otomatis terunduh sebelum menutup, dan semester baru terbuka dengan daftar murid (nama, foto, avatar & bingkai) otomatis terbawa',
+      '⏩ PINDAHKAN SURAH KE SEMESTER BERIKUTNYA (carry-over): surah yang terlanjur disetor semester ini padahal target semester depan (mis. Al-Fajr) dikeluarkan dari pembagi target — murid yang menuntaskan seluruh blok tersisa langsung terhitung Mumtaz 100% emas + mahkota 👑; seluruh nilai blok surah itu beserta riwayat tanggalnya TIDAK dihapus, tersimpan di penampungan carry-over dan otomatis muncul kembali saat semester baru dibuka',
+      '🔁 LANJUTKAN DARI KELAS/SEMESTER SEBELUMNYA saat pendaftaran jurnal baru: wizard kini punya input Tahun Ajaran + pilihan Semester 1/2 dan opsi melanjutkan jurnal lama — memakai file backup .json atau menarik langsung dari jurnal lain dalam Kode Lembaga yang sama (Kode + PIN pimpinan divalidasi langsung di server Cloudflare Worker; tanpa PIN benar daftar kelas tidak pernah dikirim, jurnal lama tetap utuh sebagai arsip, guru baru mendapat Kode Jurnal & PIN sendiri) — murid beserta foto, avatar & bingkai ikut terbawa lengkap dengan rangkuman hafalan terakhir',
+      '📊 PEMILIH SEMESTER di halaman murid & wali (lihat.html / wali.html): dropdown ringkas "📅 Semester" di atas konten — pilih Semester Aktif atau arsip semester sebelumnya; persentase capaian, Mumtaz 100% emas, Peta Juz 30, Rerata 4 Aspek & Cetak PDF otomatis mengikuti semester yang dipilih, sementara privasi wali ("Perlu Dibimbing Lebih < 50%" hanya jumlah, tanpa nama) tetap terjaga di semua semester',
+      '🌸 PERHITUNGAN KEHADIRAN MENGHORMATI HARI LIBUR: hari yang ditandai libur (oleh guru maupun pimpinan madrasah) kini dikecualikan dari rekap kehadiran murid di halaman hasil, arsip semester & laporan',
+      '🧳 MIGRASI DATA AMAN: jurnal lama v2.9.4 otomatis diberi struktur semester berlabel "Semester 1" + arsip lama fitur v2.5 ikut dipindahkan ke Arsip Semester — tanpa menghapus satu pun nilai, kehadiran, foto, avatar, bingkai atau catatan; ikut sinkron ke Cloud (D1) & backup .json'
+    ],
+    simplified: [
+      'Menu Setelan ➝ Cloud & Cadangan kini membuka panel Manajemen Semester yang menyatukan tombol arsip lama (Tutup & Arsipkan Semester / Lihat Arsip)',
+      'Versi naik ke 2.9.5: seluruh cache-busting css/js ?v=2.9.5 dan cache service worker baru jurnal-hafalan-v2.9.5'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.4',
+    date: '19 Desember 2026 • Pukul 18:45 WIB',
     added: [
       '📱 INSTAL SEBAGAI APLIKASI KINI AKTIF di Chrome Android: Chrome selama ini menolak dengan pesan "Aplikasi ini tidak dapat diinstal" karena manifest, ikon PNG & service worker belum ada — kini ketiga syaratnya lengkap, sehingga muncul opsi "Install app / Tambahkan ke layar utama" dan jurnal terbuka layar penuh ala aplikasi native (standalone, portrait) dengan ikon sendiri di launcher HP',
       '🧩 manifest.json baru: nama "Jurnal Hafalan Al-Qur\'an Pro" (short name "Jurnal Hafalan"), warna tema biru #0284c7 & latar #f8fafc, ikon PNG 192×192 dan 512×512 (purpose "any" + "maskable") — tampil rapi di launcher Android maupun layar utama iPhone (apple-touch-icon)',
@@ -444,6 +460,9 @@ let state = {
   surahs: [],
   history: {},
   archives: [],
+  metaSemester: { tahunAjaran: '', semesterAktif: 1, label: 'Semester 1' },
+  arsipSemester: [],
+  carryOverSemester: { surahs: [], marksByDate: {}, dariLabel: '' },
   ekstraPresets: [],
   customMediaSync: {},
   updatedAt: 0,
@@ -746,10 +765,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.4';
+  cssBingkai.href = 'css/borders.css?v=2.9.5';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.4';
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.5';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -838,7 +857,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=2.9.4';
+  s.src = 'js/v292-readonly.js?v=2.9.5';
   s.async = false;
   document.head.appendChild(s);
 })();

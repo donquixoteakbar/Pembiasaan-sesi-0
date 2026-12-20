@@ -40,6 +40,15 @@ function bukaPengaturan() {
       <span class="settings-arrow">›</span>
     </button>
 
+    <button type="button" class="settings-list-item" onclick="bukaManajemenSemester()">
+      <div class="settings-ico">📅</div>
+      <div class="settings-txt">
+        <b>Manajemen Semester &amp; Kenaikan Kelas</b>
+        <small>${escapeHTML((state.metaSemester && state.metaSemester.label) || 'Semester 1')} • ${(state.arsipSemester || []).length} arsip tersimpan • Tutup semester &amp; carry-over surah</small>
+      </div>
+      <span class="settings-arrow">›</span>
+    </button>
+
     <button type="button" class="settings-list-item" onclick="bukaSetelanTampilan()">
       <div class="settings-ico">🎨</div>
       <div class="settings-txt">
@@ -897,8 +906,8 @@ function bukaSetelanCloudKeamanan() {
       </div>
       ${!isPeerReadOnlyMode ? `
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn gold" style="margin:0; flex:1; font-size:12px;" onclick="simpanArsipSemester()">📦 Tutup &amp; Arsipkan Semester</button>
-          <button type="button" class="btn alt" style="margin:0; flex:1; font-size:12px;" onclick="lihatArsipSemester()">📂 Lihat Arsip (${(state.archives || []).length})</button>
+          <button type="button" class="btn gold" style="margin:0; flex:1; font-size:12px;" onclick="bukaManajemenSemester()">📅 Manajemen &amp; Tutup Semester</button>
+          <button type="button" class="btn alt" style="margin:0; flex:1; font-size:12px;" onclick="v295LihatArsipSemester()">📂 Lihat Arsip (${(state.arsipSemester || []).length})</button>
         </div>
       ` : ''}
     </div>
@@ -941,47 +950,9 @@ async function simpanKeamananPIN() {
   showToast('✅ Kode Lembaga & PIN berhasil diperbarui!', 'online');
 }
 
-async function simpanArsipSemester() {
-  if (isPeerReadOnlyMode) return;
-  const label = prompt('Masukkan nama arsip semester (contoh: Semester Ganjil 2026/2027):');
-  if (!label || !label.trim()) return;
-
-  if (!state.archives) state.archives = [];
-  state.archives.unshift({
-    id: 'arc_' + Date.now(),
-    title: label.trim(),
-    archivedAt: getTodayYMD(),
-    surahs: JSON.parse(JSON.stringify(state.surahs || [])),
-    history: JSON.parse(JSON.stringify(state.history || {}))
-  });
-
-  if (confirm('Arsip berhasil disimpan! Apakah Anda ingin mereset nilai tabel saat ini menjadi 0% untuk memulai semester baru?')) {
-    currentDate = getTodayYMD();
-    state.history = { [currentDate]: { marks: {}, attendance: {}, touched: true } };
-  }
-
-  perbaruiHeaderUI();
-  renderTabel();
-  await saveState(false);
-  bukaSetelanCloudKeamanan();
-  showToast('📦 Arsip semester berhasil disimpan!', 'online');
-}
-
-function lihatArsipSemester() {
-  const arcs = state.archives || [];
-  const html = arcs.length === 0
-    ? '<p style="font-size:12px; color:var(--muted);">Belum ada arsip semester yang disimpan.</p>'
-    : arcs.map(a => `
-        <div class="card">
-          <b style="font-size:13px; color:var(--green);">${escapeHTML(a.title)}</b>
-          <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-            Diarsipkan: ${formatTanggalIndo(a.archivedAt)} &bull; ${(a.surahs || []).length} Surah Target
-          </div>
-        </div>
-      `).join('');
-
-  showModal('📂 Daftar Arsip Semester', html, { onBack: () => bukaSetelanCloudKeamanan() });
-}
+// v2.9.5: simpanArsipSemester & lihatArsipSemester yang lama digantikan modul
+// js/v295-semester.js (panel "📅 Manajemen Semester": arsip read-only + backup
+// otomatis + carry-over surah + migrasi state.archives lama yang aman).
 
 async function resetDataLokalPerangkat() {
   if (!confirm('Yakin ingin menghapus seluruh data jurnal yang tersimpan di HP ini? Pastikan Anda sudah mencatat Kode Jurnal atau mengunduh file cadangan JSON.')) return;

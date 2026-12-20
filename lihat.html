@@ -944,8 +944,9 @@
   <!-- Halaman baca-saja untuk MURID & WALI KELAS (model Menu Tombol -> Halaman Penuh).
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah halaman.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info libur). -->
-  <script src="js/config.js?v=2.9.4"></script>
-  <script src="js/ummi-data.js?v=2.9.4"></script>
+  <script src="js/config.js?v=2.9.5"></script>
+  <script src="js/ummi-data.js?v=2.9.5"></script>
+  <script src="js/v295-semester.js?v=2.9.5"></script>
 
   <div class="wrap">
     <div id="app"><div class="card" style="text-align:center;">Memuat data dari Cloud...</div></div>
@@ -1104,7 +1105,10 @@
   }
   function hitungKehadiran(st, muridId) {
     const att = { H: 0, S: 0, I: 0, A: 0 };
-    Object.values(st.history || {}).forEach(rec => {
+    // v2.9.5: hari libur (penanda guru/pimpinan) tidak dihitung dalam kehadiran
+    Object.keys(st.history || {}).forEach(ymd => {
+      if (window.V295Semester && window.V295Semester.adalahTanggalLibur && window.V295Semester.adalahTanggalLibur(st, ymd)) return;
+      const rec = st.history[ymd] || {};
       const c = (rec.attendance || {})[muridId];
       if (c && att[c] !== undefined) att[c]++;
     });
@@ -1946,6 +1950,8 @@
   function renderCurrent() {
     if (!_state) return;
     setAppViewAttr(_view);
+    // v2.9.5: semester terpilih (aktif / arsip read-only) menentukan data yang dirender
+    const stV = (window.V295Semester && window.V295Semester.lihatViewState) ? window.V295Semester.lihatViewState(_state) : _state;
     const app = document.getElementById('app');
 
     // Pertahankan node #v292KartuKalender bila sudah disuntikkan oleh js/v292-readonly.js
@@ -1953,18 +1959,18 @@
     let html = '';
 
     if (_profilId) {
-      const murid = (_state.students || []).find(x => String(x.id) === String(_profilId));
+      const murid = (stV.students || []).find(x => String(x.id) === String(_profilId));
       if (!murid) {
         html = `${subTopbarHTML('Profil Murid', false)}<div class="err">Murid tidak ditemukan.</div>`;
       } else if (_view === 'home' || _view === 'kelas' || _view === 'murid') {
-        html = renderProfilHome(_state, murid);
+        html = renderProfilHome(stV, murid);
       } else {
-        html = renderProfilSubpage(_state, murid, _view);
+        html = renderProfilSubpage(stV, murid, _view);
       }
     } else if (_view === 'home') {
-      html = renderKelasHome(_state);
+      html = renderKelasHome(stV);
     } else {
-      html = renderKelasSubpage(_state, _view);
+      html = renderKelasSubpage(stV, _view);
     }
 
     app.innerHTML = html;
@@ -1999,6 +2005,8 @@
   }
 
   bootstrap();
+  // v2.9.5: pemasang pemilih semester (dropdown 📅) untuk halaman baca-saja
+  if (window.V295Semester) window.V295Semester.registerViewer(function () { renderCurrent(); });
   </script>
 </body>
 </html>
