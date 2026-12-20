@@ -15,8 +15,10 @@
 //      serta halaman baca-saja murid & wali.
 //   4. STRIP REKAP TANGGAL di #sheet: status tanggal aktif + rekap bulan
 //      berjalan — ikut tercetak saat ekspor JPG/PDF.
-//   5. SNAPSHOT ↩️ URUNGKAN (8 dtk) untuk Hapus Catatan Tanggal & Kosongkan
-//      Tabel Ekstra — tombol biru mengambang muncul 8 detik setelah penghapusan.
+//   5. SNAPSHOT ↩️ URUNGKAN (5 dtk) untuk Hapus Catatan Tanggal & Kosongkan
+//      Tabel Ekstra — v2.9.6: tampil sebagai TOAST TIPIS sementara di atas
+//      menu bawah (bukan tombol mengambang yang menumpuk), dengan tombol
+//      tutup "×" dan otomatis hilang dalam 5 detik.
 //   6. MODE HEMAT ANIMASI (+ hormati prefers-reduced-motion) + fallback
 //      variabel warna --paper2 / --green2.
 //   7. Pengingat validasi peran sisi Worker pada tab 👔 Tim dasbor pimpinan.
@@ -58,11 +60,18 @@
     }
     .cal-cell.v292-titik-ganti::after { background:#7c3aed; }
 
-    /* FAB Urungkan v2.9.2 (di atas FAB undo nilai yang lama) */
-    #fabUndoV292 { position:fixed; right:14px; bottom:118px; z-index:41;
-      background:linear-gradient(135deg,#0ea5e9,#0369a1); color:#fff; border:none;
-      border-radius:99px; padding:9px 14px; font-size:12px; font-weight:800;
-      box-shadow:0 6px 18px rgba(3,105,161,0.35); }
+    /* v2.9.6: Toast Urungkan — tipis, sementara, di atas menu bawah (bukan FAB) */
+    #fabUndoV292 { position:fixed; left:50%; transform:translateX(-50%); bottom:72px; z-index:60;
+      display:flex; align-items:center; gap:8px; max-width:calc(100vw - 24px);
+      background:#0f172a; color:#fff; border:1px solid #334155; border-radius:12px;
+      padding:8px 10px 8px 12px; font-size:11.5px; font-weight:700;
+      box-shadow:0 8px 22px rgba(15,23,42,0.38); }
+    #fabUndoV292.hidden-fab { display:none !important; }
+    #fabUndoV292 .v292-undo-txt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #fabUndoV292 .v292-undo-btn { background:linear-gradient(135deg,#0ea5e9,#0369a1); color:#fff; border:none;
+      border-radius:99px; padding:5px 12px; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0; }
+    #fabUndoV292 .v292-undo-close { background:transparent; color:#94a3b8; border:none;
+      font-size:16px; line-height:1; cursor:pointer; padding:2px 5px; flex-shrink:0; }
 
     /* Mode Hemat Animasi: matikan seluruh animasi & transisi dekoratif */
     body.v292-hemat-animasi *,
@@ -517,7 +526,7 @@
   };
 
   // ==========================================
-  // 4. SNAPSHOT ↩️ URUNGKAN (8 DTK) — HAPUS TANGGAL & KOSONGKAN TABEL EKSTRA
+  // 4. SNAPSHOT ↩️ URUNGKAN (5 DTK, TOAST TIPIS) — HAPUS TANGGAL & KOSONGKAN TABEL EKSTRA
   // ==========================================
   let v292UndoAktif = null; // { label, pulihkan, timer }
 
@@ -541,19 +550,22 @@
   function v292HentikanUndoAktif() {
     if (v292UndoAktif && v292UndoAktif.timer) clearInterval(v292UndoAktif.timer);
     v292UndoAktif = null;
-    const fab = document.getElementById('fabUndoV292');
-    if (fab) fab.classList.add('hidden-fab');
+    const toast = document.getElementById('fabUndoV292');
+    if (toast) toast.classList.add('hidden-fab');
   }
 
+  // v2.9.6: toast tipis sementara di atas menu bawah — teks + tombol Urungkan (5 dtk) + tutup ×
   function v292TampilkanFabUndo(label, pulihkan) {
     v292HentikanUndoAktif();
-    const fab = document.getElementById('fabUndoV292');
-    if (!fab) return;
+    const toast = document.getElementById('fabUndoV292');
+    if (!toast) return;
     v292UndoAktif = { label: label, pulihkan: pulihkan, timer: null };
-    let detik = 8;
+    let detik = 5;
+    const txt = document.getElementById('v292UndoLabel');
+    if (txt) txt.textContent = '🗑️ ' + label + ' dihapus — masih bisa dikembalikan';
     const lbl = document.getElementById('v292UndoDetik');
     if (lbl) lbl.textContent = detik;
-    fab.classList.remove('hidden-fab');
+    toast.classList.remove('hidden-fab');
     v292UndoAktif.timer = setInterval(() => {
       detik--;
       if (detik <= 0) {
@@ -564,6 +576,11 @@
       if (l) l.textContent = detik;
     }, 1000);
   }
+
+  // v2.9.6: tombol tutup "×" pada toast — menutup kesempatan urungkan
+  window.v292TutupToastUndo = function () {
+    v292HentikanUndoAktif();
+  };
 
   window.v292UrungkanAksi = async function () {
     const aksi = v292UndoAktif;
@@ -977,15 +994,17 @@
   // INISIALISASI
   // ==========================================
   function v292Init() {
-    // FAB Urungkan v2.9.2
+    // v2.9.6: Toast Urungkan — tipis di atas menu bawah (bukan tombol mengambang)
     if (!document.getElementById('fabUndoV292')) {
-      const fab = document.createElement('button');
-      fab.type = 'button';
-      fab.id = 'fabUndoV292';
-      fab.className = 'hidden-fab';
-      fab.setAttribute('onclick', 'v292UrungkanAksi()');
-      fab.innerHTML = '↩️ Urungkan (<span id="v292UndoDetik">8</span> dtk)';
-      document.body.appendChild(fab);
+      const toast = document.createElement('div');
+      toast.id = 'fabUndoV292';
+      toast.className = 'hidden-fab';
+      toast.setAttribute('role', 'status');
+      toast.innerHTML =
+        '<span class="v292-undo-txt" id="v292UndoLabel"></span>' +
+        '<button type="button" class="v292-undo-btn" onclick="v292UrungkanAksi()">↩️ Urungkan (<span id="v292UndoDetik">5</span> dtk)</button>' +
+        '<button type="button" class="v292-undo-close" onclick="v292TutupToastUndo()" title="Tutup" aria-label="Tutup">×</button>';
+      document.body.appendChild(toast);
     }
     // Pastikan kalender kelas ada
     try { v292KalenderGuru(); } catch (e) { /* state belum siap */ }

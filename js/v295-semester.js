@@ -1,6 +1,24 @@
 // ==========================================
-// V2.9.5 ADD-ON — MANAJEMEN SEMESTER & KENAIKAN KELAS
+// V2.9.5 + V2.9.6 ADD-ON — MANAJEMEN SEMESTER & KENAIKAN KELAS
 // ==========================================
+// Tambahan v2.9.6 (hotfix & penyempurnaan):
+//   A. FIX BUG CARRY-OVER KOSONG: saat Tutup Semester, nilai TERBAIK per blok
+//      (kunci `${studentId}_${surahId}_${rangeIdx}`) dari seluruh tanggal
+//      carry-over disuntikkan langsung ke catatan HARI INI semester baru
+//      (touched: true) — tabel terbuka langsung terisi, tidak kosong. Riwayat
+//      tanggal lama tetap disimpan agar log historis tidak hilang.
+//   B. FIX BUG SURAH SEMESTER 1 TERBAWA: target surah semester baru kini HANYA
+//      berisi surah carry-over (tidak digabung sisa target semester lama),
+//      dengan tombol cepat "➕ Tambah Surah" (dari arsip semester lama atau
+//      custom guru) yang otomatis terbuka setelah masuk semester baru.
+//   C. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU: [🟢 Sem Aktif] tabel aktif
+//      yang bisa diedit, [📦 Arsip Sem] tabel read-only semester lama (murid
+//      tuntas sampai batas semester itu otomatis 100% emas 👑), dan
+//      [📚 Semua (Sem 1 | Sem 2)] tabel gabungan setahun penuh dengan sekat
+//      vertikal tebal berlabel antar semester + persen Sem 1, Sem 2 & Total.
+//   D. SEKAT ANTAR-SURAH (garis vertikal tipis abu 2px) di setiap batas
+//      pergantian surah pada header maupun sel baris murid, dibedakan jelas
+//      dari sekat antar-semester (garis tebal emas 4px).
 // Isi modul (rilis v2.9.5):
 //   1. MIGRASI AMAN (idempoten): data lama v2.9.4 otomatis diberi struktur
 //      semester (metaSemester / arsipSemester / carryOverSemester) berlabel
@@ -63,6 +81,22 @@
     if (!meta || typeof meta !== 'object') return 'Semester 1';
     if (meta.label) return String(meta.label);
     return 'Semester ' + (meta.semesterAktif || 1) + (meta.tahunAjaran ? ' • TA ' + meta.tahunAjaran : '');
+  }
+
+  // v2.9.6: nilai TERBAIK per kunci blok dari penampungan marksByDate
+  // (bentuk { 'YYYY-MM-DD': { 'muridId_surahId_rangeIdx': 'good|mid|bad|note' } })
+  function terbaikDariMarksByDate(marksByDate) {
+    const rank = { good: 4, mid: 3, bad: 2, note: 1 };
+    const best = {};
+    Object.keys(marksByDate || {}).forEach(ymd => {
+      const m = marksByDate[ymd] || {};
+      Object.keys(m).forEach(k => {
+        const v = m[k];
+        if (!v) return;
+        if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+      });
+    });
+    return best;
   }
 
   // ---------- 1. MIGRASI AMAN & IDEMPOTEN ----------
@@ -317,7 +351,10 @@
         <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
           ${(state.surahs || []).length} surah &bull; ${totalBlok} blok penilaian. Ubah daftar/blok target khusus untuk semester ini lewat editor Target Surah.
         </div>
-        ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn alt" style="margin-bottom:0; font-size:12px;" onclick="bukaSetelanSurah()">📝 Atur Target Surah Semester Ini</button>' : ''}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn alt" style="margin-bottom:0; font-size:12px;" onclick="bukaSetelanSurah()">📝 Editor Target Surah</button>' : ''}
+          <button type="button" class="btn gold" style="margin-bottom:0; font-size:12px;" onclick="v295TambahSurahBuka()">➕ Tambah Surah Cepat…</button>
+        </div>
       </div>
 
       <div class="card">
@@ -524,20 +561,32 @@
     state.metaSemester = { tahunAjaran: taBaru, semesterAktif: semBaru, label: 'Semester ' + semBaru };
 
     // 4) Riwayat baru + injeksi nilai carry-over (murid & foto tidak disentuh)
+    //    v2.9.6 FIX BUG CARRY-OVER KOSONG: selain menyimpan riwayat tanggal lama,
+    //    nilai TERBAIK per blok (kunci `${studentId}_${surahId}_${rangeIdx}`)
+    //    dari seluruh tanggal carry-over disuntikkan langsung ke catatan HARI
+    //    INI agar saat semester baru terbuka, seluruh capaian surah carry-over
+    //    (mis. Al-Fajr) LANGSUNG terlihat di tabel — tidak kosong.
     const co = state.carryOverSemester;
     state.history = {};
+    const bestCo = terbaikDariMarksByDate(co.marksByDate);
+    const hariPertama = v95HariIni();
+    if (!state.history[hariPertama]) {
+      state.history[hariPertama] = { marks: {}, attendance: {}, aspek: {}, touched: true };
+    }
+    Object.keys(bestCo).forEach(k => { state.history[hariPertama].marks[k] = bestCo[k]; });
+    state.history[hariPertama].touched = true;
+    // Riwayat tanggal lama tetap disimpan agar log historis tidak hilang
     Object.keys(co.marksByDate || {}).forEach(ymd => {
-      const marks = co.marksByDate[ymd] || {};
+      const marksLama = co.marksByDate[ymd] || {};
       if (!state.history[ymd]) state.history[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: true };
-      Object.keys(marks).forEach(k => { state.history[ymd].marks[k] = marks[k]; });
+      Object.keys(marksLama).forEach(k => { state.history[ymd].marks[k] = marksLama[k]; });
     });
 
-    // 5) Gabungkan surah carry-over ke target semester baru
-    const sudahAda = {};
-    (state.surahs || []).forEach(s => { sudahAda[String(s.id)] = true; });
-    (co.surahs || []).forEach(s => {
-      if (s && !sudahAda[String(s.id)]) { state.surahs.push(v95Deep(s)); sudahAda[String(s.id)] = true; }
-    });
+    // 5) v2.9.6 FIX BUG SURAH SEMESTER 1 TERBAWA: target surah semester baru
+    //    HANYA berisi surah carry-over (mis. Al-Fajr) — TIDAK digabung dengan
+    //    sisa target surah semester 1. Surah target lainnya ditambahkan guru
+    //    lewat tombol cepat "➕ Tambah Surah" yang langsung terbuka setelah ini.
+    state.surahs = v95Deep(co.surahs || []);
 
     // 6) Bersihkan penampungan
     state.carryOverSemester = { surahs: [], marksByDate: {}, dariLabel: '' };
@@ -549,10 +598,12 @@
     try { if (typeof saveState === 'function') await saveState(false); } catch (e) {}
 
     try { tutupModal(); } catch (e) {}
-    panel();
     if (typeof showToast === 'function') {
       showToast('📦 ' + labelTutup + ' diarsipkan & backup terunduh. Selamat datang di ' + v95LabelSemester(state.metaSemester) + ' 🎉', 'online');
     }
+    // v2.9.6: tombol cepat atur/tambah surah target semester baru (surah
+    // carry-over sudah otomatis masuk) — langsung terbuka setelah masuk semester baru.
+    tambahSurahSemBaru();
   }
 
   // ---------- 7. PEMIRSA ARSIP (read-only) ----------
@@ -657,6 +708,339 @@
       <div class="card" style="overflow-x:auto;">${tabel}</div>
       <p style="font-size:10px; color:var(--muted); margin:4px 0 0 0;">Kehadiran dihitung tanpa hari libur. Data arsip tidak dapat diubah dari sini.</p>
     `, { onBack: () => lihatArsip() });
+  }
+
+  // ---------- 7b. TOMBOL CEPAT TAMBAH SURAH TARGET SEMESTER BARU (v2.9.6) ----------
+  // Surah carry-over otomatis menjadi target semester baru; daftar target lainnya
+  // diisi guru lewat panel ini — dipilih dari surah semester lama (arsip terbaru)
+  // atau disusun sendiri (custom guru).
+  function surahTersediaTambahan() {
+    const sudahAda = {};
+    (state.surahs || []).forEach(s => { sudahAda[String(s.id)] = true; });
+    const arc = (state.arsipSemester || [])[0];
+    const sumber = (arc && Array.isArray(arc.surahs)) ? arc.surahs : [];
+    return sumber.filter(s => s && s.name && !sudahAda[String(s.id)]);
+  }
+
+  function tambahSurahSemBaru() {
+    if (typeof state === 'undefined' || !state) return;
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      if (typeof showToast === 'function') showToast('👁️ Mode Pantau Rekan: tambah surah dinonaktifkan.');
+      return;
+    }
+    if (typeof showModal !== 'function') return;
+    migrasi(state);
+    const co = state.carryOverSemester || { surahs: [] };
+    const tersedia = surahTersediaTambahan();
+
+    const coHTML = (co.surahs || []).length
+      ? (co.surahs || []).map(s => `
+          <div style="font-size:11px; color:#065f46; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:8px; padding:5px 8px; margin-bottom:4px;">
+            📖 <b>${v95esc(s.name)}</b> — ${(s.ranges || []).length} blok • nilai &amp; riwayat ikut semester sebelumnya
+          </div>`).join('')
+      : '<div style="font-size:11px; color:var(--muted);">Belum ada surah carry-over. Susun target semester ini di bawah.</div>';
+
+    const listHTML = tersedia.length === 0
+      ? '<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Semua surah semester lama sudah menjadi target — atau susun surah baru khusus di bawah.</div>'
+      : tersedia.map((s, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
+            <div style="min-width:0;">
+              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
+              <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
+            </div>
+            <button type="button" class="btn-small" style="padding:4px 10px; font-size:10.5px; flex-shrink:0;" onclick="v295TambahSurahPilih(${i})">➕ Tambah</button>
+          </div>`).join('');
+
+    showModal('🎉 ' + v95LabelSemester(state.metaSemester) + ' — Target Surah Semester Baru', `
+      <div class="card" style="background:var(--th-surah); border-color:var(--green);">
+        <b style="font-size:13px; color:var(--th-surah-ink);">✅ Surah carry-over otomatis masuk</b>
+        <div style="margin-top:5px;">${coHTML}</div>
+      </div>
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">➕ Tambah dari Surah Semester Lama</b>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Sumber: arsip semester terakhir. Surah ditambahkan beserta seluruh blok rentangnya.</div>
+        ${listHTML}
+      </div>
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:6px;">✏️ Surah Custom (Susun Sendiri)</b>
+        <div class="form-group" style="margin-bottom:6px;">
+          <label>Nama Surah</label>
+          <input type="text" id="v95SurahBaruNama" class="form-control" placeholder="Contoh: Ad-Dhuha">
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Blok Rentang Ayat (satu per baris)</label>
+          <textarea id="v95SurahBaruRange" class="form-control" rows="3" placeholder="1-10&#10;11-20&#10;21-30"></textarea>
+        </div>
+        <button type="button" class="btn alt" style="margin-bottom:0; font-size:12px;" onclick="v295TambahSurahCustom()">➕ Tambahkan Surah Custom</button>
+      </div>
+      ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn" style="margin-bottom:0; font-size:12px;" onclick="bukaSetelanSurah()">📝 Editor Target Surah Lengkap</button>' : ''}
+    `, { onBack: () => panel() });
+  }
+
+  function tambahSurahPilih(i) {
+    if (typeof state === 'undefined' || !state) return;
+    const s = surahTersediaTambahan()[i];
+    if (!s) {
+      if (typeof showToast === 'function') showToast('Surah sudah tidak tersedia.', 'error');
+      return;
+    }
+    state.surahs.push(v95Deep(s));
+    if (typeof saveState === 'function') saveState(false);
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof showToast === 'function') showToast('➕ ' + (s.name || 'Surah') + ' ditambahkan ke target semester ini.', 'online');
+    tambahSurahSemBaru();
+  }
+
+  function tambahSurahCustom() {
+    if (typeof state === 'undefined' || !state) return;
+    const inpNama = document.getElementById('v95SurahBaruNama');
+    const inpRange = document.getElementById('v95SurahBaruRange');
+    const nama = String((inpNama && inpNama.value) || '').trim();
+    const ranges = String((inpRange && inpRange.value) || '').split('\n')
+      .map(x => x.trim()).filter(x => x.length > 0);
+    if (!nama) { alert('Isi nama surah terlebih dahulu.'); return; }
+    if (!ranges.length) { alert('Isi minimal satu blok rentang ayat (contoh: 1-10).'); return; }
+    state.surahs.push({ id: 'surah_' + Date.now(), name: nama, ranges: ranges });
+    if (typeof saveState === 'function') saveState(false);
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof showToast === 'function') showToast('➕ ' + nama + ' (' + ranges.length + ' blok) ditambahkan.', 'online');
+    tambahSurahSemBaru();
+  }
+
+  // ---------- 7c. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (v2.9.6) ----------
+  // [🟢 Sem Aktif] tabel aktif (bisa diedit) • [📦 Arsip Sem] tabel read-only
+  // semester lama • [📚 Semua (Sem 1 | Sem 2)] tabel gabungan setahun read-only
+  // dengan sekat antar-semester berlabel + persen Sem 1 / Sem 2 / Total.
+  const v95SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
+
+  function modeTabelGuru() {
+    try { return sessionStorage.getItem('v295_guru_tabel') || 'aktif'; } catch (e) { return 'aktif'; }
+  }
+
+  function setModeTabelGuru(mode) {
+    try { sessionStorage.setItem('v295_guru_tabel', mode); } catch (e) {}
+    if (typeof renderTabel === 'function') renderTabel();
+  }
+
+  function pasangBarTabelGuru() {
+    if (typeof state === 'undefined' || !state) return;
+    const host = document.getElementById('mainApp');
+    const ws = document.getElementById('workspace');
+    if (!host || !ws) return;
+    const jmlArsip = (state.arsipSemester || []).length;
+    let bar = document.getElementById('v295GuruSemBar');
+    if (jmlArsip === 0) {
+      if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'v295GuruSemBar';
+      bar.className = 'v295-guru-sem-bar no-print';
+      host.insertBefore(bar, ws);
+    }
+    const arc = (state.arsipSemester || [])[0];
+    const mode = modeTabelGuru();
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+    const lbl = document.createElement('span');
+    lbl.className = 'v295-gsb-lbl';
+    lbl.textContent = '📅 Semester:';
+    bar.appendChild(lbl);
+    [
+      { key: 'aktif', label: '🟢 Sem Aktif' },
+      { key: 'arsip', label: '📦 ' + ((arc && arc.label) || 'Arsip Sem') },
+      { key: 'semua', label: '📚 Semua (Sem 1 | Sem 2)' }
+    ].forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v295-btn-mode' + (mode === t.key ? ' aktif' : '');
+      b.textContent = t.label; // textContent = aman XSS
+      b.addEventListener('click', function () { setModeTabelGuru(t.key); });
+      bar.appendChild(b);
+    });
+  }
+
+  // Dipanggil dari renderTabel() (table-simak.js). Mengembalikan true bila
+  // tabel mode arsip/gabungan sudah dirender di sini (bukan tabel aktif).
+  function hookRenderTabel(table) {
+    if (typeof state === 'undefined' || !state || !table) return false;
+    try { pasangBarTabelGuru(); } catch (e) { /* halaman tanpa workspace */ }
+    const mode = modeTabelGuru();
+    const arcs = state.arsipSemester || [];
+    if (mode === 'arsip' && arcs.length) { renderTabelArsip(table, arcs[0]); return true; }
+    if (mode === 'semua' && arcs.length) { renderTabelGabungan(table, arcs[0]); return true; }
+    return false;
+  }
+
+  function v95KehadiranRingkas(att) {
+    return 'H' + att.H + ' • S' + att.S + ' • I' + att.I + ' • A' + att.A;
+  }
+
+  function v95SelNilai(kunci, terbaik, kelasEkstra) {
+    const val = terbaik[kunci] || '';
+    return `<td class="cell v295-ro ${v95esc(val)}${kelasEkstra ? ' ' + kelasEkstra : ''}"><span class="mark">${v95SYMBOL[val] || ''}</span></td>`;
+  }
+
+  // Tabel read-only satu semester (arsip terbaru). Murid yang tuntas sampai
+  // batas semester arsip otomatis 100% emas + mahkota 👑.
+  function renderTabelArsip(table, arc) {
+    const surahs = arc.surahs || [];
+    const students = (Array.isArray(arc.students) && arc.students.length) ? arc.students : (state.students || []);
+    const hist = arc.history || {};
+    const stArsip = { surahs: surahs, history: hist, students: students, kalenderKelas: arc.kalenderKelas || { libur: [] } };
+    const terbaik = nilaiTerbaikDari(hist);
+    const cols = [];
+    surahs.forEach(s => (s.ranges || []).forEach((r, ri) => cols.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
+    const totalCols = cols.length;
+
+    const searchQ = (document.getElementById('inpQuickSearch') || {}).value || '';
+    const q = String(searchQ).trim().toLowerCase();
+
+    let list = students.map(m => {
+      let tuntas = 0;
+      surahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
+        const v = terbaik[m.id + '_' + s.id + '_' + ri];
+        if (v === 'good' || v === 'mid') tuntas++;
+      }));
+      const pct = totalCols ? Math.round((tuntas / totalCols) * 100) : 0;
+      return { m: m, pct: pct, tuntas: tuntas, att: hitungKehadiranBersih(stArsip, m.id) };
+    });
+    if (q) list = list.filter(x => String(x.m.name || '').toLowerCase().includes(q) || String(x.m.nickname || '').toLowerCase().includes(q));
+    list.sort((a, b) => b.pct - a.pct || String(a.m.name || '').localeCompare(String(b.m.name || '')));
+
+    let theadHTML = '<thead><tr>';
+    theadHTML += '<th class="num-head" rowspan="2">No</th>';
+    theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
+    surahs.forEach((s, si) => {
+      const span = (s.ranges || []).length || 1;
+      theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">📦 ${v95esc(s.name)}</th>`;
+    });
+    theadHTML += '<th class="mark-head" rowspan="2">Capaian</th>';
+    theadHTML += '</tr><tr>';
+    surahs.forEach((s, si) => {
+      (s.ranges || []).forEach((r, rIdx) => {
+        theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
+      });
+    });
+    theadHTML += '</tr></thead>';
+
+    let tbodyHTML = '<tbody>';
+    if (!list.length) {
+      tbodyHTML += `<tr><td colspan="${totalCols + 3}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
+    } else {
+      list.forEach((x, i) => {
+        const isMumtaz = totalCols > 0 && x.pct === 100;
+        tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
+        tbodyHTML += `<td class="num-cell">${i + 1}</td>`;
+        tbodyHTML += `<td class="name-cell">
+          <div class="student-name nama-tampil"><span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(x.m.nickname || x.m.name || '-')}</span></div>
+          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(x.att))}</span></div>
+        </td>`;
+        cols.forEach(c => {
+          const kelas = c.rIdx === 0 && surahs.findIndex(s => String(s.id) === String(c.surahId)) > 0 ? 'surah-div' : '';
+          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik, kelas);
+        });
+        tbodyHTML += `<td class="pct-cell">
+          <div class="pct-bar" style="width:${x.pct}%;"></div>
+          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${x.pct}%</b>
+        </td>`;
+        tbodyHTML += '</tr>';
+      });
+    }
+    tbodyHTML += '</tbody>';
+    table.innerHTML = theadHTML + tbodyHTML;
+  }
+
+  // Tabel gabungan setahun penuh (read-only): kolom surah Semester 1 di kiri,
+  // SEKAT vertikal tebal berlabel "SEM 1 | SEM 2", lalu kolom surah Semester 2
+  // di kanan, ditutup kolom persen Sem 1 / Sem 2 / Total.
+  function renderTabelGabungan(table, arc) {
+    const surah1 = arc.surahs || [];
+    const surah2 = state.surahs || [];
+    const students = (Array.isArray(arc.students) && arc.students.length) ? arc.students : (state.students || []);
+    const hist1 = arc.history || {};
+    const stArsip = { surahs: surah1, history: hist1, students: students, kalenderKelas: arc.kalenderKelas || { libur: [] } };
+    const terbaik1 = nilaiTerbaikDari(hist1);
+    const terbaik2 = nilaiTerbaikDari(state.history || {});
+    const cols1 = [], cols2 = [];
+    surah1.forEach(s => (s.ranges || []).forEach((r, ri) => cols1.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
+    surah2.forEach(s => (s.ranges || []).forEach((r, ri) => cols2.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
+    const total1 = cols1.length, total2 = cols2.length;
+
+    const searchQ = (document.getElementById('inpQuickSearch') || {}).value || '';
+    const q = String(searchQ).trim().toLowerCase();
+
+    let list = students.map(m => {
+      let t1 = 0, t2 = 0;
+      cols1.forEach(c => { const v = terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t1++; });
+      cols2.forEach(c => { const v = terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t2++; });
+      const p1 = total1 ? Math.round((t1 / total1) * 100) : -1;
+      const p2 = total2 ? Math.round((t2 / total2) * 100) : -1;
+      const pT = (total1 + total2) ? Math.round(((t1 + t2) / (total1 + total2)) * 100) : 0;
+      const a1 = hitungKehadiranBersih(stArsip, m.id);
+      const a2 = hitungKehadiranBersih(state, m.id);
+      const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A };
+      return { m: m, t1: t1, t2: t2, p1: p1, p2: p2, pT: pT, att: att };
+    });
+    if (q) list = list.filter(x => String(x.m.name || '').toLowerCase().includes(q) || String(x.m.nickname || '').toLowerCase().includes(q));
+    list.sort((a, b) => b.pT - a.pT || String(a.m.name || '').localeCompare(String(b.m.name || '')));
+
+    let theadHTML = '<thead><tr>';
+    theadHTML += '<th class="num-head" rowspan="2">No</th>';
+    theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
+    surah1.forEach((s, si) => {
+      const span = (s.ranges || []).length || 1;
+      theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${v95esc(s.name)}</th>`;
+    });
+    theadHTML += `<th class="sem-divider" rowspan="2"><span class="sem-divider-label">SEM 1 ▏SEM 2</span></th>`;
+    surah2.forEach((s, si) => {
+      const span = (s.ranges || []).length || 1;
+      theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${v95esc(s.name)}</th>`;
+    });
+    theadHTML += '<th class="mark-head" rowspan="2" style="min-width:44px;">Sem 1</th>';
+    theadHTML += '<th class="mark-head" rowspan="2" style="min-width:44px;">Sem 2</th>';
+    theadHTML += '<th class="mark-head" rowspan="2" style="min-width:52px;">Total</th>';
+    theadHTML += '</tr><tr>';
+    surah1.forEach((s, si) => (s.ranges || []).forEach((r, rIdx) => {
+      theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
+    }));
+    surah2.forEach((s, si) => (s.ranges || []).forEach((r, rIdx) => {
+      theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
+    }));
+    theadHTML += '</tr></thead>';
+
+    let tbodyHTML = '<tbody>';
+    if (!list.length) {
+      tbodyHTML += `<tr><td colspan="${total1 + total2 + 6}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
+    } else {
+      list.forEach((x, i) => {
+        const isMumtaz = (total1 + total2) > 0 && x.pT === 100;
+        tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
+        tbodyHTML += `<td class="num-cell">${i + 1}</td>`;
+        tbodyHTML += `<td class="name-cell">
+          <div class="student-name nama-tampil"><span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(x.m.nickname || x.m.name || '-')}</span></div>
+          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(x.att))}</span></div>
+        </td>`;
+        cols1.forEach(c => {
+          const kelas = c.rIdx === 0 && surah1.findIndex(s => String(s.id) === String(c.surahId)) > 0 ? 'surah-div' : '';
+          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik1, kelas);
+        });
+        cols2.forEach((c, ci) => {
+          const surahIdx = surah2.findIndex(s => String(s.id) === String(c.surahId));
+          const kelas = (c.rIdx === 0 && surahIdx > 0) ? 'surah-div' : (ci === 0 ? 'sem-div-cell' : '');
+          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik2, kelas);
+        });
+        tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t1}/${total1}<br>${x.p1 < 0 ? '–' : x.p1 + '%'}</td>`;
+        tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t2}/${total2}<br>${x.p2 < 0 ? '–' : x.p2 + '%'}</td>`;
+        tbodyHTML += `<td class="pct-cell">
+          <div class="pct-bar" style="width:${Math.max(0, x.pT)}%;"></div>
+          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${x.pT}%</b>
+        </td>`;
+        tbodyHTML += '</tr>';
+      });
+    }
+    tbodyHTML += '</tbody>';
+    table.innerHTML = theadHTML + tbodyHTML;
   }
 
   // ---------- 8. WIZARD: LANJUTKAN DARI KELAS / SEMESTER SEBELUMNYA ----------
@@ -814,6 +1198,9 @@
     lihatViewState: viewState,
     registerViewer: registerViewer,
     rangkumanLanjutHTML: rangkumanLanjutHTML,
+    terbaikDariMarksByDate: terbaikDariMarksByDate,
+    hookRenderTabel: hookRenderTabel,
+    modeTabelGuru: modeTabelGuru,
     esc: v95esc
   };
 
@@ -832,4 +1219,8 @@
   window.v295EksekusiTarikCloud = eksekusiTarikCloud;
   window.v295PilihKelasCloud = pilihKelasCloud;
   window.v295LanjutkanBatal = lanjutkanBatal;
+  // v2.9.6: tombol cepat tambah surah target semester baru
+  window.v295TambahSurahBuka = tambahSurahSemBaru;
+  window.v295TambahSurahPilih = tambahSurahPilih;
+  window.v295TambahSurahCustom = tambahSurahCustom;
 })();

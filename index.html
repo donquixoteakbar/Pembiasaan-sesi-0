@@ -10,7 +10,7 @@
   <meta property="og:description" content="Buku Digital Tahfidz & Tilawah Al-Qur'an untuk pencatatan capaian hafalan, presensi, mushaf digital, dan laporan wali murid.">
 
   <!-- v2.9.4: PWA — manifest, ikon aplikasi & favicon (aktifkan Install App di Chrome Android) -->
-  <link rel="manifest" href="manifest.json?v=2.9.5">
+  <link rel="manifest" href="manifest.json?v=2.9.6">
   <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
 
@@ -25,13 +25,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=2.9.5">
-  <link rel="stylesheet" href="css/print.css?v=2.9.5">
-  <link rel="stylesheet" href="css/export-fix.css?v=2.9.5">
-  <link rel="stylesheet" href="css/borders.css?v=2.9.5">
-  <link rel="stylesheet" href="css/nav-guard.css?v=2.9.5">
-  <link rel="stylesheet" href="css/v26-addon.css?v=2.9.5">
-  <link rel="stylesheet" href="css/v28-addon.css?v=2.9.5">
+  <link rel="stylesheet" href="css/main.css?v=2.9.6">
+  <link rel="stylesheet" href="css/print.css?v=2.9.6">
+  <link rel="stylesheet" href="css/export-fix.css?v=2.9.6">
+  <link rel="stylesheet" href="css/borders.css?v=2.9.6">
+  <link rel="stylesheet" href="css/nav-guard.css?v=2.9.6">
+  <link rel="stylesheet" href="css/v26-addon.css?v=2.9.6">
+  <link rel="stylesheet" href="css/v28-addon.css?v=2.9.6">
 </head>
 <body>
   <script>
@@ -104,7 +104,7 @@ window.onerror = function(msg, src, line) {
       <div id="wizardContainer" class="hidden"></div>
 
       <div class="app-watermark">
-        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">2.9.4</span>
+        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">2.9.6</span>
       </div>
     </div>
   </div>
@@ -196,6 +196,9 @@ window.onerror = function(msg, src, line) {
         <button type="button" class="btn-random-mini" onclick="bukaRodaAcak()">🎲 Acak</button>
         <!-- v2.9.1: pintasan langsung ke tabel Simak Hafalan Ekstra (tidak perlu lewat profil murid) -->
         <button type="button" class="btn-random-mini" style="background:#fffbeb; border-color:#f59e0b; color:#b45309;" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Ekstra</button>
+        <!-- v2.9.6: Undo pindah dari tombol mengambang (#fabUndo) menjadi ikon kecil di toolbar —
+             hanya tampil & aktif saat ada perubahan yang bisa diurungkan (undoStack > 0) -->
+        <button type="button" id="btnUndoToolbar" class="btn-undo-mini hidden" title="Urungkan perubahan terakhir" onclick="undoLastAction()">↩️ <span id="undoCount">0</span></button>
       </div>
     </section>
 
@@ -239,10 +242,8 @@ window.onerror = function(msg, src, line) {
       </div>
     </main>
 
-    <!-- Tombol Mengambang Undo (Urungkan) -->
-    <button type="button" id="fabUndo" class="fab-undo hidden-fab" onclick="undoLastAction()">
-      ↩️ Urungkan (<span id="undoCount">0</span>)
-    </button>
+    <!-- v2.9.6: tombol mengambang Undo (#fabUndo) dihapus — pindah ke ikon kecil
+         ↩️ di toolbar atas tabel (#btnUndoToolbar) agar tidak menutupi sel tabel -->
 
     <!-- Tombol Keluar Layar Penuh (Bisa Digeser Bebas) -->
     <button type="button" id="btnExitFullscreenFloat" class="fab-exit-fs hidden" title="Keluar Layar Penuh" onclick="toggleFullscreenMode()">
@@ -297,31 +298,31 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=2.9.5"></script>
-  <script src="js/ummi-data.js?v=2.9.5"></script>
-  <script src="js/avatar-borders.js?v=2.9.5"></script>
-  <script src="js/storage.js?v=2.9.5"></script>
-  <script src="js/mushaf.js?v=2.9.5"></script>
-  <script src="js/table-simak.js?v=2.9.5"></script>
-  <script src="js/export-print.js?v=2.9.5"></script>
-  <script src="js/panduan-data.js?v=2.9.5"></script>
-  <script src="js/settings-guide.js?v=2.9.5"></script>
-  <script src="js/auth-portals.js?v=2.9.5"></script>
-  <script src="js/fitur-tambahan.js?v=2.9.5"></script>
-  <script src="js/app.js?v=2.9.5"></script>
-  <script src="js/v26-addon.js?v=2.9.5"></script>
-  <script src="js/v27-addon.js?v=2.9.5"></script>
-  <script src="js/v28-addon.js?v=2.9.5"></script>
-  <script src="js/v29-addon.js?v=2.9.5"></script>
-  <script src="js/v292-addon.js?v=2.9.5"></script>
-  <script src="js/nav-guard.js?v=2.9.5"></script>
-  <script src="js/v295-semester.js?v=2.9.5"></script>
+  <script src="js/config.js?v=2.9.6"></script>
+  <script src="js/ummi-data.js?v=2.9.6"></script>
+  <script src="js/avatar-borders.js?v=2.9.6"></script>
+  <script src="js/storage.js?v=2.9.6"></script>
+  <script src="js/mushaf.js?v=2.9.6"></script>
+  <script src="js/table-simak.js?v=2.9.6"></script>
+  <script src="js/export-print.js?v=2.9.6"></script>
+  <script src="js/panduan-data.js?v=2.9.6"></script>
+  <script src="js/settings-guide.js?v=2.9.6"></script>
+  <script src="js/auth-portals.js?v=2.9.6"></script>
+  <script src="js/fitur-tambahan.js?v=2.9.6"></script>
+  <script src="js/app.js?v=2.9.6"></script>
+  <script src="js/v26-addon.js?v=2.9.6"></script>
+  <script src="js/v27-addon.js?v=2.9.6"></script>
+  <script src="js/v28-addon.js?v=2.9.6"></script>
+  <script src="js/v29-addon.js?v=2.9.6"></script>
+  <script src="js/v292-addon.js?v=2.9.6"></script>
+  <script src="js/nav-guard.js?v=2.9.6"></script>
+  <script src="js/v295-semester.js?v=2.9.6"></script>
 
   <!-- v2.9.4: PWA — daftarkan Service Worker agar aplikasi bisa diinstall & dibuka offline -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=2.9.5').catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=2.9.6').catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

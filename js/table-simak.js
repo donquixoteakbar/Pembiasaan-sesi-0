@@ -81,14 +81,18 @@ function pushUndoSnapshot() {
 }
 
 function updateUndoFab() {
-  const fab = document.getElementById('fabUndo');
+  // v2.9.6: tombol mengambang lama (#fabUndo) dihapus dari index.html — undo
+  // kini jadi ikon kecil ↩️ + angka di toolbar atas tabel (#btnUndoToolbar).
+  const fabLama = document.getElementById('fabUndo');
+  if (fabLama) fabLama.classList.add('hidden-fab');
+  const btn = document.getElementById('btnUndoToolbar');
+  if (!btn) return;
   const cnt = document.getElementById('undoCount');
-  if (!fab || !cnt) return;
   if (isPeerReadOnlyMode || undoStack.length === 0) {
-    fab.classList.add('hidden-fab');
+    btn.classList.add('hidden');
   } else {
-    cnt.textContent = undoStack.length;
-    fab.classList.remove('hidden-fab');
+    if (cnt) cnt.textContent = undoStack.length;
+    btn.classList.remove('hidden');
   }
 }
 
@@ -117,6 +121,13 @@ const MARK_SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
 function renderTabel() {
   const table = document.getElementById('dataTable');
   if (!table) return;
+
+  // v2.9.6: 3-mode pemilih semester (🟢 Sem Aktif / 📦 Arsip Sem / 📚 Semua).
+  // Bila mode arsip/gabungan aktif, tabel read-only dirender oleh modul v295.
+  try {
+    if (window.V295Semester && typeof window.V295Semester.hookRenderTabel === 'function' &&
+        window.V295Semester.hookRenderTabel(table)) return;
+  } catch (e) { /* fallback ke tabel semester aktif */ }
 
   const dayRec = ensureDayHistory(currentDate);
   const marks = dayRec.marks || {};
@@ -154,17 +165,18 @@ function renderTabel() {
   theadHTML += '<th class="num-head" rowspan="2">No</th>';
   theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
 
-  (state.surahs || []).forEach(s => {
+  (state.surahs || []).forEach((s, si) => {
     const span = (s.ranges || []).length || 1;
-    theadHTML += `<th class="surah" colspan="${span}">${escapeHTML(s.name)}</th>`;
+    // v2.9.6: sekat vertikal tipis antar-surah (surah-div) di header
+    theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${escapeHTML(s.name)}</th>`;
   });
 
   theadHTML += '<th class="mark-head" rowspan="2">Capaian</th>';
   theadHTML += '</tr><tr>';
 
-  (state.surahs || []).forEach(s => {
+  (state.surahs || []).forEach((s, si) => {
     (s.ranges || []).forEach((r, rIdx) => {
-      theadHTML += `<th class="cell-head" data-surah-id="${escapeHTML(s.id)}" data-surah-name="${escapeHTML(s.name)}" data-ridx="${rIdx}" data-range="${escapeHTML(r)}">${escapeHTML(r)}</th>`;
+      theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}" data-surah-id="${escapeHTML(s.id)}" data-surah-name="${escapeHTML(s.name)}" data-ridx="${rIdx}" data-range="${escapeHTML(r)}">${escapeHTML(r)}</th>`;
     });
   });
   theadHTML += '</tr></thead>';
@@ -214,8 +226,11 @@ function renderTabel() {
         const key = `${st.id}_${c.surahId}_${c.rIdx}`;
         const val = marks[key] || '';
         const sym = MARK_SYMBOL[val] || '';
+        // v2.9.6: sekat vertikal tipis antar-surah pada sel baris murid
+        const surahIdx = (state.surahs || []).findIndex(s => String(s.id) === String(c.surahId));
+        const kelasDiv = (c.rIdx === 0 && surahIdx > 0) ? ' surah-div' : '';
         tbodyHTML += `
-          <td class="cell ${val}" data-stid="${st.id}" data-surah-id="${escapeHTML(c.surahId)}" data-surah-name="${escapeHTML(c.surahName)}" data-ridx="${c.rIdx}" data-range="${escapeHTML(c.rangeStr)}">
+          <td class="cell${kelasDiv} ${val}" data-stid="${st.id}" data-surah-id="${escapeHTML(c.surahId)}" data-surah-name="${escapeHTML(c.surahName)}" data-ridx="${c.rIdx}" data-range="${escapeHTML(c.rangeStr)}">
             <span class="mark">${sym}</span>
           </td>
         `;

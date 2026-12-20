@@ -3,13 +3,28 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.5';
-const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 07:35 WIB';
+const APP_VERSION = '2.9.6';
+const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 12:25 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.5 (Rilis Terbaru)',
+    ver: 'Versi 2.9.6 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🛠️ FIX CARRY-OVER KOSONG: setelah "📦 Tutup Semester & Mulai Semester Baru", tabel semester baru tidak lagi kosong di hari pertama — nilai TERBAIK per blok (kunci murid_surah_range) dari seluruh tanggal carry-over (mis. seluruh capaian Al-Fajr) kini disuntikkan langsung ke catatan tanggal hari ini, sementara riwayat tanggal lama tetap tersimpan utuh untuk log historis',
+      '🛠️ FIX SURAH SEMESTER 1 TERBAWA: target surah semester baru kini HANYA berisi surah carry-over (mis. Al-Fajr) — sisa target surah semester 1 tidak lagi ikut terbawa; langsung setelah masuk semester baru muncul dialog "➕ Tambah Surah" berisi surah-surah semester lama (sekali ketuk untuk menambah, lengkap dengan bloknya) plus pembuat surah custom guru (nama + blok rentang ayat per baris), dan tombol cepat yang sama ada di panel 📅 Manajemen Semester',
+      '📅 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (bila ada arsip semester): [🟢 Sem Aktif] tabel aktif yang bisa diedit normal • [📦 Arsip Sem 1] tabel read-only semester lama — murid tuntas sampai batas semester itu otomatis 100% emas + mahkota 👑 • [📚 Semua (Sem 1 | Sem 2)] tabel gabungan setahun penuh read-only: kolom surah Semester 1 di kiri, SEKAT VERTIKAL TEBAL BERLABEL "SEM 1 | SEM 2" di tengah, kolom surah Semester 2 di kanan, ditutup kolom persen Sem 1, Sem 2 & Total',
+      '📐 SEKAT TABEL YANG JELAS: setiap batas pergantian surah kini bergaris vertikal tipis abu (2px) di header maupun sel baris murid, sementara batas pergantian SEMESTER pada mode gabungan jauh lebih tebal & kontras (4px emas dengan kolom pemisah berlatar amber berlabel SEM 1 | SEM 2) — beda surah vs beda semester langsung terlihat dalam sekali pandang',
+      '↩️ TOMBOL UNDO DIRAPIKAN: tombol mengambang "↩️ Urungkan" yang menutupi sel tabel dihapus dan diganti ikon kecil ↩️ + angka di toolbar atas tabel (hanya muncul saat ada perubahan yang bisa diurungkan); toast urungkan hapus tanggal/tabel ekstra kini tampil sebagai strip tipis di atas menu bawah (bukan tombol menumpuk) dengan tombol tutup × dan otomatis hilang dalam 5 detik',
+      '💾 PEMULIHAN AMAN: Impor/Pulihkan file cadangan .json terverifikasi mengembalikan utuh struktur semester v2.9.5+ (metaSemester, arsipSemester, carryOverSemester) bersama surahs, history & students — migrasi tetap berjalan otomatis pada data lama'
+    ],
+    simplified: [
+      'Versi naik ke 2.9.6: seluruh cache-busting css/js ?v=2.9.6 dan cache service worker baru jurnal-hafalan-v2.9.6'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.5',
+    date: '20 Desember 2026 • Pukul 07:35 WIB',
     added: [
       '📅 MANAJEMEN SEMESTER (menu baru di Setelan): atur Tahun Ajaran & Semester Aktif (1/2), kelola target surah khusus per semester, tombol "📦 Tutup Semester & Mulai Semester Baru" — semester lama diarsipkan read-only (nilai, absen, target & persentase akhir tetap bisa dilihat), file cadangan .json otomatis terunduh sebelum menutup, dan semester baru terbuka dengan daftar murid (nama, foto, avatar & bingkai) otomatis terbawa',
       '⏩ PINDAHKAN SURAH KE SEMESTER BERIKUTNYA (carry-over): surah yang terlanjur disetor semester ini padahal target semester depan (mis. Al-Fajr) dikeluarkan dari pembagi target — murid yang menuntaskan seluruh blok tersisa langsung terhitung Mumtaz 100% emas + mahkota 👑; seluruh nilai blok surah itu beserta riwayat tanggalnya TIDAK dihapus, tersimpan di penampungan carry-over dan otomatis muncul kembali saat semester baru dibuka',
@@ -765,10 +780,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.5';
+  cssBingkai.href = 'css/borders.css?v=2.9.6';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.5';
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.6';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -857,7 +872,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=2.9.5';
+  s.src = 'js/v292-readonly.js?v=2.9.6';
   s.async = false;
   document.head.appendChild(s);
 })();
