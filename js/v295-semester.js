@@ -951,10 +951,46 @@
     table.innerHTML = theadHTML + tbodyHTML;
   }
 
+  // Pastikan lebar & garis emas sekat antar-semester 100% identik antara thead (.sem-divider)
+  // dan tbody (.sem-divider-body) serta garis surah-div sejajar di seluruh baris.
+  function pastikanStyleDividerV295() {
+    if (typeof document === 'undefined' || document.getElementById('v295SemDividerStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'v295SemDividerStyle';
+    st.textContent = [
+      '.jurnal-table th.sem-divider,',
+      '.jurnal-table td.sem-divider-body {',
+      '  box-sizing: border-box;',
+      '  width: 20px;',
+      '  min-width: 20px;',
+      '  max-width: 20px;',
+      '  padding: 0;',
+      '  background: #fef3c7 !important;',
+      '  border-left: 4px solid #f59e0b !important;',
+      '  border-right: 1px solid var(--line);',
+      '  vertical-align: middle;',
+      '}',
+      '.jurnal-table td.sem-divider-body {',
+      '  font-size: 0;',
+      '  line-height: 0;',
+      '  cursor: default;',
+      '}',
+      '.jurnal-table th.sem-divider .sem-divider-label {',
+      '  margin: 0 auto;',
+      '}',
+      '.jurnal-table th.surah-div,',
+      '.jurnal-table td.surah-div {',
+      '  border-left: 2px solid #94a3b8 !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
   // Tabel gabungan setahun penuh (read-only): kolom surah Semester 1 di kiri,
   // SEKAT vertikal tebal berlabel "SEM 1 | SEM 2", lalu kolom surah Semester 2
   // di kanan, ditutup kolom persen Sem 1 / Sem 2 / Total.
   function renderTabelGabungan(table, arc) {
+    pastikanStyleDividerV295();
     const surah1 = arc.surahs || [];
     const surah2 = state.surahs || [];
     const students = (Array.isArray(arc.students) && arc.students.length) ? arc.students : (state.students || []);
@@ -962,18 +998,43 @@
     const stArsip = { surahs: surah1, history: hist1, students: students, kalenderKelas: arc.kalenderKelas || { libur: [] } };
     const terbaik1 = nilaiTerbaikDari(hist1);
     const terbaik2 = nilaiTerbaikDari(state.history || {});
+
     const cols1 = [], cols2 = [];
-    surah1.forEach(s => (s.ranges || []).forEach((r, ri) => cols1.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
-    surah2.forEach(s => (s.ranges || []).forEach((r, ri) => cols2.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
-    const total1 = cols1.length, total2 = cols2.length;
+    surah1.forEach((s, si) => {
+      const ranges = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges : [null];
+      ranges.forEach((r, ri) => cols1.push({
+        surahId: s.id,
+        surahName: s.name,
+        surahIdx: si,
+        rIdx: r === null ? -1 : ri,
+        rangeStr: r === null ? '-' : r,
+        isFirstInSurah: ri === 0
+      }));
+    });
+    surah2.forEach((s, si) => {
+      const ranges = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges : [null];
+      ranges.forEach((r, ri) => cols2.push({
+        surahId: s.id,
+        surahName: s.name,
+        surahIdx: si,
+        rIdx: r === null ? -1 : ri,
+        rangeStr: r === null ? '-' : r,
+        isFirstInSurah: ri === 0
+      }));
+    });
+    const realCols1 = cols1.filter(c => c.rIdx >= 0);
+    const realCols2 = cols2.filter(c => c.rIdx >= 0);
+    const total1 = realCols1.length, total2 = realCols2.length;
+    const span1 = cols1.length, span2 = cols2.length;
+    const totalGridCols = span1 + span2 + 6; // No + Nama + sem1 + Divider + sem2 + Sem1 + Sem2 + Total
 
     const searchQ = (document.getElementById('inpQuickSearch') || {}).value || '';
     const q = String(searchQ).trim().toLowerCase();
 
     let list = students.map(m => {
       let t1 = 0, t2 = 0;
-      cols1.forEach(c => { const v = terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t1++; });
-      cols2.forEach(c => { const v = terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t2++; });
+      realCols1.forEach(c => { const v = terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t1++; });
+      realCols2.forEach(c => { const v = terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t2++; });
       const p1 = total1 ? Math.round((t1 / total1) * 100) : -1;
       const p2 = total2 ? Math.round((t2 / total2) * 100) : -1;
       const pT = (total1 + total2) ? Math.round(((t1 + t2) / (total1 + total2)) * 100) : 0;
@@ -989,29 +1050,29 @@
     theadHTML += '<th class="num-head" rowspan="2">No</th>';
     theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
     surah1.forEach((s, si) => {
-      const span = (s.ranges || []).length || 1;
+      const span = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges.length : 1;
       theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${v95esc(s.name)}</th>`;
     });
     theadHTML += `<th class="sem-divider" rowspan="2"><span class="sem-divider-label">SEM 1 ▏SEM 2</span></th>`;
     surah2.forEach((s, si) => {
-      const span = (s.ranges || []).length || 1;
+      const span = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges.length : 1;
       theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${v95esc(s.name)}</th>`;
     });
     theadHTML += '<th class="mark-head" rowspan="2" style="min-width:44px;">Sem 1</th>';
     theadHTML += '<th class="mark-head" rowspan="2" style="min-width:44px;">Sem 2</th>';
     theadHTML += '<th class="mark-head" rowspan="2" style="min-width:52px;">Total</th>';
     theadHTML += '</tr><tr>';
-    surah1.forEach((s, si) => (s.ranges || []).forEach((r, rIdx) => {
-      theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
-    }));
-    surah2.forEach((s, si) => (s.ranges || []).forEach((r, rIdx) => {
-      theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
-    }));
+    cols1.forEach(c => {
+      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}">${v95esc(c.rangeStr)}</th>`;
+    });
+    cols2.forEach(c => {
+      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}">${v95esc(c.rangeStr)}</th>`;
+    });
     theadHTML += '</tr></thead>';
 
     let tbodyHTML = '<tbody>';
     if (!list.length) {
-      tbodyHTML += `<tr><td colspan="${total1 + total2 + 6}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
+      tbodyHTML += `<tr><td colspan="${totalGridCols}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
     } else {
       list.forEach((x, i) => {
         const isMumtaz = (total1 + total2) > 0 && x.pT === 100;
@@ -1022,13 +1083,17 @@
           <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(x.att))}</span></div>
         </td>`;
         cols1.forEach(c => {
-          const kelas = c.rIdx === 0 && surah1.findIndex(s => String(s.id) === String(c.surahId)) > 0 ? 'surah-div' : '';
-          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik1, kelas);
+          const kelas = (c.isFirstInSurah && c.surahIdx > 0) ? 'surah-div' : '';
+          tbodyHTML += c.rIdx >= 0
+            ? v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik1, kelas)
+            : `<td class="cell v295-ro${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
         });
-        cols2.forEach((c, ci) => {
-          const surahIdx = surah2.findIndex(s => String(s.id) === String(c.surahId));
-          const kelas = (c.rIdx === 0 && surahIdx > 0) ? 'surah-div' : (ci === 0 ? 'sem-div-cell' : '');
-          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik2, kelas);
+        tbodyHTML += '<td class="sem-divider-body" aria-hidden="true"></td>';
+        cols2.forEach(c => {
+          const kelas = (c.isFirstInSurah && c.surahIdx > 0) ? 'surah-div' : '';
+          tbodyHTML += c.rIdx >= 0
+            ? v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik2, kelas)
+            : `<td class="cell v295-ro${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
         });
         tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t1}/${total1}<br>${x.p1 < 0 ? '–' : x.p1 + '%'}</td>`;
         tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t2}/${total2}<br>${x.p2 < 0 ? '–' : x.p2 + '%'}</td>`;
