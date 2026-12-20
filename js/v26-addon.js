@@ -150,8 +150,17 @@ function ambilEkstraMurid(st) {
 }
 
 function cariJuzSurahName(namaSurah) {
+  const normTarget = (typeof window.normSurahNameSafe === 'function')
+    ? window.normSurahNameSafe(namaSurah)
+    : String(namaSurah || '').trim().toLowerCase().replace(/^(qs\.?|surah|surat)\s+/i, '').replace(/[^a-z0-9]/g, '');
+  if (!normTarget) return null;
   for (const juzStr of Object.keys(UMMI_JUZ_DATA)) {
-    if ((UMMI_JUZ_DATA[juzStr] || []).some(item => item.name === namaSurah)) return Number(juzStr);
+    if ((UMMI_JUZ_DATA[juzStr] || []).some(item => {
+      const n = (typeof window.normSurahNameSafe === 'function')
+        ? window.normSurahNameSafe(item.name)
+        : String(item.name || '').trim().toLowerCase().replace(/^(qs\.?|surah|surat)\s+/i, '').replace(/[^a-z0-9]/g, '');
+      return n === normTarget;
+    })) return Number(juzStr);
   }
   return null;
 }
@@ -284,7 +293,7 @@ function bukaProfilLengkapMurid(stId) {
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const marks = dayRec.marks || {};
+  const marks = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
   const att = (dayRec.attendance || {})[st.id] || 'H';
   const done = hitungTuntasCount(st.id, marks);
   const pct = hitungPersen(st.id, marks, cols.length);
@@ -399,20 +408,23 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const oldPct = hitungPersen(stId, dayRec.marks, cols.length);
-  const oldSurah = hitungSurahSelesai(stId, dayRec.marks, surahId);
+  const mergedBefore = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
+  const oldPct = hitungPersen(stId, mergedBefore, cols.length);
+  const oldSurah = hitungSurahSelesai(stId, mergedBefore, surahId);
 
   const key = `${stId}_${surahId}_${rIdx}`;
-  const curVal = dayRec.marks[key] || '';
+  const curVal = mergedBefore[key] || '';
   const nextIdx = (MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length;
   const nextVal = MARK_CYCLE[nextIdx];
 
+  if (typeof window.clearMarkKeyAllHistories === 'function') window.clearMarkKeyAllHistories(state, key);
   if (nextVal) dayRec.marks[key] = nextVal;
   else delete dayRec.marks[key];
   dayRec.touched = true;
 
-  const newPct = hitungPersen(stId, dayRec.marks, cols.length);
-  const newSurah = hitungSurahSelesai(stId, dayRec.marks, surahId);
+  const mergedAfter = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
+  const newPct = hitungPersen(stId, mergedAfter, cols.length);
+  const newSurah = hitungSurahSelesai(stId, mergedAfter, surahId);
   renderTabel();
   await saveState(false);
 
@@ -489,7 +501,9 @@ function bukaPetaJuzMuridDari(cls, stId, subJudul = '') {
     `);
   }
 
-  const ekstra = ambilEkstraMurid(st);
+  const ekstra = (typeof window.kumpulkanEkstraMuridGabungan === 'function')
+    ? window.kumpulkanEkstraMuridGabungan(cls, stId)
+    : ambilEkstraMurid(st);
   const ekstraHTML = ekstra.length > 0 ? `
     <div class="card" style="border-color:#f59e0b;">
       <b style="font-size:12px; color:#b45309; display:block; margin-bottom:4px;">🚀 Setoran Ekstra Luar Target (${ekstra.length})</b>
@@ -498,6 +512,29 @@ function bukaPetaJuzMuridDari(cls, stId, subJudul = '') {
         <small style="color:var(--muted);">• ${escapeHTML(ex.tgl || '')}</small>
       </div>`).join('')}
       <div style="font-size:9.5px; color:var(--muted); margin-top:4px;">Hafalan di luar target semester — dilampaui murid, Alhamdulillah ✨</div>
+    </div>
+  ` : '';
+
+  const customList = Array.isArray(peta.customSurahs) ? peta.customSurahs : [];
+  const customHTML = customList.length > 0 ? `
+    <div class="card" style="border-color:#60a5fa; background:#eff6ff;">
+      <b style="font-size:12px; color:#1e40af; display:block; margin-bottom:6px;">📌 Surah Target / Pulihan Lainnya (${customList.length})</b>
+      ${customList.map(cs => {
+        const cpct = cs.total ? Math.round((cs.done / cs.total) * 100) : 0;
+        const chips = cs.blocks.map(b => {
+          const w = warnaPetaJuz(b.val);
+          return `<span style="display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border-radius:6px; font-size:9.5px; font-weight:800; background:${w.bg}; color:${w.ink};">${escapeHTML(b.range)} ${w.lbl || '—'}</span>`;
+        }).join('');
+        return `
+          <div style="padding:6px 0; border-bottom:1px dashed #bfdbfe;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#1e3a8a; margin-bottom:4px;">
+              <span>${escapeHTML(cs.name)}${cs.pulihan ? ' <small style="color:#b45309;">(Pulihan)</small>' : ''}</span>
+              <span>${cs.done}/${cs.total} (${cpct}%)</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">${chips}</div>
+          </div>`;
+      }).join('')}
+      <div style="font-size:9.5px; color:#1e40af; margin-top:4px;">Ubah nama surat pulihan di Setelan → Target Surah agar otomatis terpetakan ke Juz.</div>
     </div>
   ` : '';
 
@@ -510,11 +547,12 @@ function bukaPetaJuzMuridDari(cls, stId, subJudul = '') {
         (${peta.totalCells ? Math.round((peta.totalDone / peta.totalCells) * 100) : 0}%)
       </div>
       <div style="font-size:11px; color:var(--ink); margin-top:2px;">
-        Target kelas ini: <b>${peta.coveredDone}</b> dari <b>${peta.coveredTotal}</b> blok tuntas
+        Target kelas (gabungan semester): <b>${peta.coveredDone}</b> dari <b>${peta.coveredTotal}</b> blok tuntas
         (${peta.coveredTotal ? Math.round((peta.coveredDone / peta.coveredTotal) * 100) : 0}%)
       </div>
-      <div style="font-size:9.5px; color:var(--muted); margin-top:4px;">🎯 = juz yang ada di target tabel kelas ini &bull; Warna: 🟡 ≥30% &bull; 🟢 ≥60% &bull; 👑 100%</div>
+      <div style="font-size:9.5px; color:var(--muted); margin-top:4px;">🎯 = juz yang ada di target kelas &bull; Warna: 🟡 ≥30% &bull; 🟢 ≥60% &bull; 👑 100%</div>
     </div>
+    ${customHTML}
     ${ekstraHTML}
     <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-top:8px;">${gridHTML.join('')}</div>
     <p style="font-size:10px; color:var(--muted); margin:10px 0 0 0;">Ketuk salah satu juz untuk melihat rincian blok per surah.</p>
@@ -545,7 +583,10 @@ function bukaPetaJuzDetail(juz, stId) {
     `;
   }).join('');
 
-  const ekstraJuz = ambilEkstraMurid(st).filter(ex => cariJuzSurahName(ex.surahName) === juz);
+  const ekstraSemua = (typeof window.kumpulkanEkstraMuridGabungan === 'function')
+    ? window.kumpulkanEkstraMuridGabungan(cls, stId)
+    : ambilEkstraMurid(st);
+  const ekstraJuz = ekstraSemua.filter(ex => cariJuzSurahName(ex.surahName) === juz);
   const ekstraChipsHTML = ekstraJuz.map(ex => `
     <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; border-radius:9px;
       background:#fde68a; color:#92400e; font-size:11px; font-weight:800; border:1px dashed #f59e0b;">
@@ -754,6 +795,10 @@ function bukaPengaturan() {
     </button>
 
     <button type="button" class="btn alt" style="margin-top:6px; margin-bottom:0;" onclick="kembaliKeHalamanAwal()">🚪 Ganti Kelas / Keluar ke Layar Awal</button>
+
+    <div class="app-watermark" style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--line);">
+      Jurnal Hafalan Pro &bull; Dikembangkan oleh <b>Ali Akbar</b>
+    </div>
   `);
 }
 

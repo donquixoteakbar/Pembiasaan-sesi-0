@@ -40,27 +40,148 @@ function persenDari(cls, stId, marks, totalCols) {
   return Math.round((tuntasDari(cls, stId, marks) / totalCols) * 100);
 }
 
-// Nilai TERBAIK tiap blok dari seluruh riwayat tanggal (good > mid > bad > note)
+// Normalisasi nama surah agar pencocokan aman (huruf besar/kecil, spasi, tanda hubung, prefix)
+function _normNamaSurahPeta(nama) {
+  if (typeof window.normSurahNameSafe === 'function') return window.normSurahNameSafe(nama);
+  let s = String(nama || '').trim().toLowerCase();
+  s = s.replace(/^(qs\.?|surah|surat)\s+/i, '');
+  s = s.replace(/[^a-z0-9]/g, '');
+  if (s === 'asysyam') s = 'asysyams';
+  return s;
+}
+
+function _normRangePeta(r) {
+  return String(r || '').replace(/\s+/g, '').replace(/[–—]/g, '-');
+}
+
+function _kumpulkanSemuaHistoryDari(cls) {
+  if (typeof window.getAllHistoryObjects === 'function') return window.getAllHistoryObjects(cls);
+  const out = [];
+  if (!cls || typeof cls !== 'object') return out;
+  if (cls.history && typeof cls.history === 'object') out.push(cls.history);
+  if (Array.isArray(cls.arsipSemester)) {
+    cls.arsipSemester.forEach(arc => {
+      if (arc && arc.history && typeof arc.history === 'object') out.push(arc.history);
+    });
+  }
+  return out;
+}
+
+// Gabungkan seluruh daftar surah unik dari cls.surahs + semua arsipSemester[*].surahs
+// (termasuk surah pulihan seperti s_1790554502562)
+function kumpulkanSemuaSurahDari(cls) {
+  const out = [];
+  const byId = new Map();
+  const tambahkan = (arr) => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const sid = String(s.id || '');
+      if (sid && byId.has(sid)) {
+        const existing = byId.get(sid);
+        const curLen = Array.isArray(existing.ranges) ? existing.ranges.length : 0;
+        const newLen = Array.isArray(s.ranges) ? s.ranges.length : 0;
+        if (newLen > curLen) existing.ranges = s.ranges.slice();
+        return;
+      }
+      const copy = {
+        id: s.id,
+        name: s.name || (sid ? `Surat (${sid})` : 'Surat'),
+        ranges: Array.isArray(s.ranges) ? s.ranges.slice() : [],
+        pulihan: !!s.pulihan
+      };
+      if (sid) byId.set(sid, copy);
+      out.push(copy);
+    });
+  };
+  if (cls && Array.isArray(cls.surahs)) tambahkan(cls.surahs);
+  if (cls && Array.isArray(cls.arsipSemester)) {
+    cls.arsipSemester.forEach(arc => {
+      if (arc && Array.isArray(arc.surahs)) tambahkan(arc.surahs);
+    });
+  }
+  return out;
+}
+
+// Gabungkan extraSetoran milik murid dari cls.students + semua arsipSemester[*].students (tanpa duplikat)
+function kumpulkanEkstraMuridGabungan(cls, stId) {
+  const out = [];
+  const seen = new Set();
+  const cekDanTambah = (studentsArr) => {
+    if (!Array.isArray(studentsArr)) return;
+    const st = studentsArr.find(x => x && String(x.id) === String(stId));
+    if (!st || !Array.isArray(st.extraSetoran)) return;
+    st.extraSetoran.forEach(ex => {
+      if (!ex || typeof ex !== 'object') return;
+      const sig = ex.id ? ('id:' + ex.id) : `${_normNamaSurahPeta(ex.surahName)}|${_normRangePeta(ex.rangeStr)}|${ex.tgl || ''}|${ex.status || ''}`;
+      if (seen.has(sig)) return;
+      seen.add(sig);
+      out.push(ex);
+    });
+  };
+  if (cls) cekDanTambah(cls.students);
+  if (cls && Array.isArray(cls.arsipSemester)) {
+    cls.arsipSemester.forEach(arc => { if (arc) cekDanTambah(arc.students); });
+  }
+  return out;
+}
+
+window.kumpulkanSemuaSurahDari = kumpulkanSemuaSurahDari;
+window.kumpulkanEkstraMuridGabungan = kumpulkanEkstraMuridGabungan;
+
+// Nilai TERBAIK tiap blok dari gabungan SELURUH riwayat tanggal lintas semester (good > mid > bad > note)
 function nilaiTerbaikSejarah(cls, stId) {
   const rank = { good: 4, mid: 3, bad: 2, note: 1 };
   const best = {};
-  Object.values(cls.history || {}).forEach(rec => {
-    const m = rec.marks || {};
+  const prefix = (stId !== null && stId !== undefined) ? (String(stId) + '_') : null;
+  const terapkan = (m) => {
+    if (!m || typeof m !== 'object') return;
     for (const k in m) {
       const v = m[k];
       if (!v) continue;
-      if (stId !== null && !k.startsWith(String(stId) + '_')) continue;
+      if (prefix !== null && !k.startsWith(prefix)) continue;
       if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
     }
+  };
+  _kumpulkanSemuaHistoryDari(cls).forEach(h => {
+    Object.values(h).forEach(rec => {
+      if (rec && rec.marks) terapkan(rec.marks);
+    });
   });
+  if (cls && cls.carryOverSemester && cls.carryOverSemester.marksByDate) {
+    Object.values(cls.carryOverSemester.marksByDate).forEach(terapkan);
+  }
   return best;
 }
 
 // ==========================================
-// 1. FITUR 1 — PETA JUZ 30 INTERAKTIF
+// 1. FITUR 1 — PETA JUZ 30 INTERAKTIF (GABUNGAN LINTAS SEMESTER + EKSTRA + SURAT PULIHAN)
 // ==========================================
 function hitungPetaJuzDari(cls, stId) {
   const best = nilaiTerbaikSejarah(cls, stId);
+  const allSurahs = kumpulkanSemuaSurahDari(cls);
+  const ekstraList = kumpulkanEkstraMuridGabungan(cls, stId);
+  const rank = { good: 4, mid: 3, bad: 2, note: 1 };
+  const matchedSurahIds = new Set();
+
+  // Indeks surah berdasarkan nama yang sudah dinormalisasi
+  const surahByNorm = new Map();
+  allSurahs.forEach(s => {
+    const nm = _normNamaSurahPeta(s.name);
+    if (nm && !surahByNorm.has(nm)) surahByNorm.set(nm, s);
+  });
+
+  // Indeks extraSetoran berdasarkan nama surah yang dinormalisasi + range
+  const ekstraByKey = new Map();
+  ekstraList.forEach(ex => {
+    const nm = _normNamaSurahPeta(ex.surahName);
+    const rg = _normRangePeta(ex.rangeStr);
+    if (!nm || !ex.status) return;
+    const k = nm + '|' + rg;
+    const prev = ekstraByKey.get(k);
+    if (!prev || (rank[ex.status] || 0) > (rank[prev] || 0)) ekstraByKey.set(k, ex.status);
+  });
+
   const perJuz = {};
   let totalDone = 0, totalCells = 0;
   const coveredJuz = {};
@@ -71,27 +192,60 @@ function hitungPetaJuzDari(cls, stId) {
     let done = 0;
 
     (UMMI_JUZ_DATA[juz] || []).forEach(item => {
-      const s = (cls.surahs || []).find(x => x.name === item.name);
+      const itemNorm = _normNamaSurahPeta(item.name);
+      const s = surahByNorm.get(itemNorm) || null;
+      let anyRangeMatched = false;
+
       item.ranges.forEach(r => {
+        const rNorm = _normRangePeta(r);
         let val = '';
-        let covered = false; // per rentang, bukan per surah
-        if (s) {
-          const rIdx = s.ranges.indexOf(r);
+        let covered = false;
+        if (s && Array.isArray(s.ranges)) {
+          let rIdx = s.ranges.indexOf(r);
+          if (rIdx < 0) rIdx = s.ranges.findIndex(sr => _normRangePeta(sr) === rNorm);
           if (rIdx >= 0) {
+            anyRangeMatched = true;
             covered = true;
             coveredJuz[juz] = true;
             val = best[`${stId}_${s.id}_${rIdx}`] || '';
           }
         }
+        const exVal = ekstraByKey.get(itemNorm + '|' + rNorm) || '';
+        if (exVal && (!val || (rank[exVal] || 0) > (rank[val] || 0))) {
+          val = exVal;
+        }
         cells.push({ name: item.name, range: r, val, covered });
         if (val === 'good' || val === 'mid') done++;
       });
+
+      if (s && s.id && anyRangeMatched) matchedSurahIds.add(String(s.id));
     });
 
     perJuz[juz] = { cells, done, total: cells.length };
     totalDone += done;
     totalCells += cells.length;
   }
+
+  // Kumpulkan surah kustom / pulihan (mis. s_1790554502562) yang belum terpetakan ke UMMI_JUZ_DATA
+  const customSurahs = [];
+  allSurahs.forEach(s => {
+    const sid = String(s.id || '');
+    if (matchedSurahIds.has(sid)) return;
+    const ranges = Array.isArray(s.ranges) ? s.ranges : [];
+    const blocks = ranges.map((r, rIdx) => {
+      const val = best[`${stId}_${s.id}_${rIdx}`] || '';
+      return { range: r, val };
+    });
+    const sDone = blocks.filter(b => b.val === 'good' || b.val === 'mid').length;
+    customSurahs.push({
+      id: s.id,
+      name: s.name,
+      pulihan: !!s.pulihan,
+      done: sDone,
+      total: blocks.length,
+      blocks
+    });
+  });
 
   const coveredTotal = Object.keys(perJuz).reduce((a, j) => {
     const p = perJuz[j];
@@ -102,7 +256,7 @@ function hitungPetaJuzDari(cls, stId) {
     return a + p.cells.filter(c => c.covered && (c.val === 'good' || c.val === 'mid')).length;
   }, 0);
 
-  return { perJuz, totalDone, totalCells, coveredDone, coveredTotal, coveredJuz };
+  return { perJuz, totalDone, totalCells, coveredDone, coveredTotal, coveredJuz, customSurahs, ekstraCount: ekstraList.length };
 }
 
 function warnaPetaJuz(val) {
@@ -272,18 +426,21 @@ function bukaPenilaianAspek(stId, surahId) {
   `);
 }
 
-// Rerata 4 aspek sepanjang riwayat → { t, m, k, h, n } (n = jumlah penilaian)
+// Rerata 4 aspek sepanjang riwayat lintas semester → { t, m, k, h, n } (n = jumlah penilaian)
 function rerataAspekMurid(cls, stId) {
   const tot = { t: 0, m: 0, k: 0, h: 0 }, cnt = { t: 0, m: 0, k: 0, h: 0 };
-  Object.values(cls.history || {}).forEach(rec => {
-    const a = rec.aspek || {};
-    for (const k in a) {
-      if (!k.startsWith(String(stId) + '_')) continue;
-      ASPEK_DEFS.forEach(d => {
-        const v = Number(a[k][d.key]);
-        if (v >= 1 && v <= 4) { tot[d.key] += v; cnt[d.key]++; }
-      });
-    }
+  const prefix = String(stId) + '_';
+  _kumpulkanSemuaHistoryDari(cls).forEach(h => {
+    Object.values(h || {}).forEach(rec => {
+      const a = (rec && rec.aspek) || {};
+      for (const k in a) {
+        if (!k.startsWith(prefix)) continue;
+        ASPEK_DEFS.forEach(d => {
+          const v = Number(a[k][d.key]);
+          if (v >= 1 && v <= 4) { tot[d.key] += v; cnt[d.key]++; }
+        });
+      }
+    });
   });
   const out = { n: Math.max(cnt.t, cnt.m, cnt.k, cnt.h) };
   ASPEK_DEFS.forEach(d => {
@@ -345,7 +502,7 @@ function renderGrafikSVG(poin, opts = {}) {
   const labelTengah = n > 4 ? `<text x="${x(Math.floor(n / 2)).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="8.5" fill="#64748b">${escapeHTML(poin[Math.floor(n / 2)].lbl)}</text>` : '';
 
   return `
-    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block; background:var(--th-surah); border-radius:12px;">
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="xMidYMid meet" style="width:100%; height:auto; min-height:150px; display:block; background:var(--th-surah); border-radius:12px;">
       <defs>
         <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="${warna}" stop-opacity="0.30"/>
@@ -353,40 +510,73 @@ function renderGrafikSVG(poin, opts = {}) {
         </linearGradient>
       </defs>
       ${grid}
-      <path d="${area}" fill="url(#${gid})"/>
-      <polyline points="${pts}" fill="none" stroke="${warna}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      ${n > 1 ? `<path d="${area}" fill="url(#${gid})"/><polyline points="${pts}" fill="none" stroke="${warna}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>` : `<line x1="${padL}" y1="${y(poin[0].y).toFixed(1)}" x2="${w - padR}" y2="${y(poin[0].y).toFixed(1)}" stroke="${warna}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>`}
       ${dots}${labelAwal}${labelTengah}${labelAkhir}
     </svg>
   `;
 }
 
 function dataGrafikMurid(cls, stId) {
-  const total = totalKolomDari(cls);
-  const dates = Object.keys(cls.history || {}).filter(d => {
-    const rec = cls.history[d];
-    return rec && (rec.touched || (rec.marks && Object.keys(rec.marks).some(k => k.startsWith(String(stId) + '_'))));
-  }).sort();
+  const allSurahs = kumpulkanSemuaSurahDari(cls);
+  const total = allSurahs.reduce((acc, s) => acc + ((s.ranges || []).length), 0);
+  const hists = _kumpulkanSemuaHistoryDari(cls);
+  const ekstraList = kumpulkanEkstraMuridGabungan(cls, stId);
+  const prefix = String(stId) + '_';
+  const rank = { good: 4, mid: 3, bad: 2, note: 1 };
 
+  // Kumpulkan seluruh tanggal unik dari state.history + semua arsipSemester[*].history + extraSetoran
+  const dateSet = new Set();
+  hists.forEach(h => {
+    Object.keys(h || {}).forEach(d => {
+      const rec = h[d];
+      if (!rec || typeof rec !== 'object') return;
+      const adaMarksMurid = rec.marks && Object.keys(rec.marks).some(k => k.startsWith(prefix) && !!rec.marks[k]);
+      const adaAtt = rec.attendance && rec.attendance[stId];
+      if (rec.touched === true || adaMarksMurid || adaAtt) dateSet.add(d);
+    });
+  });
+  ekstraList.forEach(ex => { if (ex && ex.tgl) dateSet.add(ex.tgl); });
+
+  const dates = Array.from(dateSet).sort();
+  const cumBest = {};
   const poin = dates.map(d => {
-    const rec = cls.history[d];
-    const marks = rec.marks || {};
-    const done = tuntasDari(cls, stId, marks);
-    return { y: total ? Math.round((done / total) * 100) : 0, lbl: formatTanggalPendek(d), date: d, done };
+    hists.forEach(h => {
+      const rec = h && h[d];
+      const m = (rec && rec.marks) || {};
+      Object.keys(m).forEach(k => {
+        if (!k.startsWith(prefix)) return;
+        const v = m[k];
+        if (!v) return;
+        if (!cumBest[k] || (rank[v] || 0) > (rank[cumBest[k]] || 0)) cumBest[k] = v;
+      });
+    });
+
+    let done = 0;
+    allSurahs.forEach(s => {
+      (s.ranges || []).forEach((_, rIdx) => {
+        const v = cumBest[`${stId}_${s.id}_${rIdx}`];
+        if (v === 'good' || v === 'mid') done++;
+      });
+    });
+    const ekstraSd = ekstraList.filter(ex => (ex.tgl || '') <= d).length;
+    return { y: total ? Math.round((done / total) * 100) : 0, lbl: formatTanggalPendek(d), date: d, done, total, ekstraSd };
   });
   return poin;
 }
 
 function bukaGrafikMuridDari(cls, stId, subJudul = '') {
-  const st = (cls.students || []).find(x => x.id === stId);
+  const st = (cls.students || []).find(x => String(x.id) === String(stId));
   if (!st) { showToast('Murid tidak ditemukan.'); return; }
 
   const poin = dataGrafikMurid(cls, stId);
+  const allSurahs = kumpulkanSemuaSurahDari(cls);
+  const ekstraList = kumpulkanEkstraMuridGabungan(cls, stId);
+  const total = poin.length ? poin[poin.length - 1].total : allSurahs.reduce((a, s) => a + ((s.ranges || []).length), 0);
   const grafikHTML = renderGrafikSVG(poin, { id: 'm' + stId });
   const awal = poin.length ? poin[0].y : null;
   const akhir = poin.length ? poin[poin.length - 1].y : null;
   const delta = (awal !== null && akhir !== null) ? akhir - awal : null;
   const rer = rerataAspekMurid(cls, stId);
-  const total = totalKolomDari(cls);
   const terakhir = poin.length ? poin[poin.length - 1] : null;
 
   const statHTML = `
@@ -399,6 +589,7 @@ function bukaGrafikMuridDari(cls, stId, subJudul = '') {
         <div style="background:${delta !== null && delta >= 0 ? '#f0fdf4' : '#fef2f2'}; border:1px solid ${delta !== null && delta >= 0 ? '#bbf7d0' : '#fecaca'}; border-radius:9px; padding:7px 9px;">
           Perubahan: <b>${delta !== null ? (delta >= 0 ? '+' : '') + delta + '%' : '—'}</b>
         </div>
+        ${ekstraList.length > 0 ? `<div style="grid-column:1 / -1; background:#fffbeb; border:1px solid #fde68a; border-radius:9px; padding:7px 9px; color:#92400e;">🚀 Setoran Ekstra: <b>${ekstraList.length} catatan</b></div>` : ''}
       </div>
     </div>
   `;
@@ -406,12 +597,12 @@ function bukaGrafikMuridDari(cls, stId, subJudul = '') {
   showModal(`📈 Grafik Perkembangan — ${escapeHTML(st.name)}`, `
     ${subJudul ? `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${escapeHTML(subJudul)}</div>` : ''}
     <div class="card" style="padding:10px;">
-      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">📉 Tren Capaian (%) Sepanjang Riwayat</b>
+      <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">📉 Tren Capaian (%) Lintas Semester</b>
       ${grafikHTML}
     </div>
     ${statHTML}
     ${chipsRerataAspek(rer)}
-    <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Titik = persentase blok tuntas pada tanggal tersebut (nilai ✓ dan B dihitung tuntas).</p>
+    <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Gabungan seluruh semester &amp; ${allSurahs.length} surah (termasuk surat pulihan). Nilai ✓ dan B dihitung tuntas.</p>
   `);
 }
 

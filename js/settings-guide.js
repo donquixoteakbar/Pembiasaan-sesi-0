@@ -95,6 +95,10 @@ function bukaPengaturan() {
     </button>
 
     <button type="button" class="btn alt" style="margin-top:6px; margin-bottom:0;" onclick="kembaliKeHalamanAwal()">🚪 Ganti Kelas / Keluar ke Layar Awal</button>
+
+    <div class="app-watermark" style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--line);">
+      Jurnal Hafalan Pro &bull; Dikembangkan oleh <b>Ali Akbar</b>
+    </div>
   `);
 }
 

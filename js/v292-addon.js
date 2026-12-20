@@ -327,12 +327,15 @@
           Salah tekan tanggal? Hapus di sini — nilai, kehadiran &amp; setoran ekstra pada tanggal itu ikut terhapus (bisa diurungkan 8 detik).
         </p>
         <div style="max-height:150px; overflow-y:auto;">
-          ${tercatatBulanIni.slice().reverse().map(ymd => `
+          ${tercatatBulanIni.slice().reverse().map(ymd => {
+            const adaDiAktif = !!(state.history && state.history[ymd]);
+            return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 2px; border-bottom:1px dashed var(--line);">
-              <span style="font-size:12px; font-weight:700; color:var(--ink);">📅 ${formatTanggalIndo(ymd)}${ymd === currentDate ? ' <span style="font-size:9px; color:var(--green);">(aktif)</span>' : ''}</span>
-              <button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px;" onclick="hapusTanggalKalender('${ymd}')">🗑️ Hapus</button>
+              <span style="font-size:12px; font-weight:700; color:var(--ink);">📅 ${formatTanggalIndo(ymd)}${ymd === currentDate ? ' <span style="font-size:9px; color:var(--green);">(aktif)</span>' : (!adaDiAktif ? ' <span style="font-size:9px; color:#1e40af;">(arsip)</span>' : '')}</span>
+              ${adaDiAktif ? `<button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px;" onclick="hapusTanggalKalender('${ymd}')">🗑️ Hapus</button>` : `<span style="font-size:9.5px; color:var(--muted);">Arsip Sem</span>`}
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </div>
     `;

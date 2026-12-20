@@ -755,6 +755,64 @@
     return best;
   }
 
+  // Gabungan marks terbaik lintas seluruh semester (state.history + semua arsipSemester[*].history
+  // + carryOverSemester.marksByDate) berdasarkan kunci `${studentId}_${surahId}_${rangeIdx}`
+  function nilaiTerbaikGabungan(cls) {
+    const src = cls || (typeof state !== 'undefined' ? state : null);
+    if (typeof window.getAllMarksMerged === 'function') {
+      return window.getAllMarksMerged(src);
+    }
+    const rank = { good: 4, mid: 3, bad: 2, note: 1 };
+    const best = {};
+    const mergeHist = (h) => {
+      Object.keys(h || {}).forEach(ymd => {
+        const m = (h[ymd] && h[ymd].marks) || {};
+        Object.keys(m).forEach(k => {
+          const v = m[k];
+          if (!v) return;
+          if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+        });
+      });
+    };
+    if (src && src.history) mergeHist(src.history);
+    if (src && Array.isArray(src.arsipSemester)) {
+      src.arsipSemester.forEach(a => { if (a && a.history) mergeHist(a.history); });
+    }
+    if (src && src.carryOverSemester && src.carryOverSemester.marksByDate) {
+      Object.keys(src.carryOverSemester.marksByDate).forEach(ymd => {
+        const m = src.carryOverSemester.marksByDate[ymd] || {};
+        Object.keys(m).forEach(k => {
+          const v = m[k];
+          if (!v) return;
+          if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+        });
+      });
+    }
+    return best;
+  }
+
+  function hapusKunciSemuaHistory(key) {
+    if (typeof window.clearMarkKeyAllHistories === 'function') {
+      window.clearMarkKeyAllHistories(state, key);
+      return;
+    }
+    const clearIn = (h) => {
+      Object.keys(h || {}).forEach(ymd => {
+        if (h[ymd] && h[ymd].marks && h[ymd].marks[key] !== undefined) {
+          delete h[ymd].marks[key];
+        }
+      });
+    };
+    clearIn(state.history);
+    (state.arsipSemester || []).forEach(a => { if (a && a.history) clearIn(a.history); });
+    if (state.carryOverSemester && state.carryOverSemester.marksByDate) {
+      Object.keys(state.carryOverSemester.marksByDate).forEach(ymd => {
+        const m = state.carryOverSemester.marksByDate[ymd];
+        if (m && m[key] !== undefined) delete m[key];
+      });
+    }
+  }
+
   function bukaArsip(arcId) {
     if (typeof state === 'undefined' || !state) return;
     const arc = (state.arsipSemester || []).find(a => a && a.id === arcId);
@@ -930,6 +988,9 @@
       arc.surahs.splice(idx, 1);
       state.surahs.push(v95Deep(surah));
       salinNilaiSurahAntarHistory(arc.history, state.history, surah.id);
+      (state.arsipSemester || []).forEach(a => {
+        if (a && a !== arc && a.history) salinNilaiSurahAntarHistory(a.history, state.history, surah.id);
+      });
       if (typeof showToast === 'function') showToast('🔀 ' + (surah.name || 'Surah') + ' dipindahkan ke Sem 2.', 'online');
     } else {
       const idx = state.surahs.findIndex(s => String(s.id) === String(surahId));
@@ -1194,7 +1255,7 @@
     const targetSurahs = semNum === 1 ? (arc.surahs || []) : (state.surahs || []);
     const key = stId + '_' + surahId + '_' + rIdx;
 
-    const terbaikSebelum = nilaiTerbaikDari(targetHist);
+    const terbaikSebelum = nilaiTerbaikGabungan(state);
     const curVal = terbaikSebelum[key] || '';
     const nextIdx = (v95CYCLE.indexOf(curVal) + 1) % v95CYCLE.length;
     const nextVal = v95CYCLE[nextIdx];
@@ -1207,12 +1268,8 @@
       if (v === 'good' || v === 'mid') tuntasSebelum++;
     }));
 
-    // Bersihkan kunci ini dari seluruh tanggal agar nilai terbaik yang tampil selalu mengikuti ketukan guru
-    Object.keys(targetHist).forEach(ymd => {
-      if (targetHist[ymd] && targetHist[ymd].marks && targetHist[ymd].marks[key] !== undefined) {
-        delete targetHist[ymd].marks[key];
-      }
-    });
+    // Bersihkan kunci ini dari seluruh tanggal & semester agar nilai yang tampil selalu mengikuti ketukan guru
+    hapusKunciSemuaHistory(key);
 
     if (nextVal) {
       let tglSimpan = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
@@ -1229,7 +1286,7 @@
     }
 
     // Cek apakah murid baru mencapai 100% di semester yang baru diedit
-    const terbaikSesudah = nilaiTerbaikDari(targetHist);
+    const terbaikSesudah = nilaiTerbaikGabungan(state);
     let tuntasSesudah = 0;
     targetSurahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
       const v = terbaikSesudah[stId + '_' + s.id + '_' + ri];
@@ -1342,7 +1399,7 @@
     const hist = arc.history || {};
     const studentsList = ambilDaftarMuridKonsisten(arc);
     const stArsip = { surahs: surahs, history: hist, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
-    const terbaik = nilaiTerbaikDari(hist);
+    const terbaik = nilaiTerbaikGabungan(state);
     const cols = [];
     surahs.forEach((s, si) => {
       (s.ranges || []).forEach((r, ri) => cols.push({
@@ -1448,8 +1505,9 @@
     const studentsList = ambilDaftarMuridKonsisten(arc);
     const hist1 = arc.history || {};
     const stArsip = { surahs: surah1, history: hist1, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
-    const terbaik1 = nilaiTerbaikDari(hist1);
-    const terbaik2 = nilaiTerbaikDari(state.history || {});
+    const terbaikSemua = nilaiTerbaikGabungan(state);
+    const terbaik1 = terbaikSemua;
+    const terbaik2 = terbaikSemua;
 
     const cols1 = [], cols2 = [];
     surah1.forEach((s, si) => {

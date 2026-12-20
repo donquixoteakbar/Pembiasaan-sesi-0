@@ -10,7 +10,15 @@
    nav-guard.js tetap dipasang sebagai jaring pengaman cadangan.
    ========================================== */
 
-.app-main { height: 100dvh; }
+.app-main {
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+}
+
+body.fullscreen-mode .app-main {
+  padding-bottom: 0;
+}
 
 /* 1) Menu bawah dipaku permanen ke dasar layar */
 .bottom-nav {
@@ -23,9 +31,11 @@
   padding-bottom: max(5px, env(safe-area-inset-bottom, 5px));
 }
 
-/* 2) Ruang kosong di bawah konten agar baris terakhir tidak tertutup menu bawah */
+/* 2) Ruang kosong minimal agar area tabel pas di atas menu bawah dan baris terakhir tetap utuh saat di-scroll mentok */
 .table-wrap {
-  padding-bottom: 76px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 12px;
 }
 
 /* 3) nav-float : jaring pengaman lama (kini redundan, dipertahankan agar

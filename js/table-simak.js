@@ -42,13 +42,105 @@ function ensureDayHistory(ymd) {
   return state.history[ymd];
 }
 
+// ==========================================
+// HELPER GABUNGAN LINTAS SEMESTER (state.history + arsipSemester[*].history)
+// ==========================================
+function normSurahNameSafe(nama) {
+  let s = String(nama || '').trim().toLowerCase();
+  s = s.replace(/^(qs\.?|surah|surat)\s+/i, '');
+  s = s.replace(/[^a-z0-9]/g, '');
+  if (s === 'asysyam') s = 'asysyams';
+  return s;
+}
+
+function isValidAttValue(v) {
+  const c = String(v || '').trim().toUpperCase();
+  return c === 'H' || c === 'S' || c === 'I' || c === 'A';
+}
+
+function getAllHistoryObjects(cls) {
+  const src = cls || (typeof state !== 'undefined' ? state : null);
+  const out = [];
+  if (!src || typeof src !== 'object') return out;
+  if (src.history && typeof src.history === 'object') out.push(src.history);
+  if (Array.isArray(src.arsipSemester)) {
+    src.arsipSemester.forEach(arc => {
+      if (arc && arc.history && typeof arc.history === 'object') out.push(arc.history);
+    });
+  }
+  return out;
+}
+
+function getAllDatesMerged(cls) {
+  const set = new Set();
+  getAllHistoryObjects(cls).forEach(h => {
+    Object.keys(h).forEach(d => {
+      if (d) set.add(d);
+    });
+  });
+  return Array.from(set).sort();
+}
+
+function getAllMarksMerged(cls) {
+  const src = cls || (typeof state !== 'undefined' ? state : null);
+  const rank = { good: 4, mid: 3, bad: 2, note: 1 };
+  const best = {};
+  const terapkan = (marksObj) => {
+    if (!marksObj || typeof marksObj !== 'object') return;
+    Object.keys(marksObj).forEach(k => {
+      const v = marksObj[k];
+      if (!v) return;
+      if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+    });
+  };
+  getAllHistoryObjects(src).forEach(h => {
+    Object.keys(h).forEach(ymd => {
+      if (h[ymd] && h[ymd].marks) terapkan(h[ymd].marks);
+    });
+  });
+  if (src && src.carryOverSemester && src.carryOverSemester.marksByDate) {
+    Object.keys(src.carryOverSemester.marksByDate).forEach(ymd => {
+      terapkan(src.carryOverSemester.marksByDate[ymd]);
+    });
+  }
+  return best;
+}
+
+function clearMarkKeyAllHistories(cls, key) {
+  const src = cls || (typeof state !== 'undefined' ? state : null);
+  if (!src || !key) return;
+  getAllHistoryObjects(src).forEach(h => {
+    Object.keys(h).forEach(ymd => {
+      if (h[ymd] && h[ymd].marks && h[ymd].marks[key] !== undefined) {
+        delete h[ymd].marks[key];
+      }
+    });
+  });
+  if (src.carryOverSemester && src.carryOverSemester.marksByDate) {
+    Object.keys(src.carryOverSemester.marksByDate).forEach(ymd => {
+      const m = src.carryOverSemester.marksByDate[ymd];
+      if (m && m[key] !== undefined) delete m[key];
+    });
+  }
+}
+
+window.normSurahNameSafe = normSurahNameSafe;
+window.isValidAttValue = isValidAttValue;
+window.getAllHistoryObjects = getAllHistoryObjects;
+window.getAllDatesMerged = getAllDatesMerged;
+window.getAllMarksMerged = getAllMarksMerged;
+window.clearMarkKeyAllHistories = clearMarkKeyAllHistories;
+
 function apakahTanggalTerisi(ymd) {
-  const rec = state.history && state.history[ymd];
-  if (!rec) return false;
-  if (rec.touched) return true;
-  const hasMarks = rec.marks && Object.keys(rec.marks).some(k => !!rec.marks[k]);
-  const hasAtt = rec.attendance && Object.keys(rec.attendance).length > 0;
-  return hasMarks || hasAtt;
+  const hists = getAllHistoryObjects(typeof state !== 'undefined' ? state : null);
+  for (let i = 0; i < hists.length; i++) {
+    const rec = hists[i] && hists[i][ymd];
+    if (!rec || typeof rec !== 'object') continue;
+    if (rec.touched === true) return true;
+    if (rec.marks && Object.keys(rec.marks).some(k => !!rec.marks[k])) return true;
+    if (rec.attendance && Object.keys(rec.attendance).some(k => isValidAttValue(rec.attendance[k]))) return true;
+  }
+  return false;
 }
 
 function hitungTuntasCount(stId, marks) {
@@ -130,7 +222,7 @@ function renderTabel() {
   } catch (e) { /* fallback ke tabel semester aktif */ }
 
   const dayRec = ensureDayHistory(currentDate);
-  const marks = dayRec.marks || {};
+  const marks = getAllMarksMerged(state);
   const attMap = dayRec.attendance || {};
   const cols = getAllCols();
   const totalCols = cols.length;
@@ -416,18 +508,19 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const oldPct = hitungPersen(stId, dayRec.marks, cols.length);
+  const mergedBefore = getAllMarksMerged(state);
+  const oldPct = hitungPersen(stId, mergedBefore, cols.length);
 
   const key = `${stId}_${surahId}_${rIdx}`;
-  const curVal = dayRec.marks[key] || '';
+  const curVal = mergedBefore[key] || '';
   const nextIdx = (MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length;
   const nextVal = MARK_CYCLE[nextIdx];
 
+  clearMarkKeyAllHistories(state, key);
   if (nextVal) dayRec.marks[key] = nextVal;
-  else delete dayRec.marks[key];
   dayRec.touched = true;
 
-  const newPct = hitungPersen(stId, dayRec.marks, cols.length);
+  const newPct = hitungPersen(stId, getAllMarksMerged(state), cols.length);
   renderTabel();
   await saveState(false);
 
