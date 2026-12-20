@@ -112,9 +112,39 @@
     return !!(na && nb && na === nb);
   }
 
+  // Parser kunci mark `${studentId}_${surahId}_${rangeIdx}` yang aman untuk surahId
+  // bergaris bawah (contoh: "12_s_1790554502562_8" -> surahId: "s_1790554502562", rangeIdx: 8)
+  function v95ParseMarkKey(key) {
+    const s = String(key || '');
+    const first = s.indexOf('_');
+    const last = s.lastIndexOf('_');
+    if (first <= 0 || last <= first) return null;
+    const rangeStr = s.slice(last + 1);
+    if (!/^\d+$/.test(rangeStr)) return null;
+    return {
+      studentId: s.slice(0, first),
+      surahId: s.slice(first + 1, last),
+      rangeIdx: Number(rangeStr)
+    };
+  }
+
+  function kumpulkanSurahIdBerNilai(hist) {
+    const set = new Set();
+    Object.keys(hist || {}).forEach(ymd => {
+      const marks = (hist[ymd] && hist[ymd].marks) || {};
+      Object.keys(marks).forEach(k => {
+        if (!marks[k]) return;
+        const p = v95ParseMarkKey(k);
+        if (p && p.surahId) set.add(String(p.surahId));
+      });
+    });
+    return set;
+  }
+
   // Hapus aman surah duplikat dari Semester Aktif (Sem 2) bila surah tsb sudah
-  // ada di Arsip Semester 1 (by id atau nama ternormalisasi). Arsip Semester 1
-  // beserta seluruh nilai & riwayatnya TIDAK PERNAH diubah/dihapus.
+  // ada di Arsip Semester 1 (by id atau nama ternormalisasi).
+  // Surah pulihan otomatis ATAU surah yang memiliki nilai di state.history
+  // TIDAK PERNAH dihapus agar tidak ada nilai murid yang hilang/tersembunyi.
   function deduplikasiSurahSemester(st) {
     if (!st || typeof st !== 'object') return { changed: false, removed: [] };
     if (!Array.isArray(st.arsipSemester) || st.arsipSemester.length === 0) {
@@ -127,9 +157,12 @@
     const arcSurahs = (arc && Array.isArray(arc.surahs)) ? arc.surahs : [];
     if (arcSurahs.length === 0) return { changed: false, removed: [] };
 
+    const activeMarkedIds = kumpulkanSurahIdBerNilai(st.history);
     const removed = [];
     const filtered = st.surahs.filter(s2 => {
       if (!s2) return false;
+      if (s2.pulihan || s2.recovered) return true;
+      if (s2.id && activeMarkedIds.has(String(s2.id))) return true;
       const adaDiSem1 = arcSurahs.some(s1 => surahCocok(s1, s2));
       if (adaDiSem1) {
         removed.push(s2.name || String(s2.id || ''));
@@ -513,8 +546,8 @@
       const marks = (hist[ymd] && hist[ymd].marks) || {};
       const ambil = {};
       Object.keys(marks).forEach(k => {
-        const bagian = k.split('_');
-        if (bagian.length >= 3 && String(bagian[1]) === String(surahId) && marks[k]) ambil[k] = marks[k];
+        const parsed = v95ParseMarkKey(k);
+        if (parsed && String(parsed.surahId) === String(surahId) && marks[k]) ambil[k] = marks[k];
       });
       if (Object.keys(ambil).length) hasil[ymd] = ambil;
     });
@@ -557,8 +590,8 @@
     Object.keys(co.marksByDate || {}).forEach(ymd => {
       const peta = co.marksByDate[ymd] || {};
       Object.keys(peta).forEach(k => {
-        const bagian = k.split('_');
-        if (bagian.length >= 3 && String(bagian[1]) === String(surah.id)) delete peta[k];
+        const parsed = v95ParseMarkKey(k);
+        if (parsed && String(parsed.surahId) === String(surah.id)) delete peta[k];
       });
       if (!Object.keys(peta).length) delete co.marksByDate[ymd];
     });
@@ -854,8 +887,8 @@
     const best = nilaiTerbaikDari(srcHist);
     const hariIni = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
     Object.keys(best).forEach(k => {
-      const p = k.split('_');
-      if (p.length >= 3 && String(p[1]) === String(surahId) && best[k]) {
+      const p = v95ParseMarkKey(k);
+      if (p && String(p.surahId) === String(surahId) && best[k]) {
         if (!dstHist[hariIni]) dstHist[hariIni] = { marks: {}, attendance: {}, aspek: {}, touched: true };
         if (!dstHist[hariIni].marks) dstHist[hariIni].marks = {};
         if (!dstHist[hariIni].marks[k]) dstHist[hariIni].marks[k] = best[k];
@@ -864,8 +897,8 @@
     Object.keys(srcHist).forEach(ymd => {
       const sm = (srcHist[ymd] && srcHist[ymd].marks) || {};
       Object.keys(sm).forEach(k => {
-        const p = k.split('_');
-        if (p.length >= 3 && String(p[1]) === String(surahId) && sm[k]) {
+        const p = v95ParseMarkKey(k);
+        if (p && String(p.surahId) === String(surahId) && sm[k]) {
           if (!dstHist[ymd]) dstHist[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: true };
           if (!dstHist[ymd].marks) dstHist[ymd].marks = {};
           dstHist[ymd].marks[k] = sm[k];
@@ -1662,6 +1695,7 @@
   // ---------- Ekspor API & pemasangan ----------
   window.V295Semester = {
     migrasi: migrasi,
+    parseMarkKey: v95ParseMarkKey,
     deduplikasiSurahSemester: deduplikasiSurahSemester,
     cekDuplikatSurah: cekDuplikatSurah,
     saranTA: v95SaranTA,

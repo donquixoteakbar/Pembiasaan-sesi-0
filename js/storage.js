@@ -814,40 +814,609 @@ function eksporBackupJSON() {
   unduhManualBlob(blob, `Cadangan_Jurnal_${cleanKelas}_${getTodayYMD()}.json`, '💾 File cadangan berhasil diunduh!');
 }
 
-function prosesImportJSON(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async function(ev) {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      const importedState = parsed.state ? parsed.state : parsed;
-      const importedMedia = parsed.media ? parsed.media : null;
-
-      if (!importedState || !importedState.students) {
-        alert('Format file cadangan tidak valid.');
-        return;
-      }
-
-      isPeerReadOnlyMode = false;
-      state = { ...state, ...importedState, setupDone: true, deviceId: DEVICE_ID };
-      // v2.9.5: migrasi semester pada data hasil impor backup
-      if (window.V295Semester) window.V295Semester.migrasi(state);
-      if (importedMedia) {
-        localMedia = { ...localMedia, ...importedMedia };
-        if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
-        await JurnalDB.set('app_media_v21', localMedia);
-      }
-      await hydrateLocalMediaFromState(state);
-      await JurnalDB.set('app_state_v21', state);
-      terapkanTemaDanUkuran();
-      tutupModal();
-      masukKeAplikasi();
-      showToast('✅ Data berhasil dipulihkan dari file cadangan!', 'online');
-    } catch (err) {
-      alert('Gagal membaca file cadangan: ' + err.message);
-    }
-  };
-  reader.readAsText(file);
-  event.target.value = '';
+function _escRestore(s) {
+  if (typeof escapeHTML === 'function') return escapeHTML(s);
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+
+function _formatUkuranFile(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+// Parser kunci mark `${studentId}_${surahId}_${rangeIdx}` yang aman untuk surahId
+// bergaris bawah (mis. "12_s_1790554502562_8" -> surahId "s_1790554502562", rangeIdx 8).
+// Memakai daftar ID murid bila tersedia agar studentId bergaris bawah pun tetap akurat.
+function parseMarkKeyRestore(key, sortedStudentIds) {
+  const s = String(key || '');
+  const last = s.lastIndexOf('_');
+  if (last <= 0) return null;
+  const rangeStr = s.slice(last + 1);
+  if (!/^\d+$/.test(rangeStr)) return null;
+  const beforeRange = s.slice(0, last);
+  const rangeIdx = Number(rangeStr);
+
+  if (Array.isArray(sortedStudentIds) && sortedStudentIds.length > 0) {
+    for (let i = 0; i < sortedStudentIds.length; i++) {
+      const sid = sortedStudentIds[i];
+      if (!sid) continue;
+      if (beforeRange.startsWith(sid + '_')) {
+        const surahId = beforeRange.slice(sid.length + 1);
+        if (surahId) return { studentId: sid, surahId, rangeIdx };
+      }
+    }
+  }
+
+  const first = beforeRange.indexOf('_');
+  if (first <= 0 || first >= beforeRange.length - 1) return null;
+  return {
+    studentId: beforeRange.slice(0, first),
+    surahId: beforeRange.slice(first + 1),
+    rangeIdx
+  };
+}
+
+function _buatSegmenDefault(jumlah) {
+  const arr = [];
+  for (let i = 0; i < jumlah; i++) arr.push('Seg ' + (i + 1));
+  return arr;
+}
+
+// Baca file besar secara aman memakai file.text() dengan fallback FileReader
+function bacaTeksFileAman(file) {
+  if (file && typeof file.text === 'function') {
+    return file.text();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => resolve(typeof ev.target.result === 'string' ? ev.target.result : '');
+    reader.onerror = () => reject(new Error('File tidak dapat dibaca oleh perangkat.'));
+    reader.readAsText(file);
+  });
+}
+
+// Pindai seluruh nilai murid (state.history + arsipSemester[*].history + carryOverSemester)
+// tanpa pernah membuang mark. Bila ditemukan surahId yang tidak ada di surahs, buat ulang
+// otomatis dengan jumlah segmen sesuai indeks maksimum yang ditemukan.
+function analisisDanPulihkanBackupJSON(importedState) {
+  if (!importedState || typeof importedState !== 'object') {
+    throw new Error('Isi data cadangan tidak valid.');
+  }
+
+  const students = Array.isArray(importedState.students) ? importedState.students : [];
+  const sortedStudentIds = students
+    .map(st => String((st && st.id != null) ? st.id : ''))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
+  // Pastikan struktur dasar utuh tanpa menimpa data yang sudah ada
+  if (!Array.isArray(importedState.surahs)) importedState.surahs = [];
+  if (!importedState.history || typeof importedState.history !== 'object') importedState.history = {};
+  if (!Array.isArray(importedState.arsipSemester)) importedState.arsipSemester = [];
+
+  // Migrasi ringan arsip v2.5 (state.archives) bila ada, tanpa menghapus arsipSemester yang ada
+  if (Array.isArray(importedState.archives) && importedState.archives.length > 0) {
+    const existingLegacy = new Set(
+      importedState.arsipSemester.map(a => a && a.legacyId).filter(Boolean)
+    );
+    importedState.archives.forEach(a => {
+      if (!a || !a.id || existingLegacy.has(a.id)) return;
+      importedState.arsipSemester.push({
+        id: 'v95_' + a.id,
+        legacyId: a.id,
+        label: a.title || 'Arsip Semester',
+        tahunAjaran: '-',
+        semester: null,
+        surahs: Array.isArray(a.surahs) ? JSON.parse(JSON.stringify(a.surahs)) : [],
+        history: (a.history && typeof a.history === 'object') ? JSON.parse(JSON.stringify(a.history)) : {},
+        students: Array.isArray(a.students) ? JSON.parse(JSON.stringify(a.students)) : [],
+        tanggalTutup: a.archivedAt || '',
+        dariMigrasiLama: true
+      });
+    });
+  }
+
+  const activeSurahMap = new Map();
+  importedState.surahs.forEach(s => {
+    if (s && s.id != null) activeSurahMap.set(String(s.id), s);
+  });
+
+  const archiveSurahMaps = importedState.arsipSemester.map(arc => {
+    const m = new Map();
+    if (arc && Array.isArray(arc.surahs)) {
+      arc.surahs.forEach(s => {
+        if (s && s.id != null) m.set(String(s.id), s);
+      });
+    }
+    return m;
+  });
+
+  const statsMap = new Map();
+  function ensureStat(sid) {
+    const id = String(sid);
+    if (!statsMap.has(id)) {
+      statsMap.set(id, {
+        surahId: id,
+        maxIdx: -1,
+        studentIds: new Set(),
+        markCount: 0,
+        inActiveHistory: false,
+        archiveIndices: new Set(),
+        inCarryOver: false,
+        recoveredInActive: false,
+        recoveredInArchive: [],
+        paddedInActive: false,
+        paddedInArchive: []
+      });
+    }
+    return statsMap.get(id);
+  }
+
+  function scanMarksObject(marksObj, sourceKind, arcIdx) {
+    if (!marksObj || typeof marksObj !== 'object') return;
+    const keys = Object.keys(marksObj);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const val = marksObj[k];
+      if (val === '' || val === null || val === undefined) continue;
+      const parsed = parseMarkKeyRestore(k, sortedStudentIds);
+      if (!parsed || !parsed.surahId) continue;
+      const st = ensureStat(parsed.surahId);
+      if (parsed.rangeIdx > st.maxIdx) st.maxIdx = parsed.rangeIdx;
+      if (parsed.studentId) st.studentIds.add(parsed.studentId);
+      st.markCount++;
+      if (sourceKind === 'active') st.inActiveHistory = true;
+      else if (sourceKind === 'archive') st.archiveIndices.add(arcIdx);
+      else if (sourceKind === 'carry') st.inCarryOver = true;
+    }
+  }
+
+  // 1. Scan state.history[*].marks
+  const activeDates = Object.keys(importedState.history);
+  for (let i = 0; i < activeDates.length; i++) {
+    const dayRec = importedState.history[activeDates[i]];
+    if (dayRec && dayRec.marks) scanMarksObject(dayRec.marks, 'active', -1);
+  }
+
+  // 2. Scan arsipSemester[*].history[*].marks
+  let archiveDatesCount = 0;
+  for (let ai = 0; ai < importedState.arsipSemester.length; ai++) {
+    const arc = importedState.arsipSemester[ai];
+    if (!arc || typeof arc !== 'object') continue;
+    if (!Array.isArray(arc.surahs)) arc.surahs = [];
+    if (!arc.history || typeof arc.history !== 'object') arc.history = {};
+    const dKeys = Object.keys(arc.history);
+    archiveDatesCount += dKeys.length;
+    for (let di = 0; di < dKeys.length; di++) {
+      const rec = arc.history[dKeys[di]];
+      if (rec && rec.marks) scanMarksObject(rec.marks, 'archive', ai);
+    }
+  }
+
+  // 3. Scan carryOverSemester.marksByDate[*] bila ada
+  if (importedState.carryOverSemester && importedState.carryOverSemester.marksByDate) {
+    const coDates = Object.keys(importedState.carryOverSemester.marksByDate);
+    for (let ci = 0; ci < coDates.length; ci++) {
+      scanMarksObject(importedState.carryOverSemester.marksByDate[coDates[ci]], 'carry', -1);
+    }
+  }
+
+  // 4. Pulihkan otomatis setiap surahId yang belum ada / perlu perluasan segmen
+  const recoveredIds = [];
+  const surahReport = [];
+
+  // Pastikan surah yang terdefinisi namun belum punya nilai tetap ikut tercatat di laporan
+  activeSurahMap.forEach((_, sid) => ensureStat(sid));
+  archiveSurahMaps.forEach(m => m.forEach((_, sid) => ensureStat(sid)));
+
+  statsMap.forEach((stat, sid) => {
+    const neededSegs = stat.maxIdx >= 0 ? stat.maxIdx + 1 : 0;
+    const inActiveSurahs = activeSurahMap.has(sid);
+    const inAnyArchiveSurahs = [];
+    archiveSurahMaps.forEach((m, ai) => {
+      if (m.has(sid)) inAnyArchiveSurahs.push(ai);
+    });
+
+    // Kasus A: ada nilai di state.history tapi suratnya hilang dari state.surahs -> pulihkan ke state.surahs
+    if (stat.inActiveHistory && !inActiveSurahs) {
+      const segs = _buatSegmenDefault(Math.max(1, neededSegs));
+      const newSurah = {
+        id: sid,
+        name: `Surat Pulihan (${sid})`,
+        ranges: segs,
+        pulihan: true
+      };
+      importedState.surahs.push(newSurah);
+      activeSurahMap.set(sid, newSurah);
+      stat.recoveredInActive = true;
+    } else if (inActiveSurahs && neededSegs > 0) {
+      const existing = activeSurahMap.get(sid);
+      if (!Array.isArray(existing.ranges)) existing.ranges = [];
+      if (existing.ranges.length < neededSegs) {
+        for (let k = existing.ranges.length; k < neededSegs; k++) {
+          existing.ranges.push('Seg ' + (k + 1));
+        }
+        stat.paddedInActive = true;
+      }
+    }
+
+    // Kasus B: ada nilai di arsipSemester[ai].history tapi suratnya hilang dari arsipSemester[ai].surahs
+    stat.archiveIndices.forEach(ai => {
+      const arc = importedState.arsipSemester[ai];
+      const arcMap = archiveSurahMaps[ai];
+      if (!arc || !arcMap) return;
+      if (!arcMap.has(sid)) {
+        const segs = _buatSegmenDefault(Math.max(1, neededSegs));
+        const recArc = {
+          id: sid,
+          name: (activeSurahMap.get(sid) && activeSurahMap.get(sid).name) || `Surat Pulihan (${sid})`,
+          ranges: segs,
+          pulihan: true
+        };
+        arc.surahs.push(recArc);
+        arcMap.set(sid, recArc);
+        stat.recoveredInArchive.push(ai);
+        inAnyArchiveSurahs.push(ai);
+      } else if (neededSegs > 0) {
+        const exArc = arcMap.get(sid);
+        if (!Array.isArray(exArc.ranges)) exArc.ranges = [];
+        if (exArc.ranges.length < neededSegs) {
+          for (let k = exArc.ranges.length; k < neededSegs; k++) {
+            exArc.ranges.push('Seg ' + (k + 1));
+          }
+          stat.paddedInArchive.push(ai);
+        }
+      }
+    });
+
+    // Kasus C: ada nilai di carryOverSemester / yatim total (tidak ada di state.surahs & tidak ada di arsip mana pun)
+    if (!activeSurahMap.has(sid) && inAnyArchiveSurahs.length === 0 && neededSegs > 0) {
+      const newSurah = {
+        id: sid,
+        name: `Surat Pulihan (${sid})`,
+        ranges: _buatSegmenDefault(neededSegs),
+        pulihan: true
+      };
+      importedState.surahs.push(newSurah);
+      activeSurahMap.set(sid, newSurah);
+      stat.recoveredInActive = true;
+    }
+
+    const isRecovered = stat.recoveredInActive || stat.recoveredInArchive.length > 0;
+    const isPadded = stat.paddedInActive || stat.paddedInArchive.length > 0;
+    if (isRecovered) recoveredIds.push(sid);
+
+    let refSurah = activeSurahMap.get(sid);
+    if (!refSurah && inAnyArchiveSurahs.length > 0) {
+      refSurah = archiveSurahMaps[inAnyArchiveSurahs[0]].get(sid);
+    }
+
+    let status = 'active';
+    if (isRecovered) status = 'recovered';
+    else if (isPadded) status = 'padded';
+    else if (!activeSurahMap.has(sid) && inAnyArchiveSurahs.length > 0) status = 'archive';
+
+    const lokasiParts = [];
+    if (stat.inActiveHistory || activeSurahMap.has(sid)) lokasiParts.push('Sem Aktif');
+    stat.archiveIndices.forEach(ai => {
+      const lbl = (importedState.arsipSemester[ai] && importedState.arsipSemester[ai].label) || ('Arsip #' + (ai + 1));
+      if (!lokasiParts.includes(lbl)) lokasiParts.push(lbl);
+    });
+    inAnyArchiveSurahs.forEach(ai => {
+      const lbl = (importedState.arsipSemester[ai] && importedState.arsipSemester[ai].label) || ('Arsip #' + (ai + 1));
+      if (!lokasiParts.includes(lbl)) lokasiParts.push(lbl);
+    });
+    if (stat.inCarryOver) lokasiParts.push('Carry-Over');
+
+    surahReport.push({
+      surahId: sid,
+      name: (refSurah && refSurah.name) ? refSurah.name : `Surat Pulihan (${sid})`,
+      studentCount: stat.studentIds.size,
+      markCount: stat.markCount,
+      maxIdx: stat.maxIdx,
+      segmentsCount: (refSurah && Array.isArray(refSurah.ranges)) ? refSurah.ranges.length : Math.max(0, neededSegs),
+      status,
+      isRecovered,
+      isPadded,
+      lokasi: lokasiParts.join(', ') || '—'
+    });
+  });
+
+  // Urutkan: surat pulihan di paling atas agar langsung terlihat, lalu yang punya nilai terbanyak
+  surahReport.sort((a, b) => {
+    if (a.isRecovered !== b.isRecovered) return a.isRecovered ? -1 : 1;
+    if (a.isPadded !== b.isPadded) return a.isPadded ? -1 : 1;
+    return b.studentCount - a.studentCount || b.markCount - a.markCount || a.name.localeCompare(b.name);
+  });
+
+  // 5. Hitung extraSetoran
+  let extraSetoranActive = 0;
+  students.forEach(st => {
+    if (st && Array.isArray(st.extraSetoran)) extraSetoranActive += st.extraSetoran.length;
+  });
+  let extraSetoranArchive = 0;
+  importedState.arsipSemester.forEach(arc => {
+    if (arc && Array.isArray(arc.students)) {
+      arc.students.forEach(st => {
+        if (st && Array.isArray(st.extraSetoran)) extraSetoranArchive += st.extraSetoran.length;
+      });
+    }
+  });
+
+  return {
+    studentCount: students.length,
+    historyDatesCount: activeDates.length,
+    archiveCount: importedState.arsipSemester.length,
+    archiveDatesCount,
+    extraSetoranActive,
+    extraSetoranArchive,
+    totalMarksCount: surahReport.reduce((acc, r) => acc + r.markCount, 0),
+    recoveredIds,
+    surahReport
+  };
+}
+
+function tampilkanLaporanDiagnostikRestore(pending, sudahDisimpan = false) {
+  if (!pending || !pending.report) return;
+  const r = pending.report;
+  const hasRecovered = r.recoveredIds.length > 0;
+  const hasPadded = r.surahReport.some(x => x.isPadded);
+
+  const bannerHTML = sudahDisimpan
+    ? `<div class="card" style="background:#ecfdf5; border-color:#10b981; color:#065f46; font-size:12px; line-height:1.5;">
+         <b>✅ Data Berhasil Dipulihkan &amp; Disimpan!</b><br>
+         Seluruh nilai, riwayat tanggal, dan <b>${r.archiveCount} arsip semester</b> sudah tersimpan utuh di aplikasi ini.
+       </div>`
+    : `<div class="card" style="background:#eff6ff; border-color:#60a5fa; color:#1e40af; font-size:12px; line-height:1.5;">
+         <b>📋 Laporan Diagnostik File Cadangan</b><br>
+         File: <b>${_escRestore(pending.fileName)}</b> (${_escRestore(_formatUkuranFile(pending.fileSize))})
+         ${pending.backupVersion ? ` • Versi backup: <b>${_escRestore(pending.backupVersion)}</b>` : ''}<br>
+         Periksa ringkasan di bawah sebelum menekan <b>Konfirmasi &amp; Pulihkan</b>. Tidak ada nilai murid yang dibuang.
+       </div>`;
+
+  const recoveredNoticeHTML = (hasRecovered || hasPadded)
+    ? `<div class="card" style="background:#fffbeb; border-color:#f59e0b; color:#92400e; font-size:11.5px; line-height:1.5;">
+         ${hasRecovered ? `<b>🛠️ ${r.recoveredIds.length} ID surat dipulihkan otomatis:</b> ${_escRestore(r.recoveredIds.join(', '))}<br>` : ''}
+         ${hasPadded ? `<b>📐 Sebagian surat diperluas jumlah segmennya</b> agar seluruh indeks nilai tetap tampil.<br>` : ''}
+         Anda bisa mengubah nama surat sementara (<i>"Surat Pulihan (...)"</i>) kapan saja di <b>Setelan → Target Surah</b>.
+       </div>`
+    : '';
+
+  const rowsHTML = r.surahReport.length === 0
+    ? '<div style="font-size:12px; color:var(--muted); padding:8px 0;">Tidak ada entri surat atau nilai di file ini.</div>'
+    : r.surahReport.map(item => {
+        let badgeStyle = 'background:#dcfce7; color:#166534;';
+        let badgeText = 'AKTIF';
+        if (item.status === 'recovered') {
+          badgeStyle = 'background:#fef3c7; color:#92400e; border:1px solid #f59e0b;';
+          badgeText = 'DIPULIHKAN OTOMATIS';
+        } else if (item.status === 'padded') {
+          badgeStyle = 'background:#fef3c7; color:#92400e; border:1px solid #f59e0b;';
+          badgeText = 'SEGMEN DIPERLUAS';
+        } else if (item.status === 'archive') {
+          badgeStyle = 'background:#dbeafe; color:#1e40af;';
+          badgeText = 'ARSIP';
+        }
+        const idxInfo = item.maxIdx >= 0
+          ? `indeks 0–${item.maxIdx} (${item.segmentsCount} segmen)`
+          : `${item.segmentsCount} segmen`;
+
+        return `
+          <div style="padding:8px 10px; border:1px solid ${item.isRecovered ? '#f59e0b' : 'var(--line)'}; border-radius:10px; margin-bottom:6px; background:${item.isRecovered ? '#fffbeb' : 'var(--card)'};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <div style="min-width:0;">
+                <b style="font-size:12.5px; color:var(--ink); display:block; word-break:break-word;">${_escRestore(item.name)}</b>
+                <span style="font-size:10.5px; color:var(--muted); font-family:monospace; word-break:break-all;">ID: ${_escRestore(item.surahId)}</span>
+              </div>
+              <span style="font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:99px; white-space:nowrap; flex-shrink:0; ${badgeStyle}">${badgeText}</span>
+            </div>
+            <div style="font-size:11px; color:var(--ink); margin-top:4px; line-height:1.45;">
+              <b>${item.studentCount}</b> murid punya nilai • <b>${item.markCount}</b> nilai • ${_escRestore(idxInfo)}
+              <div style="font-size:10px; color:var(--muted); margin-top:2px;">Lokasi: ${_escRestore(item.lokasi)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+  const extraDetail = r.extraSetoranArchive > 0
+    ? `${r.extraSetoranActive} aktif (+${r.extraSetoranArchive} di arsip)`
+    : `${r.extraSetoranActive}`;
+
+  const actionsHTML = sudahDisimpan
+    ? `<div style="display:flex; gap:8px; margin-top:10px;">
+         ${hasRecovered ? `<button type="button" class="btn gold" style="margin:0; flex:1; font-size:12px;" onclick="if(typeof bukaSetelanSurah==='function') bukaSetelanSurah(); else tutupModal();">✏️ Ubah Nama Surat Pulihan</button>` : ''}
+         <button type="button" class="btn" style="margin:0; flex:1; font-size:12px;" onclick="tutupModal()">📋 Buka Jurnal</button>
+       </div>`
+    : `<div style="display:flex; gap:8px; margin-top:10px;">
+         <button type="button" class="btn alt" style="margin:0; flex:0.8; font-size:12px;" onclick="batalRestoreJSON()">✕ Batal</button>
+         <button type="button" class="btn" style="margin:0; flex:1.4; font-size:12px;" onclick="konfirmasiRestoreJSON()">✅ Konfirmasi &amp; Pulihkan</button>
+       </div>`;
+
+  const bodyHTML = `
+    ${bannerHTML}
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+      <div class="card" style="margin:0; padding:9px; text-align:center;">
+        <b style="font-size:18px; color:var(--green); display:block;">${r.studentCount}</b>
+        <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Murid Terbaca</span>
+      </div>
+      <div class="card" style="margin:0; padding:9px; text-align:center;">
+        <b style="font-size:18px; color:var(--green); display:block;">${r.historyDatesCount}</b>
+        <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Tanggal History</span>
+      </div>
+      <div class="card" style="margin:0; padding:9px; text-align:center;">
+        <b style="font-size:18px; color:var(--green); display:block;">${r.archiveCount}</b>
+        <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Arsip Semester (${r.archiveDatesCount} tgl)</span>
+      </div>
+      <div class="card" style="margin:0; padding:9px; text-align:center;">
+        <b style="font-size:18px; color:var(--green); display:block;">${_escRestore(extraDetail)}</b>
+        <span style="font-size:10.5px; color:var(--muted); font-weight:700;">Extra Setoran</span>
+      </div>
+    </div>
+    ${recoveredNoticeHTML}
+    <div class="card" style="padding:10px;">
+      <b style="font-size:12.5px; color:var(--green); display:block; margin-bottom:6px;">
+        📚 Daftar Semua ID Surat (${r.surahReport.length}) — Total ${r.totalMarksCount} Nilai
+      </b>
+      <div style="max-height:42vh; overflow-y:auto; padding-right:2px;">
+        ${rowsHTML}
+      </div>
+    </div>
+    ${actionsHTML}
+  `;
+
+  if (typeof showModal === 'function') {
+    showModal(
+      sudahDisimpan ? '✅ Laporan Diagnostik Restore (Tersimpan)' : '📋 Laporan Diagnostik Restore',
+      bodyHTML
+    );
+  }
+}
+
+async function prosesImportJSON(event) {
+  const inputEl = event && event.target ? event.target : null;
+  const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+  if (!file) return;
+
+  if (typeof showLoading === 'function') {
+    showLoading('Membaca & menganalisis file cadangan...');
+  }
+
+  try {
+    // Beri jeda 1 frame agar indikator loading sempat tampil pada file besar (45.000+ baris)
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const rawText = await bacaTeksFileAman(file);
+    if (!rawText || !rawText.trim()) {
+      throw new Error('File kosong atau tidak berisi teks JSON.');
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (parseErr) {
+      throw new Error('Format JSON rusak atau terpotong (' + parseErr.message + '). Pastikan file cadangan .json utuh dan belum terubah.');
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('Isi file cadangan tidak berupa objek JSON yang valid.');
+    }
+
+    const importedState = (parsed.state && typeof parsed.state === 'object') ? parsed.state : parsed;
+    const importedMedia = (parsed.media && typeof parsed.media === 'object') ? parsed.media : null;
+
+    if (!importedState || !Array.isArray(importedState.students)) {
+      throw new Error('Format file cadangan Jurnal Hafalan tidak valid (daftar murid tidak ditemukan).');
+    }
+
+    const report = analisisDanPulihkanBackupJSON(importedState);
+    window._pendingRestoreJSON = {
+      fileName: file.name || 'backup.json',
+      fileSize: file.size || rawText.length,
+      backupVersion: parsed.version || '',
+      importedState,
+      importedMedia,
+      report
+    };
+
+    if (typeof hideLoading === 'function') hideLoading();
+    tampilkanLaporanDiagnostikRestore(window._pendingRestoreJSON, false);
+  } catch (err) {
+    if (typeof hideLoading === 'function') hideLoading();
+    const msg = (err && err.message) ? err.message : 'Terjadi kesalahan saat membaca file cadangan.';
+    if (typeof showModal === 'function') {
+      showModal('⚠️ Gagal Membaca File Cadangan', `
+        <div class="card" style="background:#fef2f2; border-color:#fca5a5; color:#991b1b; font-size:12.5px; line-height:1.5;">
+          <b>File tidak dapat dipulihkan:</b><br>
+          ${_escRestore(msg)}
+        </div>
+        <p style="font-size:11.5px; color:var(--muted); margin:6px 0 12px;">Pastikan Anda memilih file cadangan berakhiran <b>.json</b> yang diunduh dari Jurnal Hafalan Al-Qur'an Pro. Data Anda saat ini tidak diubah.</p>
+        <button type="button" class="btn alt" style="margin:0;" onclick="tutupModal()">Tutup</button>
+      `);
+    } else {
+      alert('Gagal membaca file cadangan: ' + msg);
+    }
+  } finally {
+    if (inputEl) inputEl.value = '';
+  }
+}
+
+async function konfirmasiRestoreJSON() {
+  const pending = window._pendingRestoreJSON;
+  if (!pending || !pending.importedState) {
+    if (typeof tutupModal === 'function') tutupModal();
+    return;
+  }
+
+  if (typeof showLoading === 'function') showLoading('Menyimpan & memulihkan seluruh data jurnal...');
+  try {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    isPeerReadOnlyMode = false;
+
+    const imp = pending.importedState;
+    state = {
+      ...state,
+      ...imp,
+      surahs: Array.isArray(imp.surahs) ? imp.surahs : [],
+      students: Array.isArray(imp.students) ? imp.students : [],
+      history: (imp.history && typeof imp.history === 'object') ? imp.history : {},
+      arsipSemester: Array.isArray(imp.arsipSemester) ? imp.arsipSemester : [],
+      setupDone: true,
+      deviceId: DEVICE_ID
+    };
+
+    // Migrasi semester aman (melindungi surat pulihan & arsipSemester)
+    if (window.V295Semester && typeof window.V295Semester.migrasi === 'function') {
+      window.V295Semester.migrasi(state);
+    }
+
+    if (pending.importedMedia) {
+      localMedia = { ...localMedia, ...pending.importedMedia };
+      if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+      await JurnalDB.set('app_media_v21', localMedia);
+    }
+    await hydrateLocalMediaFromState(state);
+    await JurnalDB.set('app_state_v21', state);
+
+    // Set tanggal aktif ke tanggal terbaru di history bila hari ini belum ada datanya
+    try {
+      if (typeof currentDate !== 'undefined' && state.history && !state.history[currentDate]) {
+        const tgls = Object.keys(state.history).sort();
+        if (tgls.length > 0) currentDate = tgls[tgls.length - 1];
+      }
+    } catch (e) {}
+
+    if (typeof terapkanTemaDanUkuran === 'function') terapkanTemaDanUkuran();
+    if (typeof masukKeAplikasi === 'function') masukKeAplikasi();
+    if (typeof hideLoading === 'function') hideLoading();
+
+    const finalPending = pending;
+    window._pendingRestoreJSON = null;
+    tampilkanLaporanDiagnostikRestore(finalPending, true);
+
+    if (typeof showToast === 'function') {
+      const recNote = finalPending.report.recoveredIds.length > 0
+        ? ` (${finalPending.report.recoveredIds.length} surat dipulihkan otomatis)`
+        : '';
+      showToast('✅ Data berhasil dipulihkan!' + recNote, 'online');
+    }
+  } catch (err) {
+    if (typeof hideLoading === 'function') hideLoading();
+    alert('Gagal menyimpan hasil pemulihan: ' + ((err && err.message) || err));
+  }
+}
+
+function batalRestoreJSON() {
+  window._pendingRestoreJSON = null;
+  if (typeof tutupModal === 'function') tutupModal();
+  if (typeof showToast === 'function') showToast('Pemulihan file cadangan dibatalkan.');
+}
+
+window.parseMarkKeyRestore = parseMarkKeyRestore;
+window.analisisDanPulihkanBackupJSON = analisisDanPulihkanBackupJSON;
+window.prosesImportJSON = prosesImportJSON;
+window.konfirmasiRestoreJSON = konfirmasiRestoreJSON;
+window.batalRestoreJSON = batalRestoreJSON;
+window.tampilkanLaporanDiagnostikRestore = tampilkanLaporanDiagnostikRestore;

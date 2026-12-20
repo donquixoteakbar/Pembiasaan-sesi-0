@@ -345,8 +345,9 @@ function bukaSetelanSurah() {
     <div class="card" style="padding:10px; margin-bottom:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
         <div>
-          <b style="font-size:13px; color:var(--green);">${idx + 1}. ${escapeHTML(s.name)}</b>
+          <b style="font-size:13px; color:var(--green);">${idx + 1}. ${escapeHTML(s.name)} ${s.pulihan ? '<span style="font-size:9.5px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:1px 6px; border-radius:99px; font-weight:800; vertical-align:middle;">Pulihan</span>' : ''}</b>
           <div style="font-size:11px; color:var(--muted); margin-top:2px;">Blok Ayat: <b>${escapeHTML((s.ranges || []).join(', '))}</b></div>
+          ${s.pulihan ? `<div style="font-size:10px; color:#92400e; margin-top:1px;">ID: <code>${escapeHTML(s.id)}</code> — ketuk ✏️ untuk mengganti nama</div>` : ''}
         </div>
         ${!isPeerReadOnlyMode ? `
           <div style="display:flex; gap:4px;">
@@ -409,18 +410,44 @@ async function tambahSurahManual() {
   showToast(`✅ Surah ${name} ditambahkan!`);
 }
 
-async function editBlokSurah(surahId) {
+function editBlokSurah(surahId) {
   if (isPeerReadOnlyMode) return;
-  const s = state.surahs.find(x => x.id === surahId);
+  const s = state.surahs.find(x => String(x.id) === String(surahId));
   if (!s) return;
-  const baru = prompt(`Edit blok ayat untuk ${s.name} (pisahkan dengan koma):`, (s.ranges || []).join(', '));
-  if (baru && baru.trim()) {
-    s.ranges = baru.split(',').map(x => x.trim()).filter(x => x !== '');
-    renderTabel();
-    await saveState(false);
-    bukaSetelanSurah();
-    showToast('✅ Blok ayat diperbarui.');
+  showModal('✏️ Edit Nama & Blok Surah', `
+    <div class="card">
+      <div class="form-group">
+        <label>Nama Surah</label>
+        <input type="text" id="inEditSurahName" class="form-control" value="${escapeHTML(s.name || '')}" placeholder="Contoh: An-Naba'">
+      </div>
+      <div class="form-group" style="margin-bottom:4px;">
+        <label>Blok Ayat (pisahkan dengan koma)</label>
+        <input type="text" id="inEditSurahRanges" class="form-control" value="${escapeHTML((s.ranges || []).join(', '))}" placeholder="Contoh: 1-5, 6-10, 11-15">
+      </div>
+      <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">ID Surah: <code>${escapeHTML(s.id)}</code> (tidak berubah agar seluruh nilai murid tetap terhubung)</div>
+    </div>
+    <button type="button" class="btn" style="margin-bottom:0;" onclick="simpanEditSurah('${escapeHTML(s.id)}')">💾 Simpan Perubahan</button>
+  `, { onBack: () => bukaSetelanSurah() });
+}
+
+async function simpanEditSurah(surahId) {
+  if (isPeerReadOnlyMode) return;
+  const s = state.surahs.find(x => String(x.id) === String(surahId));
+  if (!s) return;
+  const namaBaru = ((document.getElementById('inEditSurahName') || {}).value || '').trim();
+  const rangesRaw = ((document.getElementById('inEditSurahRanges') || {}).value || '').trim();
+  if (!namaBaru) { alert('Nama surah tidak boleh kosong.'); return; }
+  const ranges = rangesRaw.split(',').map(x => x.trim()).filter(x => x !== '');
+  if (ranges.length === 0) { alert('Isi minimal satu blok ayat.'); return; }
+  s.name = namaBaru;
+  s.ranges = ranges;
+  if (s.pulihan && !/^Surat Pulihan\s*\(/.test(namaBaru)) {
+    delete s.pulihan;
   }
+  renderTabel();
+  await saveState(false);
+  bukaSetelanSurah();
+  showToast(`✅ Surah "${namaBaru}" berhasil diperbarui.`, 'online');
 }
 
 async function geserSurah(idx, dir) {
