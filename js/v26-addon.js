@@ -292,15 +292,15 @@ function bukaProfilLengkapMurid(stId) {
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
 
-  const avatarEl = bungkusAvatarBingkai(
-    photoSrc
-      ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
-          style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
-      : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
-          ${escapeHTML((st.name || '?')[0].toUpperCase())}
-        </div>`,
-    st.bingkai, 72
-  );
+  const rawAvatarEl = photoSrc
+    ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
+        style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
+    : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+        ${escapeHTML((st.name || '?')[0].toUpperCase())}
+      </div>`;
+  const avatarEl = (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function')
+    ? bungkusAvatarBingkai(rawAvatarEl, st.bingkai, 72)
+    : rawAvatarEl;
 
   const surahSummaryHTML = (state.surahs || []).map(s => {
     const rList = s.ranges || [];
@@ -568,64 +568,101 @@ function bukaPetaJuzDetail(juz, stId) {
 }
 
 // ==========================================
-// H. OVERRIDE: BUKU PANDUAN (17 bab dari js/panduan-data.js)
+// H. OVERRIDE: BUKU PANDUAN — 1 BAB = 1 HALAMAN (v2.9.7)
 // ==========================================
-function bukaBukuPanduan(babKe = 0) {
-  const fs = Number(state.guideFontSize) || 13;
-  const babList = (typeof PANDUAN_BAB !== 'undefined' && PANDUAN_BAB.length > 0)
+let _panduanBabAktif = null;
+
+function _ambilDaftarBabPanduan() {
+  return (typeof PANDUAN_BAB !== 'undefined' && Array.isArray(PANDUAN_BAB) && PANDUAN_BAB.length > 0)
     ? PANDUAN_BAB
     : [{ ico: '📘', title: 'Panduan belum termuat', langkah: ['Tutup lalu buka kembali aplikasi, atau periksa koneksi internet Anda.'] }];
+}
+
+function bukaBukuPanduan(babKe = null) {
+  const babList = _ambilDaftarBabPanduan();
   const jmlBab = babList.length;
 
-  const tocHTML = babList.map((ch, i) => `
-    <button type="button" class="guide-toc-chip" onclick="pindahKeBabPanduan(${i})">
-      <span class="guide-toc-ico">${ch.ico || '📘'}</span> ${i + 1}. ${escapeHTML(ch.title)}
+  // Jika indeks bab valid diberikan, langsung buka halaman bab tersebut
+  if (typeof babKe === 'number' && babKe >= 0 && babKe < jmlBab) {
+    _panduanBabAktif = babKe;
+    renderHalamanBabPanduan(babKe);
+    return;
+  }
+
+  _panduanBabAktif = null;
+  const cardsHTML = babList.map((ch, i) => `
+    <button type="button" class="guide-index-card" onclick="bukaBabPanduan(${i})">
+      <span class="guide-index-ico">${escapeHTML(ch.ico || '📘')}</span>
+      <span class="guide-index-txt">
+        <span class="guide-index-num">Bab ${i + 1} dari ${jmlBab}</span>
+        <span class="guide-index-title">${escapeHTML(ch.title)}</span>
+      </span>
+      <span class="guide-index-arrow">›</span>
     </button>
   `).join('');
 
-  const html = babList.map((ch, i) => {
-    const langkahHTML = (ch.langkah || []).map((l, j) => `
-      <div class="guide-step">
-        <span class="guide-step-num">${j + 1}</span>
-        <span class="guide-step-txt">${l}</span>
-      </div>
-    `).join('');
-    return `
-      <div class="guide-chapter" id="babPanduan_${i}" style="font-size:${fs}px;">
-        <h4><span class="guide-ch-ico">${ch.ico || '📘'}</span> Bab ${i + 1}: ${escapeHTML(ch.title)}</h4>
-        ${langkahHTML}
-      </div>
-    `;
-  }).join('');
+  showModal(`📘 Buku Panduan (${jmlBab} Bab)`, `
+    <p style="font-size:12px; color:var(--muted); margin:0 0 10px 0;">Pilih salah satu bab di bawah untuk membacanya satu per satu dengan nyaman:</p>
+    <div class="guide-index-list">${cardsHTML}</div>
+  `, { onBack: () => bukaPengaturan() });
+}
 
-  showModal(`📘 Buku Panduan Lengkap (${jmlBab} Bab)`, `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
-      <span style="font-size:11px; font-weight:700; color:var(--muted);">Ketuk judul bab di bawah untuk melompat:</span>
+function bukaBabPanduan(idx) {
+  const babList = _ambilDaftarBabPanduan();
+  const clamped = Math.max(0, Math.min(babList.length - 1, Number(idx) || 0));
+  _panduanBabAktif = clamped;
+  renderHalamanBabPanduan(clamped);
+}
+
+function renderHalamanBabPanduan(idx) {
+  const fs = Number(state.guideFontSize) || 13;
+  const babList = _ambilDaftarBabPanduan();
+  const jmlBab = babList.length;
+  const ch = babList[idx];
+  if (!ch) { bukaBukuPanduan(null); return; }
+
+  const langkahHTML = (ch.langkah || []).map((l, j) => `
+    <div class="guide-step">
+      <span class="guide-step-num">${j + 1}</span>
+      <span class="guide-step-txt">${l}</span>
+    </div>
+  `).join('');
+
+  const adaPrev = idx > 0;
+  const adaNext = idx < jmlBab - 1;
+
+  showModal(`📘 Bab ${idx + 1}: ${ch.title}`, `
+    <div class="guide-chapter-topbar">
+      <button type="button" class="btn-small alt" onclick="bukaBukuPanduan(null)">← Daftar Bab</button>
+      <span class="guide-page-indicator">Bab ${idx + 1} dari ${jmlBab}</span>
       <div style="display:flex; gap:6px; flex-shrink:0;">
         <button type="button" class="btn-small alt" onclick="ubahFontPanduan(-1)">A-</button>
         <button type="button" class="btn-small alt" onclick="ubahFontPanduan(1)">A+</button>
       </div>
     </div>
-    <div class="guide-toc">${tocHTML}</div>
-    ${html}
-  `, { onBack: () => bukaPengaturan() });
-
-  if (babKe > 0) {
-    requestAnimationFrame(() => requestAnimationFrame(() => pindahKeBabPanduan(babKe)));
-  }
+    <div class="guide-chapter" id="babPanduan_${idx}" style="font-size:${fs}px;">
+      <h4><span class="guide-ch-ico">${escapeHTML(ch.ico || '📘')}</span> Bab ${idx + 1}: ${escapeHTML(ch.title)}</h4>
+      ${langkahHTML}
+    </div>
+    <div class="guide-page-nav">
+      <button type="button" class="btn-small alt" ${adaPrev ? `onclick="bukaBabPanduan(${idx - 1})"` : 'disabled'}>‹ Bab Sebelumnya</button>
+      <button type="button" class="btn-small" ${adaNext ? `onclick="bukaBabPanduan(${idx + 1})"` : 'disabled'}>Bab Berikutnya ›</button>
+    </div>
+  `, { onBack: () => bukaBukuPanduan(null) });
 }
 
 function pindahKeBabPanduan(idx) {
-  const el = document.getElementById(`babPanduan_${idx}`);
-  if (!el) return;
-  const body = document.getElementById('modalBody');
-  if (body) {
-    const top = el.offsetTop - body.offsetTop - 8;
-    body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    el.classList.remove('guide-flash');
-    void el.offsetWidth;
-    el.classList.add('guide-flash');
-    setTimeout(() => el.classList.remove('guide-flash'), 1600);
+  bukaBabPanduan(idx);
+}
+
+// Override ubahFontPanduan agar tetap di bab yang sedang dibuka
+async function ubahFontPanduan(delta) {
+  state.guideFontSize = Math.min(20, Math.max(11, (Number(state.guideFontSize) || 13) + delta));
+  await saveState(true);
+  if (_panduanBabAktif !== null) {
+    renderHalamanBabPanduan(_panduanBabAktif);
+  } else {
+    bukaBukuPanduan(null);
   }
 }
 

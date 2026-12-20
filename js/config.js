@@ -3,13 +3,28 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.6';
-const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 12:25 WIB';
+const APP_VERSION = '2.9.7';
+const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 14:00 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.6 (Rilis Terbaru)',
+    ver: 'Versi 2.9.7 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🔀 PEMISAHAN KETAT SURAH ANTAR SEMESTER (TANPA DUPLIKAT): satu surah tidak bisa masuk Sem 1 dan Sem 2 sekaligus; pembersih otomatis aman menghapus duplikat dari Sem 2 dengan tetap mempertahankan seluruh nilai & riwayat arsip Sem 1, plus menu "🔀 Atur Sem 1 / Sem 2" untuk memindahkan surah antar semester dengan aman',
+      '✏️ SEMUA 3 ROOM BISA DIEDIT & URUTAN MURID TETAP SAMA: [ Sem 1 ], [ Sem 2 ], dan [ Semua (Sem 1 | Sem 2) ] seluruhnya bisa diketuk langsung untuk mengedit nilai (langsung tersimpan ke semester pemiliknya), dilengkapi foto/avatar, klik profil, serta urutan baris murid yang konsisten di ketiga room',
+      '👑 ATURAN BORDER & WARNA EMAS PER ROOM: pilihan bingkai murid tetap tersimpan di profil, namun tampilan bingkai animasi & warna emas (Mumtaz 100%) hanya aktif pada room tempat murid tersebut sudah tuntas 100%',
+      '🛡️ ANTI LONG-PRESS SELECT & CONTEXT MENU: teks/UI aplikasi tidak lagi tersorot atau memunculkan menu konteks saat ditekan lama (kolom input, textarea, select, dan elemen editable tetap normal)',
+      '⬅️ TOMBOL BACK ANDROID BERTINGKAT & KONFIRMASI KELUAR: menutup dialog/modal atau mundur 1 tingkat lebih dulu; jika sudah di Tabel utama, muncul konfirmasi "Yakin ingin keluar dari aplikasi?" dengan tombol "Ya, Keluar" dan "Tidak"',
+      '📘 BUKU PANDUAN 1 BAB = 1 HALAMAN: tampilan awal berupa kartu daftar bab; ketuk 1 bab untuk membaca fokus 1 halaman lengkap dengan navigasi "← Daftar Bab", "Bab X dari Y", tombol huruf A-/A+, serta "‹ Bab Sebelumnya" / "Bab Berikutnya ›"'
+    ],
+    simplified: [
+      'Versi naik ke 2.9.7: seluruh cache-busting css/js ?v=2.9.7 dan cache service worker baru jurnal-hafalan-v2.9.7'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.6',
+    date: '20 Desember 2026 • Pukul 12:25 WIB',
     added: [
       '🛠️ FIX CARRY-OVER KOSONG: setelah "📦 Tutup Semester & Mulai Semester Baru", tabel semester baru tidak lagi kosong di hari pertama — nilai TERBAIK per blok (kunci murid_surah_range) dari seluruh tanggal carry-over (mis. seluruh capaian Al-Fajr) kini disuntikkan langsung ke catatan tanggal hari ini, sementara riwayat tanggal lama tetap tersimpan utuh untuk log historis',
       '🛠️ FIX SURAH SEMESTER 1 TERBAWA: target surah semester baru kini HANYA berisi surah carry-over (mis. Al-Fajr) — sisa target surah semester 1 tidak lagi ikut terbawa; langsung setelah masuk semester baru muncul dialog "➕ Tambah Surah" berisi surah-surah semester lama (sekali ketuk untuk menambah, lengkap dengan bloknya) plus pembuat surah custom guru (nama + blok rentang ayat per baris), dan tombol cepat yang sama ada di panel 📅 Manajemen Semester',
@@ -780,10 +795,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.6';
+  cssBingkai.href = 'css/borders.css?v=2.9.7';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.6';
+  jsBingkai.src = 'js/avatar-borders.js?v=2.9.7';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -872,7 +887,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=2.9.6';
+  s.src = 'js/v292-readonly.js?v=2.9.7';
   s.async = false;
   document.head.appendChild(s);
 })();

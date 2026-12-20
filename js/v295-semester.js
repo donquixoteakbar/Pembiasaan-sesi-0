@@ -99,6 +99,77 @@
     return best;
   }
 
+  // ---------- 1b. PEMISAHAN KETAT SURAH & DEDUPLIKASI (v2.9.7) ----------
+  function v95NormNama(nama) {
+    return String(nama || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function surahCocok(a, b) {
+    if (!a || !b) return false;
+    if (a.id && b.id && String(a.id) === String(b.id)) return true;
+    const na = v95NormNama(a.name);
+    const nb = v95NormNama(b.name);
+    return !!(na && nb && na === nb);
+  }
+
+  // Hapus aman surah duplikat dari Semester Aktif (Sem 2) bila surah tsb sudah
+  // ada di Arsip Semester 1 (by id atau nama ternormalisasi). Arsip Semester 1
+  // beserta seluruh nilai & riwayatnya TIDAK PERNAH diubah/dihapus.
+  function deduplikasiSurahSemester(st) {
+    if (!st || typeof st !== 'object') return { changed: false, removed: [] };
+    if (!Array.isArray(st.arsipSemester) || st.arsipSemester.length === 0) {
+      return { changed: false, removed: [] };
+    }
+    if (!Array.isArray(st.surahs) || st.surahs.length === 0) {
+      return { changed: false, removed: [] };
+    }
+    const arc = st.arsipSemester[0];
+    const arcSurahs = (arc && Array.isArray(arc.surahs)) ? arc.surahs : [];
+    if (arcSurahs.length === 0) return { changed: false, removed: [] };
+
+    const removed = [];
+    const filtered = st.surahs.filter(s2 => {
+      if (!s2) return false;
+      const adaDiSem1 = arcSurahs.some(s1 => surahCocok(s1, s2));
+      if (adaDiSem1) {
+        removed.push(s2.name || String(s2.id || ''));
+        return false;
+      }
+      return true;
+    });
+
+    if (removed.length > 0) {
+      st.surahs = filtered;
+      return { changed: true, removed: removed };
+    }
+    return { changed: false, removed: [] };
+  }
+
+  // Cek apakah sebuah surah sudah ada di semester lain (atau di semester sama)
+  function cekDuplikatSurah(nama, surahId, targetSem) {
+    if (typeof state === 'undefined' || !state) {
+      return { duplikat: false, semester: null, surahName: '' };
+    }
+    const kandidat = { id: surahId || '', name: nama || '' };
+    const arcs = Array.isArray(state.arsipSemester) ? state.arsipSemester : [];
+    const sem1Surahs = (arcs[0] && Array.isArray(arcs[0].surahs)) ? arcs[0].surahs : [];
+    const sem2Surahs = Array.isArray(state.surahs) ? state.surahs : [];
+
+    if (Number(targetSem) === 1) {
+      const m2 = sem2Surahs.find(s => surahCocok(s, kandidat));
+      if (m2) return { duplikat: true, semester: 'Sem 2', surahName: m2.name || nama };
+      const m1 = sem1Surahs.find(s => surahCocok(s, kandidat));
+      if (m1) return { duplikat: true, semester: 'Sem 1', surahName: m1.name || nama };
+      return { duplikat: false, semester: null, surahName: '' };
+    }
+
+    const hit1 = sem1Surahs.find(s => surahCocok(s, kandidat));
+    if (hit1) return { duplikat: true, semester: 'Sem 1', surahName: hit1.name || nama };
+    const hit2 = sem2Surahs.find(s => surahCocok(s, kandidat));
+    if (hit2) return { duplikat: true, semester: 'Sem 2', surahName: hit2.name || nama };
+    return { duplikat: false, semester: null, surahName: '' };
+  }
+
   // ---------- 1. MIGRASI AMAN & IDEMPOTEN ----------
   function migrasi(st) {
     if (!st || typeof st !== 'object') return st;
@@ -153,6 +224,11 @@
       st.carryOverSemester.marksByDate = {};
     }
     if (typeof st.carryOverSemester.dariLabel !== 'string') st.carryOverSemester.dariLabel = '';
+
+    // v2.9.7: bersihkan duplikat surah antara Sem 1 (arsip) dan Sem 2 (aktif)
+    const dedup = deduplikasiSurahSemester(st);
+    if (dedup.changed) berubah = true;
+
     return berubah;
   }
 
@@ -353,6 +429,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn alt" style="margin-bottom:0; font-size:12px;" onclick="bukaSetelanSurah()">📝 Editor Target Surah</button>' : ''}
+          ${jmlArsip > 0 ? '<button type="button" class="btn" style="margin-bottom:0; font-size:12px;" onclick="v295AturPembagianSurah()">🔀 Atur Sem 1 / Sem 2</button>' : ''}
           <button type="button" class="btn gold" style="margin-bottom:0; font-size:12px;" onclick="v295TambahSurahBuka()">➕ Tambah Surah Cepat…</button>
         </div>
       </div>
@@ -710,16 +787,134 @@
     `, { onBack: () => lihatArsip() });
   }
 
-  // ---------- 7b. TOMBOL CEPAT TAMBAH SURAH TARGET SEMESTER BARU (v2.9.6) ----------
-  // Surah carry-over otomatis menjadi target semester baru; daftar target lainnya
-  // diisi guru lewat panel ini — dipilih dari surah semester lama (arsip terbaru)
-  // atau disusun sendiri (custom guru).
+  // ---------- 7b. PENGATURAN SURAH TANPA DUPLIKAT (v2.9.7) ----------
   function surahTersediaTambahan() {
-    const sudahAda = {};
-    (state.surahs || []).forEach(s => { sudahAda[String(s.id)] = true; });
+    const sudahAda = Array.isArray(state.surahs) ? state.surahs : [];
     const arc = (state.arsipSemester || [])[0];
     const sumber = (arc && Array.isArray(arc.surahs)) ? arc.surahs : [];
-    return sumber.filter(s => s && s.name && !sudahAda[String(s.id)]);
+    return sumber.filter(s => s && s.name && !sudahAda.some(a => surahCocok(a, s)));
+  }
+
+  // Modal pengaturan pembagian surah Sem 1 vs Sem 2 (1 surah hanya di 1 semester)
+  function aturPembagianSurah() {
+    if (typeof state === 'undefined' || !state) return;
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      if (typeof showToast === 'function') showToast('👁️ Mode Pantau Rekan: pengaturan surah dinonaktifkan.');
+      return;
+    }
+    if (typeof showModal !== 'function') return;
+    migrasi(state);
+    const arc = (state.arsipSemester || [])[0];
+    if (!arc) {
+      if (typeof bukaSetelanSurah === 'function') bukaSetelanSurah();
+      return;
+    }
+    const sem1List = Array.isArray(arc.surahs) ? arc.surahs : [];
+    const sem2List = Array.isArray(state.surahs) ? state.surahs : [];
+
+    const sem1HTML = sem1List.length === 0
+      ? '<div style="font-size:11px; color:var(--muted);">Belum ada surah di Semester 1.</div>'
+      : sem1List.map(s => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
+            <div style="min-width:0;">
+              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
+              <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
+            </div>
+            <button type="button" class="btn-small alt" style="padding:4px 9px; font-size:10px; flex-shrink:0;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 2)">→ Sem 2</button>
+          </div>`).join('');
+
+    const sem2HTML = sem2List.length === 0
+      ? '<div style="font-size:11px; color:var(--muted);">Belum ada surah di Semester 2.</div>'
+      : sem2List.map(s => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
+            <div style="min-width:0;">
+              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
+              <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
+            </div>
+            <button type="button" class="btn-small alt" style="padding:4px 9px; font-size:10px; flex-shrink:0;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 1)">← Sem 1</button>
+          </div>`).join('');
+
+    showModal('🔀 Pembagian Surah Sem 1 / Sem 2', `
+      <div class="card" style="background:#eff6ff; border-color:#60a5fa; font-size:11px; color:#1e40af; line-height:1.55;">
+        <b>Aturan Tanpa Duplikat:</b> Satu surah hanya boleh berada di <b>Sem 1</b> ATAU <b>Sem 2</b> (tidak bisa ganda). Saat dipindahkan, nilai &amp; riwayat blok surah tersebut ikut terbawa aman.
+      </div>
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:6px;">Sem 1 (${sem1List.length} surah)</b>
+        ${sem1HTML}
+      </div>
+      <div class="card">
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:6px;">Sem 2 (${sem2List.length} surah)</b>
+        ${sem2HTML}
+      </div>
+    `, { onBack: () => panel() });
+  }
+
+  function salinNilaiSurahAntarHistory(srcHist, dstHist, surahId) {
+    if (!srcHist || !dstHist) return;
+    const best = nilaiTerbaikDari(srcHist);
+    const hariIni = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
+    Object.keys(best).forEach(k => {
+      const p = k.split('_');
+      if (p.length >= 3 && String(p[1]) === String(surahId) && best[k]) {
+        if (!dstHist[hariIni]) dstHist[hariIni] = { marks: {}, attendance: {}, aspek: {}, touched: true };
+        if (!dstHist[hariIni].marks) dstHist[hariIni].marks = {};
+        if (!dstHist[hariIni].marks[k]) dstHist[hariIni].marks[k] = best[k];
+      }
+    });
+    Object.keys(srcHist).forEach(ymd => {
+      const sm = (srcHist[ymd] && srcHist[ymd].marks) || {};
+      Object.keys(sm).forEach(k => {
+        const p = k.split('_');
+        if (p.length >= 3 && String(p[1]) === String(surahId) && sm[k]) {
+          if (!dstHist[ymd]) dstHist[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: true };
+          if (!dstHist[ymd].marks) dstHist[ymd].marks = {};
+          dstHist[ymd].marks[k] = sm[k];
+        }
+      });
+    });
+  }
+
+  function pindahSurahAntarSem(surahId, keSem) {
+    if (typeof state === 'undefined' || !state) return;
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) return;
+    migrasi(state);
+    const arc = (state.arsipSemester || [])[0];
+    if (!arc) return;
+    if (!Array.isArray(arc.surahs)) arc.surahs = [];
+    if (!arc.history || typeof arc.history !== 'object') arc.history = {};
+    if (!Array.isArray(state.surahs)) state.surahs = [];
+    if (!state.history || typeof state.history !== 'object') state.history = {};
+
+    if (Number(keSem) === 2) {
+      const idx = arc.surahs.findIndex(s => String(s.id) === String(surahId));
+      if (idx === -1) return;
+      const surah = arc.surahs[idx];
+      if (state.surahs.some(s => surahCocok(s, surah))) {
+        if (typeof showToast === 'function') showToast('⚠️ Surah sudah ada di Sem 2 (duplikat dicegah).', 'error');
+        return;
+      }
+      if (!confirm('Pindahkan "' + (surah.name || 'surah') + '" dari Sem 1 ke Sem 2?\n\nNilai blok surah ini ikut terbawa ke Sem 2 dan tidak akan ganda.')) return;
+      arc.surahs.splice(idx, 1);
+      state.surahs.push(v95Deep(surah));
+      salinNilaiSurahAntarHistory(arc.history, state.history, surah.id);
+      if (typeof showToast === 'function') showToast('🔀 ' + (surah.name || 'Surah') + ' dipindahkan ke Sem 2.', 'online');
+    } else {
+      const idx = state.surahs.findIndex(s => String(s.id) === String(surahId));
+      if (idx === -1) return;
+      const surah = state.surahs[idx];
+      if (arc.surahs.some(s => surahCocok(s, surah))) {
+        if (typeof showToast === 'function') showToast('⚠️ Surah sudah ada di Sem 1 (duplikat dicegah).', 'error');
+        return;
+      }
+      if (!confirm('Pindahkan "' + (surah.name || 'surah') + '" dari Sem 2 ke Sem 1?\n\nNilai blok surah ini ikut terbawa ke Sem 1 dan tidak akan ganda.')) return;
+      state.surahs.splice(idx, 1);
+      arc.surahs.push(v95Deep(surah));
+      salinNilaiSurahAntarHistory(state.history, arc.history, surah.id);
+      if (typeof showToast === 'function') showToast('🔀 ' + (surah.name || 'Surah') + ' dipindahkan ke Sem 1.', 'online');
+    }
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof saveState === 'function') saveState(false);
+    aturPembagianSurah();
   }
 
   function tambahSurahSemBaru() {
@@ -741,14 +936,14 @@
       : '<div style="font-size:11px; color:var(--muted);">Belum ada surah carry-over. Susun target semester ini di bawah.</div>';
 
     const listHTML = tersedia.length === 0
-      ? '<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Semua surah semester lama sudah menjadi target — atau susun surah baru khusus di bawah.</div>'
+      ? '<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Tidak ada surah tambahan di Sem 1 — susun surah baru khusus di bawah.</div>'
       : tersedia.map((s, i) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
             <div style="min-width:0;">
               <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
               <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
             </div>
-            <button type="button" class="btn-small" style="padding:4px 10px; font-size:10.5px; flex-shrink:0;" onclick="v295TambahSurahPilih(${i})">➕ Tambah</button>
+            <button type="button" class="btn-small" style="padding:4px 10px; font-size:10.5px; flex-shrink:0;" onclick="v295TambahSurahPilih(${i})">→ Pindah ke Sem 2</button>
           </div>`).join('');
 
     showModal('🎉 ' + v95LabelSemester(state.metaSemester) + ' — Target Surah Semester Baru', `
@@ -757,8 +952,8 @@
         <div style="margin-top:5px;">${coHTML}</div>
       </div>
       <div class="card">
-        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">➕ Tambah dari Surah Semester Lama</b>
-        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Sumber: arsip semester terakhir. Surah ditambahkan beserta seluruh blok rentangnya.</div>
+        <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">🔀 Pindahkan dari Semester 1 (Tanpa Duplikat)</b>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Satu surah hanya ada di 1 semester. Memindahkan surah akan mengeluarkannya dari Sem 1 dan memasukkannya ke Sem 2 beserta nilainya.</div>
         ${listHTML}
       </div>
       <div class="card">
@@ -773,7 +968,10 @@
         </div>
         <button type="button" class="btn alt" style="margin-bottom:0; font-size:12px;" onclick="v295TambahSurahCustom()">➕ Tambahkan Surah Custom</button>
       </div>
-      ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn" style="margin-bottom:0; font-size:12px;" onclick="bukaSetelanSurah()">📝 Editor Target Surah Lengkap</button>' : ''}
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${(state.arsipSemester || []).length ? '<button type="button" class="btn alt" style="margin-bottom:0; flex:1; font-size:12px;" onclick="v295AturPembagianSurah()">🔀 Atur Sem 1 / Sem 2</button>' : ''}
+        ${typeof bukaSetelanSurah === 'function' ? '<button type="button" class="btn" style="margin-bottom:0; flex:1; font-size:12px;" onclick="bukaSetelanSurah()">📝 Editor Target Surah</button>' : ''}
+      </div>
     `, { onBack: () => panel() });
   }
 
@@ -784,11 +982,7 @@
       if (typeof showToast === 'function') showToast('Surah sudah tidak tersedia.', 'error');
       return;
     }
-    state.surahs.push(v95Deep(s));
-    if (typeof saveState === 'function') saveState(false);
-    if (typeof renderTabel === 'function') renderTabel();
-    if (typeof showToast === 'function') showToast('➕ ' + (s.name || 'Surah') + ' ditambahkan ke target semester ini.', 'online');
-    tambahSurahSemBaru();
+    pindahSurahAntarSem(s.id, 2);
   }
 
   function tambahSurahCustom() {
@@ -800,6 +994,11 @@
       .map(x => x.trim()).filter(x => x.length > 0);
     if (!nama) { alert('Isi nama surah terlebih dahulu.'); return; }
     if (!ranges.length) { alert('Isi minimal satu blok rentang ayat (contoh: 1-10).'); return; }
+    const cek = cekDuplikatSurah(nama, null, 2);
+    if (cek.duplikat) {
+      alert('Surah "' + cek.surahName + '" sudah terdaftar di ' + cek.semester + '.\n\nSatu surah tidak boleh ada di dua semester sekaligus. Gunakan tombol "🔀 Atur Sem 1 / Sem 2" jika ingin memindahkannya.');
+      return;
+    }
     state.surahs.push({ id: 'surah_' + Date.now(), name: nama, ranges: ranges });
     if (typeof saveState === 'function') saveState(false);
     if (typeof renderTabel === 'function') renderTabel();
@@ -807,10 +1006,9 @@
     tambahSurahSemBaru();
   }
 
-  // ---------- 7c. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (v2.9.6) ----------
-  // [🟢 Sem Aktif] tabel aktif (bisa diedit) • [📦 Arsip Sem] tabel read-only
-  // semester lama • [📚 Semua (Sem 1 | Sem 2)] tabel gabungan setahun read-only
-  // dengan sekat antar-semester berlabel + persen Sem 1 / Sem 2 / Total.
+  // ---------- 7c. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (v2.9.7) ----------
+  // [ Sem 1 ] [ Sem 2 ] [ Semua (Sem 1 | Sem 2) ] — ketiga room BISA DIEDIT!
+  const v95CYCLE = ['', 'good', 'mid', 'bad', 'note'];
   const v95SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
 
   function modeTabelGuru() {
@@ -839,31 +1037,41 @@
       bar.className = 'v295-guru-sem-bar no-print';
       host.insertBefore(bar, ws);
     }
-    const arc = (state.arsipSemester || [])[0];
     const mode = modeTabelGuru();
     while (bar.firstChild) bar.removeChild(bar.firstChild);
     const lbl = document.createElement('span');
     lbl.className = 'v295-gsb-lbl';
-    lbl.textContent = '📅 Semester:';
+    lbl.textContent = '📅 Room:';
     bar.appendChild(lbl);
     [
-      { key: 'aktif', label: '🟢 Sem Aktif' },
-      { key: 'arsip', label: '📦 ' + ((arc && arc.label) || 'Arsip Sem') },
-      { key: 'semua', label: '📚 Semua (Sem 1 | Sem 2)' }
+      { key: 'arsip', label: 'Sem 1' },
+      { key: 'aktif', label: 'Sem 2' },
+      { key: 'semua', label: 'Semua (Sem 1 | Sem 2)' }
     ].forEach(t => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'v295-btn-mode' + (mode === t.key ? ' aktif' : '');
-      b.textContent = t.label; // textContent = aman XSS
+      b.textContent = t.label;
       b.addEventListener('click', function () { setModeTabelGuru(t.key); });
       bar.appendChild(b);
     });
   }
 
+  let _sudahNotifDedup = false;
   // Dipanggil dari renderTabel() (table-simak.js). Mengembalikan true bila
-  // tabel mode arsip/gabungan sudah dirender di sini (bukan tabel aktif).
+  // room Sem 1 atau Semua dirender di sini.
   function hookRenderTabel(table) {
     if (typeof state === 'undefined' || !state || !table) return false;
+    try {
+      const dedup = deduplikasiSurahSemester(state);
+      if (dedup.changed) {
+        if (typeof saveState === 'function') saveState(true);
+        if (!_sudahNotifDedup && typeof showToast === 'function') {
+          _sudahNotifDedup = true;
+          showToast('🧹 ' + dedup.removed.length + ' surah ganda dibersihkan dari Sem 2 (nilai Sem 1 aman).', 'online');
+        }
+      }
+    } catch (e) {}
     try { pasangBarTabelGuru(); } catch (e) { /* halaman tanpa workspace */ }
     const mode = modeTabelGuru();
     const arcs = state.arsipSemester || [];
@@ -876,79 +1084,291 @@
     return 'H' + att.H + ' • S' + att.S + ' • I' + att.I + ' • A' + att.A;
   }
 
-  function v95SelNilai(kunci, terbaik, kelasEkstra) {
-    const val = terbaik[kunci] || '';
-    return `<td class="cell v295-ro ${v95esc(val)}${kelasEkstra ? ' ' + kelasEkstra : ''}"><span class="mark">${v95SYMBOL[val] || ''}</span></td>`;
+  function v95SelNilaiEdit(semNum, stId, surahId, surahName, rIdx, rangeStr, val, kelasEkstra) {
+    const cls = ['cell', val || '', kelasEkstra || ''].filter(Boolean).join(' ');
+    return `<td class="${cls}" data-sem="${semNum}" data-stid="${v95esc(stId)}" data-surah-id="${v95esc(surahId)}" data-surah-name="${v95esc(surahName)}" data-ridx="${rIdx}" data-range="${v95esc(rangeStr)}"><span class="mark">${v95SYMBOL[val] || ''}</span></td>`;
   }
 
-  // Tabel read-only satu semester (arsip terbaru). Murid yang tuntas sampai
-  // batas semester arsip otomatis 100% emas + mahkota 👑.
+  // Helper avatar + aturan bingkai & warna emas PER ROOM (v2.9.7):
+  // - Pilihan border (st.bingkai) TETAP tersimpan di data profil murid.
+  // - Namun TAMPILAN bingkai animasi & warna emas hanya muncul jika isMumtaz === true
+  //   pada room yang sedang dibuka!
+  function v95AvatarMuridHTML(st, isMumtaz) {
+    const stPhoto = (typeof getStudentPhotoSrc === 'function') ? getStudentPhotoSrc(st) : '';
+    if (!stPhoto) return '';
+    const ringStyle = isMumtaz ? 'border-color:#f59e0b; box-shadow:0 0 0 1.5px rgba(245,158,11,0.5);' : '';
+    const imgHTML = `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`;
+    if (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function') {
+      return bungkusAvatarBingkai(imgHTML, st.bingkai, 30);
+    }
+    return imgHTML;
+  }
+
+  // Urutan baris murid KONSISTEN di ketiga room (Sem 1, Sem 2, Semua):
+  // selalu memakai state.students sebagai daftar kanonis + urutan #selQuickSort
+  // yang dikunci pada data semester aktif agar posisi murid tidak melompat saat pindah room.
+  function ambilDaftarMuridKonsisten(arc) {
+    const kanonis = (Array.isArray(state.students) && state.students.length)
+      ? state.students
+      : ((arc && Array.isArray(arc.students)) ? arc.students : []);
+    const searchQ = String((document.getElementById('inpQuickSearch') || {}).value || '').trim().toLowerCase();
+    const sortMode = (document.getElementById('selQuickSort') || {}).value || 'default';
+    const dayMarks = (typeof ensureDayHistory === 'function' && typeof currentDate !== 'undefined')
+      ? ((ensureDayHistory(currentDate) || {}).marks || {})
+      : {};
+    const totalAktif = (state.surahs || []).reduce((a, s) => a + ((s.ranges || []).length), 0);
+
+    let list = kanonis.map((st, origIdx) => {
+      let doneAktif = 0;
+      if (typeof hitungTuntasCount === 'function') {
+        doneAktif = hitungTuntasCount(st.id, dayMarks);
+      }
+      const pctAktif = totalAktif ? Math.round((doneAktif / totalAktif) * 100) : 0;
+      return { st: st, origIdx: origIdx, pctAktif: pctAktif };
+    });
+
+    if (searchQ) {
+      list = list.filter(x =>
+        String(x.st.name || '').toLowerCase().includes(searchQ) ||
+        String(x.st.nickname || '').toLowerCase().includes(searchQ)
+      );
+    }
+
+    if (sortMode === 'pct_desc') {
+      list.sort((a, b) => b.pctAktif - a.pctAktif || a.origIdx - b.origIdx);
+    } else if (sortMode === 'pct_asc') {
+      list.sort((a, b) => a.pctAktif - b.pctAktif || a.origIdx - b.origIdx);
+    } else if (sortMode === 'name_asc') {
+      list.sort((a, b) => String(a.st.name || '').localeCompare(String(b.st.name || '')));
+    }
+    return list;
+  }
+
+  // Simpan perubahan nilai satu sel langsung ke data semester pemiliknya (Sem 1 = arc.history, Sem 2 = state.history)
+  async function ubahNilaiSelSemester(semNum, stId, surahId, rIdx, pointEvt, tdEl) {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      if (typeof showToast === 'function') showToast('👁️ Mode Pantau Rekan (Read-Only): Nilai tidak dapat diubah.');
+      return;
+    }
+    const arc = (state.arsipSemester || [])[0];
+    if (semNum === 1 && !arc) return;
+    if (typeof tambahRipple === 'function') tambahRipple(tdEl, pointEvt);
+    if (typeof pushUndoSnapshot === 'function') pushUndoSnapshot();
+
+    const targetHist = semNum === 1
+      ? (arc.history || (arc.history = {}))
+      : (state.history || (state.history = {}));
+    const targetSurahs = semNum === 1 ? (arc.surahs || []) : (state.surahs || []);
+    const key = stId + '_' + surahId + '_' + rIdx;
+
+    const terbaikSebelum = nilaiTerbaikDari(targetHist);
+    const curVal = terbaikSebelum[key] || '';
+    const nextIdx = (v95CYCLE.indexOf(curVal) + 1) % v95CYCLE.length;
+    const nextVal = v95CYCLE[nextIdx];
+
+    // Hitung tuntas sebelum perubahan untuk selebrasi 100%
+    const totalBlok = targetSurahs.reduce((a, s) => a + ((s.ranges || []).length), 0);
+    let tuntasSebelum = 0;
+    targetSurahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
+      const v = terbaikSebelum[stId + '_' + s.id + '_' + ri];
+      if (v === 'good' || v === 'mid') tuntasSebelum++;
+    }));
+
+    // Bersihkan kunci ini dari seluruh tanggal agar nilai terbaik yang tampil selalu mengikuti ketukan guru
+    Object.keys(targetHist).forEach(ymd => {
+      if (targetHist[ymd] && targetHist[ymd].marks && targetHist[ymd].marks[key] !== undefined) {
+        delete targetHist[ymd].marks[key];
+      }
+    });
+
+    if (nextVal) {
+      let tglSimpan = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
+      if (semNum === 1) {
+        const tgls = Object.keys(targetHist).sort();
+        if (!targetHist[tglSimpan] && tgls.length) tglSimpan = tgls[tgls.length - 1];
+      }
+      if (!targetHist[tglSimpan]) {
+        targetHist[tglSimpan] = { marks: {}, attendance: {}, aspek: {}, touched: true };
+      }
+      if (!targetHist[tglSimpan].marks) targetHist[tglSimpan].marks = {};
+      targetHist[tglSimpan].marks[key] = nextVal;
+      targetHist[tglSimpan].touched = true;
+    }
+
+    // Cek apakah murid baru mencapai 100% di semester yang baru diedit
+    const terbaikSesudah = nilaiTerbaikDari(targetHist);
+    let tuntasSesudah = 0;
+    targetSurahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
+      const v = terbaikSesudah[stId + '_' + s.id + '_' + ri];
+      if (v === 'good' || v === 'mid') tuntasSesudah++;
+    }));
+
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof saveState === 'function') await saveState(false);
+
+    if (totalBlok > 0 && tuntasSebelum < totalBlok && tuntasSesudah === totalBlok) {
+      const stObj = (state.students || []).find(x => Number(x.id) === Number(stId));
+      if (typeof triggerConfetti === 'function') triggerConfetti();
+      if (typeof showToast === 'function') {
+        showToast('👑 MasyaAllah! ' + ((stObj && stObj.name) || 'Murid') + ' Mumtaz 100% di Sem ' + semNum + '!', 'online');
+      }
+    }
+  }
+
+  // Pasang interaksi klik profil + ketuk singkat edit nilai + tekan tahan Mushaf
+  function pasangInteraksiTabelSemester(table) {
+    if (!table) return;
+    table.querySelectorAll('td.name-cell').forEach(td => {
+      td.addEventListener('click', () => {
+        const stId = Number(td.getAttribute('data-stid'));
+        if (stId && typeof bukaProfilLengkapMurid === 'function') bukaProfilLengkapMurid(stId);
+      });
+    });
+
+    table.querySelectorAll('th.cell-head[data-surah-id]').forEach(th => {
+      let pressTimer = null, moved = false, longFired = false, lastTouchEnd = 0, sx = 0, sy = 0;
+      const semNum = Number(th.getAttribute('data-sem')) || 2;
+      const surahId = th.getAttribute('data-surah-id');
+      const surahName = th.getAttribute('data-surah-name');
+      const rIdx = Number(th.getAttribute('data-ridx'));
+      const rangeStr = th.getAttribute('data-range');
+      if (rIdx < 0 || !surahId) return;
+
+      const startPress = (cx, cy) => {
+        moved = false; longFired = false; sx = cx; sy = cy;
+        th.classList.add('pressing');
+        pressTimer = setTimeout(() => {
+          if (!moved) {
+            longFired = true;
+            th.classList.remove('pressing');
+            if (navigator.vibrate) navigator.vibrate(25);
+            if (typeof bukaMushafModal === 'function') bukaMushafModal(surahName, rangeStr, null, surahId, rIdx);
+          }
+        }, 480);
+      };
+      const cancelPress = () => { clearTimeout(pressTimer); th.classList.remove('pressing'); };
+      th.addEventListener('touchstart', e => { const t = e.touches[0]; startPress(t.clientX, t.clientY); }, { passive: true });
+      th.addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) { moved = true; cancelPress(); } }, { passive: true });
+      th.addEventListener('touchend', e => {
+        cancelPress(); lastTouchEnd = Date.now();
+        if (!moved && !longFired && semNum === 2 && typeof bukaNilaiMassalKolom === 'function') {
+          if (e.cancelable) e.preventDefault();
+          bukaNilaiMassalKolom(surahId, rIdx);
+        }
+      });
+      th.addEventListener('click', () => {
+        if (Date.now() - lastTouchEnd < 400) return;
+        if (!longFired && semNum === 2 && typeof bukaNilaiMassalKolom === 'function') {
+          bukaNilaiMassalKolom(surahId, rIdx);
+        }
+      });
+    });
+
+    table.querySelectorAll('td.cell[data-sem]').forEach(td => {
+      let pressTimer = null, moved = false, longFired = false, lastTouchEnd = 0, sx = 0, sy = 0;
+      const semNum = Number(td.getAttribute('data-sem')) || 2;
+      const stId = Number(td.getAttribute('data-stid'));
+      const surahId = td.getAttribute('data-surah-id');
+      const surahName = td.getAttribute('data-surah-name');
+      const rIdx = Number(td.getAttribute('data-ridx'));
+      const rangeStr = td.getAttribute('data-range');
+
+      const startPress = (cx, cy) => {
+        moved = false; longFired = false; sx = cx; sy = cy;
+        td.classList.add('pressing');
+        pressTimer = setTimeout(() => {
+          if (!moved) {
+            longFired = true;
+            td.classList.remove('pressing');
+            if (navigator.vibrate) navigator.vibrate(25);
+            if (typeof bukaMushafModal === 'function') bukaMushafModal(surahName, rangeStr, stId, surahId, rIdx);
+          }
+        }, 480);
+      };
+      const cancelPress = () => { clearTimeout(pressTimer); td.classList.remove('pressing'); };
+
+      td.addEventListener('touchstart', e => { const t = e.touches[0]; startPress(t.clientX, t.clientY); }, { passive: true });
+      td.addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) { moved = true; cancelPress(); } }, { passive: true });
+      td.addEventListener('touchend', e => {
+        cancelPress(); lastTouchEnd = Date.now();
+        if (!moved && !longFired) {
+          if (e.cancelable) e.preventDefault();
+          ubahNilaiSelSemester(semNum, stId, surahId, rIdx, e.changedTouches[0], td);
+        }
+      });
+      td.addEventListener('click', e => {
+        if (Date.now() - lastTouchEnd < 400) return;
+        if (!longFired) ubahNilaiSelSemester(semNum, stId, surahId, rIdx, e, td);
+      });
+    });
+  }
+
+  // Tabel Room Sem 1 — BISA DIEDIT langsung, urutan murid tetap sama, avatar & border/emas per room!
   function renderTabelArsip(table, arc) {
     const surahs = arc.surahs || [];
-    const students = (Array.isArray(arc.students) && arc.students.length) ? arc.students : (state.students || []);
     const hist = arc.history || {};
-    const stArsip = { surahs: surahs, history: hist, students: students, kalenderKelas: arc.kalenderKelas || { libur: [] } };
+    const studentsList = ambilDaftarMuridKonsisten(arc);
+    const stArsip = { surahs: surahs, history: hist, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
     const terbaik = nilaiTerbaikDari(hist);
     const cols = [];
-    surahs.forEach(s => (s.ranges || []).forEach((r, ri) => cols.push({ surahId: s.id, surahName: s.name, rIdx: ri, rangeStr: r })));
-    const totalCols = cols.length;
-
-    const searchQ = (document.getElementById('inpQuickSearch') || {}).value || '';
-    const q = String(searchQ).trim().toLowerCase();
-
-    let list = students.map(m => {
-      let tuntas = 0;
-      surahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
-        const v = terbaik[m.id + '_' + s.id + '_' + ri];
-        if (v === 'good' || v === 'mid') tuntas++;
+    surahs.forEach((s, si) => {
+      (s.ranges || []).forEach((r, ri) => cols.push({
+        surahId: s.id, surahName: s.name, surahIdx: si, rIdx: ri, rangeStr: r, isFirstInSurah: ri === 0
       }));
-      const pct = totalCols ? Math.round((tuntas / totalCols) * 100) : 0;
-      return { m: m, pct: pct, tuntas: tuntas, att: hitungKehadiranBersih(stArsip, m.id) };
     });
-    if (q) list = list.filter(x => String(x.m.name || '').toLowerCase().includes(q) || String(x.m.nickname || '').toLowerCase().includes(q));
-    list.sort((a, b) => b.pct - a.pct || String(a.m.name || '').localeCompare(String(b.m.name || '')));
+    const totalCols = cols.length;
 
     let theadHTML = '<thead><tr>';
     theadHTML += '<th class="num-head" rowspan="2">No</th>';
     theadHTML += '<th class="name-head" rowspan="2">Nama Murid</th>';
     surahs.forEach((s, si) => {
       const span = (s.ranges || []).length || 1;
-      theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">📦 ${v95esc(s.name)}</th>`;
+      theadHTML += `<th class="surah${si > 0 ? ' surah-div' : ''}" colspan="${span}">${v95esc(s.name)}</th>`;
     });
     theadHTML += '<th class="mark-head" rowspan="2">Capaian</th>';
     theadHTML += '</tr><tr>';
-    surahs.forEach((s, si) => {
-      (s.ranges || []).forEach((r, rIdx) => {
-        theadHTML += `<th class="cell-head${rIdx === 0 && si > 0 ? ' surah-div' : ''}">${v95esc(r)}</th>`;
-      });
+    cols.forEach(c => {
+      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}" data-sem="1" data-surah-id="${v95esc(c.surahId)}" data-surah-name="${v95esc(c.surahName)}" data-ridx="${c.rIdx}" data-range="${v95esc(c.rangeStr)}">${v95esc(c.rangeStr)}</th>`;
     });
     theadHTML += '</tr></thead>';
 
     let tbodyHTML = '<tbody>';
-    if (!list.length) {
+    if (!studentsList.length) {
       tbodyHTML += `<tr><td colspan="${totalCols + 3}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
     } else {
-      list.forEach((x, i) => {
-        const isMumtaz = totalCols > 0 && x.pct === 100;
+      studentsList.forEach((item, i) => {
+        const m = item.st;
+        let tuntas = 0;
+        cols.forEach(c => {
+          const v = terbaik[m.id + '_' + c.surahId + '_' + c.rIdx];
+          if (v === 'good' || v === 'mid') tuntas++;
+        });
+        const pct = totalCols ? Math.round((tuntas / totalCols) * 100) : 0;
+        const isMumtaz = totalCols > 0 && pct === 100;
+        const att = hitungKehadiranBersih(stArsip, m.id);
+        const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
+
         tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
         tbodyHTML += `<td class="num-cell">${i + 1}</td>`;
-        tbodyHTML += `<td class="name-cell">
-          <div class="student-name nama-tampil"><span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(x.m.nickname || x.m.name || '-')}</span></div>
-          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(x.att))}</span></div>
+        tbodyHTML += `<td class="name-cell" data-stid="${v95esc(m.id)}">
+          <div class="student-name nama-tampil">${avatarHTML}<span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(m.nickname || m.name || '-')}</span></div>
+          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${tuntas}/${totalCols} • ${v95esc(v95KehadiranRingkas(att))}</span></div>
         </td>`;
         cols.forEach(c => {
-          const kelas = c.rIdx === 0 && surahs.findIndex(s => String(s.id) === String(c.surahId)) > 0 ? 'surah-div' : '';
-          tbodyHTML += v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik, kelas);
+          const kelas = (c.isFirstInSurah && c.surahIdx > 0) ? 'surah-div' : '';
+          const val = terbaik[m.id + '_' + c.surahId + '_' + c.rIdx] || '';
+          tbodyHTML += v95SelNilaiEdit(1, m.id, c.surahId, c.surahName, c.rIdx, c.rangeStr, val, kelas);
         });
         tbodyHTML += `<td class="pct-cell">
-          <div class="pct-bar" style="width:${x.pct}%;"></div>
-          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${x.pct}%</b>
+          <div class="pct-bar" style="width:${pct}%;"></div>
+          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${pct}%</b>
         </td>`;
         tbodyHTML += '</tr>';
       });
     }
     tbodyHTML += '</tbody>';
     table.innerHTML = theadHTML + tbodyHTML;
+    pasangInteraksiTabelSemester(table);
   }
 
   // Pastikan lebar & garis emas sekat antar-semester 100% identik antara thead (.sem-divider)
@@ -986,16 +1406,15 @@
     document.head.appendChild(st);
   }
 
-  // Tabel gabungan setahun penuh (read-only): kolom surah Semester 1 di kiri,
-  // SEKAT vertikal tebal berlabel "SEM 1 | SEM 2", lalu kolom surah Semester 2
-  // di kanan, ditutup kolom persen Sem 1 / Sem 2 / Total.
+  // Tabel Room Semua (Sem 1 | Sem 2) — BISA DIEDIT langsung di kedua sisi!
+  // Garis sekat surah & semester 100% lurus, urutan murid konsisten, avatar & border/emas per room.
   function renderTabelGabungan(table, arc) {
     pastikanStyleDividerV295();
     const surah1 = arc.surahs || [];
     const surah2 = state.surahs || [];
-    const students = (Array.isArray(arc.students) && arc.students.length) ? arc.students : (state.students || []);
+    const studentsList = ambilDaftarMuridKonsisten(arc);
     const hist1 = arc.history || {};
-    const stArsip = { surahs: surah1, history: hist1, students: students, kalenderKelas: arc.kalenderKelas || { libur: [] } };
+    const stArsip = { surahs: surah1, history: hist1, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
     const terbaik1 = nilaiTerbaikDari(hist1);
     const terbaik2 = nilaiTerbaikDari(state.history || {});
 
@@ -1003,23 +1422,15 @@
     surah1.forEach((s, si) => {
       const ranges = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges : [null];
       ranges.forEach((r, ri) => cols1.push({
-        surahId: s.id,
-        surahName: s.name,
-        surahIdx: si,
-        rIdx: r === null ? -1 : ri,
-        rangeStr: r === null ? '-' : r,
-        isFirstInSurah: ri === 0
+        surahId: s.id, surahName: s.name, surahIdx: si,
+        rIdx: r === null ? -1 : ri, rangeStr: r === null ? '-' : r, isFirstInSurah: ri === 0
       }));
     });
     surah2.forEach((s, si) => {
       const ranges = (Array.isArray(s.ranges) && s.ranges.length) ? s.ranges : [null];
       ranges.forEach((r, ri) => cols2.push({
-        surahId: s.id,
-        surahName: s.name,
-        surahIdx: si,
-        rIdx: r === null ? -1 : ri,
-        rangeStr: r === null ? '-' : r,
-        isFirstInSurah: ri === 0
+        surahId: s.id, surahName: s.name, surahIdx: si,
+        rIdx: r === null ? -1 : ri, rangeStr: r === null ? '-' : r, isFirstInSurah: ri === 0
       }));
     });
     const realCols1 = cols1.filter(c => c.rIdx >= 0);
@@ -1027,24 +1438,6 @@
     const total1 = realCols1.length, total2 = realCols2.length;
     const span1 = cols1.length, span2 = cols2.length;
     const totalGridCols = span1 + span2 + 6; // No + Nama + sem1 + Divider + sem2 + Sem1 + Sem2 + Total
-
-    const searchQ = (document.getElementById('inpQuickSearch') || {}).value || '';
-    const q = String(searchQ).trim().toLowerCase();
-
-    let list = students.map(m => {
-      let t1 = 0, t2 = 0;
-      realCols1.forEach(c => { const v = terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t1++; });
-      realCols2.forEach(c => { const v = terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t2++; });
-      const p1 = total1 ? Math.round((t1 / total1) * 100) : -1;
-      const p2 = total2 ? Math.round((t2 / total2) * 100) : -1;
-      const pT = (total1 + total2) ? Math.round(((t1 + t2) / (total1 + total2)) * 100) : 0;
-      const a1 = hitungKehadiranBersih(stArsip, m.id);
-      const a2 = hitungKehadiranBersih(state, m.id);
-      const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A };
-      return { m: m, t1: t1, t2: t2, p1: p1, p2: p2, pT: pT, att: att };
-    });
-    if (q) list = list.filter(x => String(x.m.name || '').toLowerCase().includes(q) || String(x.m.nickname || '').toLowerCase().includes(q));
-    list.sort((a, b) => b.pT - a.pT || String(a.m.name || '').localeCompare(String(b.m.name || '')));
 
     let theadHTML = '<thead><tr>';
     theadHTML += '<th class="num-head" rowspan="2">No</th>';
@@ -1063,49 +1456,62 @@
     theadHTML += '<th class="mark-head" rowspan="2" style="min-width:52px;">Total</th>';
     theadHTML += '</tr><tr>';
     cols1.forEach(c => {
-      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}">${v95esc(c.rangeStr)}</th>`;
+      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}" data-sem="1" data-surah-id="${v95esc(c.surahId)}" data-surah-name="${v95esc(c.surahName)}" data-ridx="${c.rIdx}" data-range="${v95esc(c.rangeStr)}">${v95esc(c.rangeStr)}</th>`;
     });
     cols2.forEach(c => {
-      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}">${v95esc(c.rangeStr)}</th>`;
+      theadHTML += `<th class="cell-head${c.isFirstInSurah && c.surahIdx > 0 ? ' surah-div' : ''}" data-sem="2" data-surah-id="${v95esc(c.surahId)}" data-surah-name="${v95esc(c.surahName)}" data-ridx="${c.rIdx}" data-range="${v95esc(c.rangeStr)}">${v95esc(c.rangeStr)}</th>`;
     });
     theadHTML += '</tr></thead>';
 
     let tbodyHTML = '<tbody>';
-    if (!list.length) {
+    if (!studentsList.length) {
       tbodyHTML += `<tr><td colspan="${totalGridCols}" style="padding:24px; color:var(--muted); font-size:13px;">Tidak ada nama murid yang cocok.</td></tr>`;
     } else {
-      list.forEach((x, i) => {
-        const isMumtaz = (total1 + total2) > 0 && x.pT === 100;
+      studentsList.forEach((item, i) => {
+        const m = item.st;
+        let t1 = 0, t2 = 0;
+        realCols1.forEach(c => { const v = terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t1++; });
+        realCols2.forEach(c => { const v = terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx]; if (v === 'good' || v === 'mid') t2++; });
+        const p1 = total1 ? Math.round((t1 / total1) * 100) : -1;
+        const p2 = total2 ? Math.round((t2 / total2) * 100) : -1;
+        const pT = (total1 + total2) ? Math.round(((t1 + t2) / (total1 + total2)) * 100) : 0;
+        const isMumtaz = (total1 + total2) > 0 && pT === 100;
+        const a1 = hitungKehadiranBersih(stArsip, m.id);
+        const a2 = hitungKehadiranBersih(state, m.id);
+        const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A };
+        const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
+
         tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
         tbodyHTML += `<td class="num-cell">${i + 1}</td>`;
-        tbodyHTML += `<td class="name-cell">
-          <div class="student-name nama-tampil"><span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(x.m.nickname || x.m.name || '-')}</span></div>
-          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(x.att))}</span></div>
+        tbodyHTML += `<td class="name-cell" data-stid="${v95esc(m.id)}">
+          <div class="student-name nama-tampil">${avatarHTML}<span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${v95esc(m.nickname || m.name || '-')}</span></div>
+          <div class="subtext"><span style="font-size:9.5px; color:var(--muted);">${v95esc(v95KehadiranRingkas(att))}</span></div>
         </td>`;
         cols1.forEach(c => {
           const kelas = (c.isFirstInSurah && c.surahIdx > 0) ? 'surah-div' : '';
           tbodyHTML += c.rIdx >= 0
-            ? v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik1, kelas)
-            : `<td class="cell v295-ro${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
+            ? v95SelNilaiEdit(1, m.id, c.surahId, c.surahName, c.rIdx, c.rangeStr, terbaik1[m.id + '_' + c.surahId + '_' + c.rIdx] || '', kelas)
+            : `<td class="cell${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
         });
         tbodyHTML += '<td class="sem-divider-body" aria-hidden="true"></td>';
         cols2.forEach(c => {
           const kelas = (c.isFirstInSurah && c.surahIdx > 0) ? 'surah-div' : '';
           tbodyHTML += c.rIdx >= 0
-            ? v95SelNilai(x.m.id + '_' + c.surahId + '_' + c.rIdx, terbaik2, kelas)
-            : `<td class="cell v295-ro${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
+            ? v95SelNilaiEdit(2, m.id, c.surahId, c.surahName, c.rIdx, c.rangeStr, terbaik2[m.id + '_' + c.surahId + '_' + c.rIdx] || '', kelas)
+            : `<td class="cell${kelas ? ' ' + kelas : ''}"><span class="mark"></span></td>`;
         });
-        tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t1}/${total1}<br>${x.p1 < 0 ? '–' : x.p1 + '%'}</td>`;
-        tbodyHTML += `<td class="pct-cell v295-pct-sub">${x.t2}/${total2}<br>${x.p2 < 0 ? '–' : x.p2 + '%'}</td>`;
+        tbodyHTML += `<td class="pct-cell v295-pct-sub">${t1}/${total1}<br>${p1 < 0 ? '–' : p1 + '%'}</td>`;
+        tbodyHTML += `<td class="pct-cell v295-pct-sub">${t2}/${total2}<br>${p2 < 0 ? '–' : p2 + '%'}</td>`;
         tbodyHTML += `<td class="pct-cell">
-          <div class="pct-bar" style="width:${Math.max(0, x.pT)}%;"></div>
-          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${x.pT}%</b>
+          <div class="pct-bar" style="width:${Math.max(0, pT)}%;"></div>
+          <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${pT}%</b>
         </td>`;
         tbodyHTML += '</tr>';
       });
     }
     tbodyHTML += '</tbody>';
     table.innerHTML = theadHTML + tbodyHTML;
+    pasangInteraksiTabelSemester(table);
   }
 
   // ---------- 8. WIZARD: LANJUTKAN DARI KELAS / SEMESTER SEBELUMNYA ----------
@@ -1256,6 +1662,8 @@
   // ---------- Ekspor API & pemasangan ----------
   window.V295Semester = {
     migrasi: migrasi,
+    deduplikasiSurahSemester: deduplikasiSurahSemester,
+    cekDuplikatSurah: cekDuplikatSurah,
     saranTA: v95SaranTA,
     labelSemester: v95LabelSemester,
     adalahTanggalLibur: adalahTanggalLibur,
@@ -1284,8 +1692,10 @@
   window.v295EksekusiTarikCloud = eksekusiTarikCloud;
   window.v295PilihKelasCloud = pilihKelasCloud;
   window.v295LanjutkanBatal = lanjutkanBatal;
-  // v2.9.6: tombol cepat tambah surah target semester baru
+  // v2.9.6 / v2.9.7: pengaturan surah tanpa duplikat antar semester
   window.v295TambahSurahBuka = tambahSurahSemBaru;
   window.v295TambahSurahPilih = tambahSurahPilih;
   window.v295TambahSurahCustom = tambahSurahCustom;
+  window.v295AturPembagianSurah = aturPembagianSurah;
+  window.v295PindahSurahAntarSem = pindahSurahAntarSem;
 })();

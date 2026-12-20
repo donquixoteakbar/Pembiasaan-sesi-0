@@ -201,9 +201,12 @@ function renderTabel() {
           ? 'border-color:#94a3b8;'
           : '';
 
-      // v2.5: avatar dibungkus bingkai animasi pilihan murid (jika ada)
+      // v2.9.7: pilihan bingkai tetap tersimpan di st.bingkai, namun TAMPILAN
+      // bingkai animasi & warna emas hanya muncul jika murid tuntas 100% di room ini.
       const avatarHTML = stPhoto
-        ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`, st.bingkai, 30)
+        ? (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function'
+            ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`, st.bingkai, 30)
+            : `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`)
         : '';
 
       tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;

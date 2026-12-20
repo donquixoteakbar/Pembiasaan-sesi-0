@@ -362,7 +362,12 @@ function bukaSetelanSurah() {
 
   showModal('📖 Target Surah & Bank Metode Ummi', `
     ${!isPeerReadOnlyMode ? `
-      <button type="button" class="btn gold" onclick="bukaBankPresetUmmi(30)">📚 Pilih dari Bank Preset Metode Ummi (Juz 1–30)</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <button type="button" class="btn gold" style="flex:1; margin-bottom:0;" onclick="bukaBankPresetUmmi(30)">📚 Bank Preset Metode Ummi (Juz 1–30)</button>
+        ${(Array.isArray(state.arsipSemester) && state.arsipSemester.length > 0 && typeof v295AturPembagianSurah === 'function')
+          ? '<button type="button" class="btn alt" style="flex:1; margin-bottom:0;" onclick="v295AturPembagianSurah()">🔀 Atur Sem 1 / Sem 2</button>'
+          : ''}
+      </div>
 
       <div class="card">
         <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">+ Tambah Surah Manual</b>
@@ -384,6 +389,14 @@ async function tambahSurahManual() {
   const name = (document.getElementById('inManualSurahName').value || '').trim();
   const rRaw = (document.getElementById('inManualSurahRanges').value || '').trim();
   if (!name || !rRaw) { alert('Isi nama surah dan blok ayatnya.'); return; }
+  // v2.9.7: cegah duplikat surah di Sem 1 dan Sem 2
+  if (window.V295Semester && typeof window.V295Semester.cekDuplikatSurah === 'function') {
+    const cek = window.V295Semester.cekDuplikatSurah(name, null, 2);
+    if (cek.duplikat) {
+      alert(`Surah "${cek.surahName}" sudah terdaftar di ${cek.semester}.\n\nSatu surah tidak boleh ada di dua semester sekaligus. Gunakan tombol "🔀 Atur Sem 1 / Sem 2" jika ingin memindahkannya.`);
+      return;
+    }
+  }
   const ranges = rRaw.split(',').map(x => x.trim()).filter(x => x !== '');
   state.surahs.push({
     id: 's_' + Date.now().toString(36),
@@ -494,17 +507,42 @@ async function terapkanPresetUmmi(juzNum, mode) {
     return;
   }
 
+  // v2.9.7: cegah duplikat dengan surah di Sem 1 (arsip)
+  let dilewati = [];
+  let bersih = selected;
+  if (window.V295Semester && typeof window.V295Semester.cekDuplikatSurah === 'function') {
+    bersih = [];
+    selected.forEach(item => {
+      const cek = window.V295Semester.cekDuplikatSurah(item.name, null, 2);
+      const adaDiSem1 = cek.duplikat && cek.semester === 'Sem 1';
+      const adaDiSem2 = mode === 'append' && cek.duplikat && cek.semester === 'Sem 2';
+      if (adaDiSem1 || adaDiSem2) {
+        dilewati.push(`${item.name} (${cek.semester})`);
+      } else {
+        bersih.push(item);
+      }
+    });
+    if (bersih.length === 0) {
+      alert(`Semua surah yang dipilih sudah terdaftar di semester lain/aktif:\n• ${dilewati.join('\n• ')}\n\nSatu surah tidak boleh ganda antar semester.`);
+      return;
+    }
+  }
+
   if (mode === 'replace') {
     if (!confirm('Ganti seluruh daftar surah saat ini dengan surah pilihan dari Juz ' + juzNum + '?')) return;
-    state.surahs = selected;
+    state.surahs = bersih;
   } else {
-    state.surahs = [...(state.surahs || []), ...selected];
+    state.surahs = [...(state.surahs || []), ...bersih];
   }
 
   renderTabel();
   await saveState(false);
   bukaSetelanSurah();
-  showToast(`✅ ${selected.length} surah Juz ${juzNum} berhasil dimuat!`);
+  if (dilewati.length > 0) {
+    showToast(`✅ ${bersih.length} surah dimuat (${dilewati.length} dilewati agar tidak duplikat).`, 'online');
+  } else {
+    showToast(`✅ ${bersih.length} surah Juz ${juzNum} berhasil dimuat!`);
+  }
 }
 
 // ==========================================
