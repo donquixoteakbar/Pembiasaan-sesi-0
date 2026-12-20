@@ -1,0 +1,31 @@
+# AI_GUIDE.md — Panduan Kerja 3 AI (Jurnal Hafalan Al-Qur'an Pro)
+
+Repositori: `donquixoteakbar/Pembiasaan-sesi-0`
+Live Web: `https://donquixoteakbar.github.io/Pembiasaan-sesi-0/`
+Backend: Cloudflare Worker (`jurnal-hafalan-api.donquixoteakbar70.workers.dev`) + D1
+
+## 1. Pembagian Tugas 3 AI (Alur Estafet)
+- **Gemini (Arsitek & Auditor):** Desain fitur, audit bug/keamanan/syntax, cek live HTTP status, dan menulis prompt kerja.
+- **chat.z.ai (Backend & Logic):** `js/storage.js`, `js/auth-portals.js`, `js/app.js`, `js/table-simak.js`, `js/v29-addon.js`, `js/v292-addon.js`, Cloudflare Worker/D1, PWA (`sw.js`, `manifest.json`), migrasi data/semester, bump versi (`APP_VERSION`, `?v=`, `CACHE_NAME`, `CHANGELOG_DATA`).
+- **Google AI Studio (Frontend & UI):** Tampilan responsif HP/tablet/laptop, layout ramah keluarga di `lihat.html` & `wali.html`, CSS/UX, aksesibilitas.
+
+## 2. Aturan Wajib (Semua AI)
+1. **Selalu `pull` branch `main` terbaru** sebelum mengubah file.
+2. **Jangan timpa proyek web** dengan scaffold Android/Kotlin/Gradle (proyek ini adalah web statis GitHub Pages).
+3. **Jangan sentuh `.github/workflows/`** (izin `ZAI-OAuth` tidak mencakup `Workflows`).
+4. **Privasi `wali.html`:** Pada bagian *Perlu Dibimbing Lebih (< 50%)*, **hanya tampilkan jumlah murid** (jangan tampilkan daftar nama murid lain).
+5. **Navigasi `lihat.html` & `wali.html`:** Gunakan pola **Menu Tombol → Halaman Penuh** dengan tombol `← Kembali` + URL hash/history Back, responsif HP/tablet/laptop, `safe-area-inset`, `@media print` utuh, dan **jangan pakai `user-scalable=no`**.
+6. **Keamanan & Kompatibilitas:** Gunakan `escapeHTML`/`textContent` untuk teks dari data (cegah XSS). Pertahankan ID penting (`#app`, `#tabWali`) dan kompatibilitas dengan `js/v292-readonly.js`.
+7. **Verifikasi sebelum push:** Pastikan tidak ada syntax error (`node --check`), semua `?v=` dan `CACHE_NAME` di `sw.js` konsisten saat ganti versi.
+8. **File Preview AI Studio:** `package.json`, `server.js`, `bun.lock`, dan `metadata.json` hanya untuk preview AI Studio Build; tidak memengaruhi GitHub Pages dan aman dibiarkan.
+
+## 3. Peta File Utama
+- `index.html` — Aplikasi utama guru (input setoran, simak, kalender, setelan, manajemen semester)
+- `lihat.html` — Tampilan *read-only* murid/umum
+- `wali.html` — Tampilan *read-only* orang tua / wali kelas (ramah keluarga)
+- `js/config.js` — Versi (`APP_VERSION`), changelog (`CHANGELOG_DATA`), & loader `v292-readonly.js`
+- `js/storage.js` — Sinkronisasi Cloudflare Worker/D1 & backup `.JSON`
+- `manifest.json` & `sw.js` — Konfigurasi PWA & cache offline
+
+## 4. Konteks Pengguna
+- Pemilik proyek mengembangkan aplikasi **hanya lewat HP Android** — selalu berikan instruksi & langkah yang ramah mobile (tanpa asumsi PC/laptop).
