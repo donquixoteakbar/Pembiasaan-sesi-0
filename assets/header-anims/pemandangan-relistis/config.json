@@ -1,0 +1,33 @@
+{
+  "id": "pemandangan-realistis-v2",
+  "label": "Pemandangan & Awan Di Belakang Gunung (v2)",
+  "type": "scene-parallax-clouds",
+  "background": "bg.jpg",
+  "foreground": "fg-gunung.png",
+  "layers": [
+    {
+      "file": "asap-1.png",
+      "mode": "drift-right-far",
+      "duration": 42,
+      "opacity": 0.62,
+      "top": "-20%",
+      "width": "72%"
+    },
+    {
+      "file": "asap-2.png",
+      "mode": "drift-left-far",
+      "duration": 58,
+      "opacity": 0.48,
+      "top": "-8%",
+      "width": "68%"
+    },
+    {
+      "file": "asap-1.png",
+      "mode": "drift-right-high",
+      "duration": 68,
+      "opacity": 0.36,
+      "top": "4%",
+      "width": "58%"
+    }
+  ]
+}

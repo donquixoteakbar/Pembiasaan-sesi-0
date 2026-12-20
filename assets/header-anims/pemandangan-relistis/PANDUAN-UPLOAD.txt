@@ -1,0 +1,13 @@
+PANDUAN UPLOAD ANIMASI HEADER v2: pemandangan-realistis-v2
+=========================================================
+
+Perbaikan v2:
+- Awan asap lebih tinggi di langit, lebih kecil/jauh, dan bergerak lebih pelan.
+- Ditambahkan lapisan fg-gunung.png (gunung & danau transparan) agar awan
+  bergerak DI BELAKANG gunung (efek parallax realistis).
+
+Cara upload:
+1. Ekstrak pemandangan-realistis-v2.zip di HP.
+2. Upload seluruh folder ke GitHub di:
+   assets/header-anims/pemandangan-realistis-v2/
+3. Buka preview.html di browser HP untuk lihat efek parallax barunya.

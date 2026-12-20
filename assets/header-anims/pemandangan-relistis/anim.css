@@ -1,0 +1,107 @@
+/* Animasi Header v2: Awan Asap Realistis DI BELAKANG Gunung */
+.hdr-anim-pemandangan {
+  position: relative;
+  overflow: hidden;
+  background-color: #0f5691;
+  background-image: url('./bg.jpg');
+  background-size: cover;
+  background-position: center 62%;
+  isolation: isolate;
+}
+
+/* Lapisan 1: Awan asap di langit (DI BELAKANG gunung!) */
+.hdr-smoke-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.hdr-smoke-layer img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Lebih tinggi, lebih kecil (tampak jauh), dan lebih pelan */
+.hdr-smoke-1 {
+  top: -32%;
+  left: -10%;
+  width: 72%;
+  height: auto;
+  opacity: 0.60;
+  animation: cloudFarRight 42s linear infinite;
+}
+
+.hdr-smoke-2 {
+  top: -16%;
+  left: 35%;
+  width: 68%;
+  height: auto;
+  opacity: 0.46;
+  animation: cloudFarLeft 58s linear infinite;
+}
+
+.hdr-smoke-3 {
+  top: 2%;
+  left: -35%;
+  width: 56%;
+  height: auto;
+  opacity: 0.34;
+  animation: cloudHighRight 70s linear infinite;
+}
+
+/* Lapisan 2: Potongan gunung & danau transparan (DI DEPAN awan!) */
+.hdr-fg-mountain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: url('./fg-gunung.png');
+  background-size: cover;
+  background-position: center 62%;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Lapisan 3: Tint tipis agar teks putih tetap tajam terbaca */
+.hdr-anim-pemandangan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 36, 70, 0.42) 0%,
+    rgba(8, 46, 86, 0.18) 58%,
+    rgba(6, 26, 48, 0.34) 100%
+  );
+}
+
+/* Lapisan 4: Konten logo, teks & tombol header */
+.hdr-anim-pemandangan > *:not(.hdr-smoke-layer):not(.hdr-fg-mountain) {
+  position: relative;
+  z-index: 4;
+}
+
+@keyframes cloudFarRight {
+  0%   { transform: translate3d(-55%, 0px, 0); }
+  100% { transform: translate3d(135%, 0px, 0); }
+}
+
+@keyframes cloudFarLeft {
+  0%   { transform: translate3d(95%, 0px, 0); }
+  100% { transform: translate3d(-115%, 0px, 0); }
+}
+
+@keyframes cloudHighRight {
+  0%   { transform: translate3d(-45%, 0px, 0); }
+  100% { transform: translate3d(150%, 0px, 0); }
+}
