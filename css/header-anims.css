@@ -48,7 +48,7 @@
 body[data-header-anim="off"] #threeBgCanvas,
 body[data-header-anim="fajar-emas-masjidil-haram"] #threeBgCanvas,
 body[data-header-anim="malam-ramadhan-lampion"] #threeBgCanvas,
-body[data-header-anim="pemandangan-relistis"] #threeBgCanvas,
+body[data-header-anim="pemandangan-realistis"] #threeBgCanvas,
 body[data-header-anim="taman-sakura"] #threeBgCanvas,
 body[data-header-anim="header-8-split-flap-clock"] #threeBgCanvas,
 body[data-header-anim-custom="1"] #threeBgCanvas {
@@ -61,8 +61,8 @@ body[data-header-anim="hijaiyah-bawaan"] .header-anim-mount {
   display: none;
 }
 
-/* Scoped overrides agar semua tema folder memenuhi tinggi .app-header tanpa distorsi preview card */
-.header-anim-mount > .jh-header,
+/* Scoped overrides agar tema latar memenuhi .app-header tanpa distorsi preview card */
+body:not([data-header-anim="header-8-split-flap-clock"]) .header-anim-mount > .jh-header,
 .header-anim-mount > .hdr-anim-ramadhan,
 .header-anim-mount > .hdr-anim-pemandangan,
 .header-anim-mount > .hdr-anim-sakura {
@@ -87,32 +87,98 @@ body[data-header-anim="hijaiyah-bawaan"] .header-anim-mount {
   display: none !important;
 }
 
-/* Khusus Split-Flap Clock di header ringkas: skala proporsional & tidak memotong bezel */
-.header-anim-mount > .jh-header#splitFlapHeader {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: default !important;
-}
-
-.header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
-  height: 100% !important;
-  width: auto !important;
-  max-width: 100% !important;
-  aspect-ratio: 16 / 7;
-}
-
 /* Pastikan teks header tetap kontras tajam di atas animasi latar terang maupun gelap */
-body[data-header-anim-custom="1"] .app-header .header-glass-overlay {
+body[data-header-anim-custom="1"]:not([data-header-anim="header-8-split-flap-clock"]) .app-header .header-glass-overlay {
   background: linear-gradient(90deg, rgba(15, 23, 42, 0.50) 0%, rgba(15, 23, 42, 0.24) 65%, rgba(15, 23, 42, 0.34) 100%);
-}
-
-body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.56) 0%, rgba(15, 23, 42, 0.20) 58%, rgba(15, 23, 42, 0.42) 100%);
 }
 
 body[data-header-anim="fajar-emas-masjidil-haram"] .app-header .header-glass-overlay {
   background: linear-gradient(90deg, rgba(28, 19, 10, 0.54) 0%, rgba(28, 19, 10, 0.24) 65%, rgba(28, 19, 10, 0.32) 100%);
+}
+
+/* =========================================================
+   KHUSUS SPLIT-FLAP CLOCK: TATA LETAK 2 BARIS (TANPA OVERLAP)
+   Baris atas : Logo, nama sekolah, kelas, guru, foto & fullscreen
+   Baris bawah: Papan jam Split-Flap utuh & proporsional
+   ========================================================= */
+body[data-header-anim="header-8-split-flap-clock"] .app-header {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+}
+
+body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
+  order: 1;
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 12px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.74) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body[data-header-anim="header-8-split-flap-clock"] .app-header .header-anim-mount {
+  order: 2;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2;
+  width: 100% !important;
+  height: auto !important;
+  overflow: hidden !important;
+  display: block !important;
+  background: #e7e1d7;
+}
+
+body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 7 !important;
+  min-height: 0 !important;
+  max-height: 220px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  cursor: default !important;
+}
+
+body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
+  height: 100% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 16 / 7 !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 520px) {
+  body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
+    padding: 8px 10px;
+  }
+
+  body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader {
+    max-height: none !important;
+    aspect-ratio: 16 / 7 !important;
+  }
+
+  body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+  }
 }
 
 /* Pilihan kartu di modal Setelan -> Animasi Header */

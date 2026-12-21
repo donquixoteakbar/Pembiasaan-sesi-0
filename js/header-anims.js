@@ -8,77 +8,116 @@
 
   const STORAGE_KEY = 'jhp_header_anim';
   const BASE_PATH = 'assets/header-anims';
-  const MANIFEST_URL = BASE_PATH + '/index.json?v=2.9.8';
+  const MANIFEST_URL = BASE_PATH + '/index.json?v=2.9.8.1';
   const CSS_LINK_ATTR = 'data-header-anim-css';
   const DEFAULT_ID = 'hijaiyah-bawaan';
+  const ASSET_VER = '2.9.8.1';
+
+  const THEME_META = {
+    'hijaiyah-bawaan': {
+      desc: 'Animasi 3D Three.js bawaan aplikasi.',
+      renderer: 'builtin',
+      icon: '✨'
+    },
+    'fajar-emas-masjidil-haram': {
+      desc: 'Panorama udara fajar emas, sinar matahari, awan, kabut & merpati.',
+      folder: 'fajar-emas-masjidil-haram',
+      css: 'anim.css',
+      renderer: 'fajar-masjidil-haram',
+      icon: '🕌'
+    },
+    'malam-ramadhan-lampion': {
+      desc: 'Langit safir berbintang berkelip pelan dengan 3 lentera emas berayun.',
+      folder: 'malam-ramadhan-lampion',
+      css: 'anim.css',
+      renderer: 'ramadhan-lanterns',
+      icon: '🌙'
+    },
+    'pemandangan-realistis': {
+      aliasIds: ['pemandangan-relistis'],
+      desc: 'Parallax awan asap bergerak lembut di belakang puncak gunung.',
+      folder: 'pemandangan-realistis',
+      css: 'anim.css',
+      renderer: 'mountain-parallax',
+      icon: '🏔️'
+    },
+    'taman-sakura': {
+      desc: 'Langit biru cerah berbingkai sakura dengan 7 kelopak melayang.',
+      folder: 'taman-sakura',
+      css: 'anim.css',
+      renderer: 'sakura-petals',
+      icon: '🌸'
+    },
+    'header-8-split-flap-clock': {
+      desc: 'Papan jadwal & jam mekanik flip-clock 3D real-time.',
+      folder: 'header-8-split-flap-clock',
+      css: 'anim.css',
+      script: 'splitflap.js',
+      renderer: 'split-flap-clock',
+      icon: '🕰️'
+    },
+    'off': {
+      desc: 'Matikan semua animasi header agar ringan & hemat baterai.',
+      renderer: 'off',
+      icon: '⛔'
+    }
+  };
 
   const FALLBACK_MANIFEST = {
-    version: '2.9.8',
+    version: 1,
     default: DEFAULT_ID,
-    themes: [
-      {
-        id: 'hijaiyah-bawaan',
-        label: 'Hijaiyah (Bawaan)',
-        desc: 'Animasi 3D Three.js bawaan aplikasi.',
-        type: 'builtin',
-        icon: '✨'
-      },
-      {
-        id: 'fajar-emas-masjidil-haram',
-        label: 'Fajar Emas Masjidil Haram',
-        desc: 'Panorama udara fajar emas, sinar matahari, awan, kabut & merpati.',
-        folder: 'fajar-emas-masjidil-haram',
-        css: 'anim.css',
-        type: 'fajar-masjidil-haram',
-        icon: '🕌'
-      },
-      {
-        id: 'malam-ramadhan-lampion',
-        label: 'Malam Ramadhan & Lentera Emas',
-        desc: 'Langit safir berbintang berkelip pelan dengan 3 lentera emas berayun.',
-        folder: 'malam-ramadhan-lampion',
-        css: 'anim.css',
-        type: 'ramadhan-lanterns',
-        icon: '🌙'
-      },
-      {
-        id: 'pemandangan-relistis',
-        aliasIds: ['pemandangan-realistis'],
-        label: 'Pemandangan Gunung & Danau',
-        desc: 'Parallax awan asap bergerak lembut di belakang puncak gunung.',
-        folder: 'pemandangan-relistis',
-        css: 'anim.css',
-        type: 'mountain-parallax',
-        icon: '🏔️'
-      },
-      {
-        id: 'taman-sakura',
-        label: 'Taman Sakura & Kelopak Melayang',
-        desc: 'Langit biru cerah berbingkai sakura dengan 7 kelopak melayang.',
-        folder: 'taman-sakura',
-        css: 'anim.css',
-        type: 'sakura-petals',
-        icon: '🌸'
-      },
-      {
-        id: 'header-8-split-flap-clock',
-        label: 'Papan Jam Split-Flap',
-        desc: 'Papan jadwal & jam mekanik flip-clock 3D real-time.',
-        folder: 'header-8-split-flap-clock',
-        css: 'anim.css',
-        script: 'splitflap.js',
-        type: 'split-flap-clock',
-        icon: '🕰️'
-      },
-      {
-        id: 'off',
-        label: 'Nonaktif',
-        desc: 'Matikan semua animasi header agar ringan & hemat baterai.',
-        type: 'off',
-        icon: '⛔'
-      }
+    options: [
+      { id: 'hijaiyah-bawaan', label: 'Hijaiyah (Bawaan)', type: 'builtin' },
+      { id: 'fajar-emas-masjidil-haram', label: 'Fajar Emas Masjidil Haram', folder: 'fajar-emas-masjidil-haram', type: 'theme' },
+      { id: 'header-8-split-flap-clock', label: 'Papan Jadwal Mekanik Split-Flap', folder: 'header-8-split-flap-clock', type: 'theme' },
+      { id: 'malam-ramadhan-lampion', label: 'Malam Ramadhan & Lentera Emas', folder: 'malam-ramadhan-lampion', type: 'theme' },
+      { id: 'pemandangan-realistis', label: 'Pemandangan & Awan Di Belakang Gunung (v2)', folder: 'pemandangan-realistis', type: 'theme' },
+      { id: 'taman-sakura', label: 'Taman Sakura & Kelopak Melayang', folder: 'taman-sakura', type: 'theme' },
+      { id: 'off', label: 'Nonaktif', type: 'builtin' }
     ]
   };
+
+  function normalizeOption(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const rawId = String(raw.id || raw.folder || '').trim();
+    if (!rawId) return null;
+    const id = rawId === 'pemandangan-relistis' ? 'pemandangan-realistis' : rawId;
+    const meta = THEME_META[id] || {};
+    const folder = raw.folder === 'pemandangan-relistis'
+      ? 'pemandangan-realistis'
+      : (raw.folder || meta.folder || (raw.type === 'theme' ? id : ''));
+
+    let renderer = meta.renderer || '';
+    if (!renderer) {
+      if (id === 'off' || raw.type === 'off') renderer = 'off';
+      else if (id === 'hijaiyah-bawaan' || raw.type === 'builtin') renderer = 'builtin';
+      else renderer = String(raw.type || '');
+    }
+
+    const aliasIds = Array.isArray(raw.aliasIds)
+      ? raw.aliasIds.slice()
+      : (Array.isArray(meta.aliasIds) ? meta.aliasIds.slice() : []);
+
+    return {
+      id: id,
+      label: String(raw.label || id),
+      desc: String(raw.desc || meta.desc || ''),
+      icon: String(raw.icon || meta.icon || '🎬'),
+      folder: folder,
+      css: String(raw.css || meta.css || 'anim.css'),
+      script: String(raw.script || meta.script || ''),
+      aliasIds: aliasIds,
+      type: renderer,
+      renderer: renderer
+    };
+  }
+
+  function extractRawOptions(data) {
+    if (!data || typeof data !== 'object') return null;
+    if (Array.isArray(data.options) && data.options.length) return data.options;
+    if (Array.isArray(data.themes) && data.themes.length) return data.themes;
+    return null;
+  }
 
   let _manifest = null;
   let _manifestPromise = null;
@@ -116,6 +155,17 @@
     }
   }
 
+  function normalizeManifest(data) {
+    const rawList = extractRawOptions(data) || FALLBACK_MANIFEST.options;
+    const normalized = rawList.map(normalizeOption).filter(Boolean);
+    return {
+      version: (data && data.version) || FALLBACK_MANIFEST.version,
+      default: (data && data.default) || DEFAULT_ID,
+      options: normalized,
+      themes: normalized
+    };
+  }
+
   function loadManifest() {
     if (_manifest) return Promise.resolve(_manifest);
     if (_manifestPromise) return _manifestPromise;
@@ -126,35 +176,34 @@
             return res.json();
           })
           .then(function (data) {
-            if (data && Array.isArray(data.themes) && data.themes.length) {
-              _manifest = data;
-              return _manifest;
-            }
-            _manifest = FALLBACK_MANIFEST;
+            const rawList = extractRawOptions(data);
+            _manifest = normalizeManifest(rawList ? data : FALLBACK_MANIFEST);
             return _manifest;
           })
           .catch(function () {
-            _manifest = FALLBACK_MANIFEST;
+            _manifest = normalizeManifest(FALLBACK_MANIFEST);
             return _manifest;
           })
       : Promise.resolve(FALLBACK_MANIFEST).then(function (m) {
-          _manifest = m;
-          return m;
+          _manifest = normalizeManifest(m);
+          return _manifest;
         }));
     return _manifestPromise;
   }
 
   function getThemes() {
-    return (_manifest && Array.isArray(_manifest.themes) ? _manifest.themes : FALLBACK_MANIFEST.themes);
+    if (_manifest && Array.isArray(_manifest.options)) return _manifest.options;
+    return normalizeManifest(FALLBACK_MANIFEST).options;
   }
 
   function findTheme(id) {
-    const target = String(id || '').trim();
+    const rawTarget = String(id || '').trim();
+    const target = rawTarget === 'pemandangan-relistis' ? 'pemandangan-realistis' : rawTarget;
     const list = getThemes();
     for (let i = 0; i < list.length; i++) {
       const t = list[i];
       if (t.id === target) return t;
-      if (Array.isArray(t.aliasIds) && t.aliasIds.indexOf(target) !== -1) return t;
+      if (Array.isArray(t.aliasIds) && t.aliasIds.indexOf(rawTarget) !== -1) return t;
     }
     return list.find(function (t) { return t.id === DEFAULT_ID; }) || list[0];
   }
@@ -464,7 +513,7 @@
     if (!mount) return;
 
     const cssFile = theme.css || 'anim.css';
-    await loadThemeCSS(resolveAsset(theme.folder, cssFile) + '?v=2.9.8');
+    await loadThemeCSS(resolveAsset(theme.folder, cssFile) + '?v=' + ASSET_VER);
     if (token !== _applyToken) return;
 
     if (theme.type === 'fajar-masjidil-haram') {
@@ -481,7 +530,7 @@
       const sfRoot = mount.querySelector('#splitFlapHeader');
       const scriptFile = theme.script || 'splitflap.js';
       try {
-        await loadScriptOnce(resolveAsset(theme.folder, scriptFile) + '?v=2.9.8');
+        await loadScriptOnce(resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER);
         if (token !== _applyToken) return;
         if (sfRoot && window.SplitFlapHeader && typeof window.SplitFlapHeader.init === 'function') {
           _splitFlapHandle = window.SplitFlapHeader.init(sfRoot, {
@@ -490,6 +539,11 @@
             autoRotateSec: 12,
             sound: false
           });
+          if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+            setTimeout(function () {
+              try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+            }, 60);
+          }
         }
       } catch (err) {
         console.warn('[HeaderAnims] Gagal memuat Split-Flap:', err);
