@@ -1,0 +1,71 @@
+/* Animasi Header: Malam Ramadhan & Lentera Emas */
+.hdr-anim-ramadhan {
+  position: relative;
+  overflow: hidden;
+  background-color: #08203f;
+  background-image: url('./bg.jpg');
+  background-size: cover;
+  background-position: center bottom;
+  isolation: isolate;
+}
+.hdr-anim-ramadhan::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 16, 36, 0.30) 0%, rgba(4, 18, 42, 0.14) 60%, rgba(6, 20, 38, 0.34) 100%);
+}
+.hdr-ramadhan-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.hdr-lantern {
+  position: absolute;
+  top: -12px;
+  transform-origin: top center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 0 10px rgba(255, 198, 92, 0.65));
+  will-change: transform;
+}
+.hdr-lantern-1 { right: 18%; width: 52px; animation: lanternSwayA 4.6s ease-in-out infinite; }
+.hdr-lantern-2 { right: 32%; width: 38px; top: -18px; opacity: 0.9; animation: lanternSwayB 5.8s ease-in-out infinite; }
+.hdr-lantern-3 { left: 46%; width: 30px; top: -14px; opacity: 0.78; animation: lanternSwayA 6.4s ease-in-out infinite reverse; }
+
+.hdr-star {
+  position: absolute;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: #fff6cf;
+  box-shadow: 0 0 6px rgba(255, 236, 168, 0.95);
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+.hdr-star.s1 { top: 20%; left: 22%; animation-delay: 0.2s; }
+.hdr-star.s2 { top: 34%; left: 56%; width: 2px; height: 2px; animation-delay: 1.1s; }
+.hdr-star.s3 { top: 18%; left: 72%; animation-delay: 0.7s; }
+.hdr-star.s4 { top: 48%; left: 38%; width: 2px; height: 2px; animation-delay: 1.8s; }
+.hdr-star.s5 { top: 28%; left: 88%; animation-delay: 2.3s; }
+
+@keyframes lanternSwayA {
+  0%, 100% { transform: rotate(-5.5deg); }
+  50%      { transform: rotate(5.5deg); }
+}
+@keyframes lanternSwayB {
+  0%, 100% { transform: rotate(4.2deg); }
+  50%      { transform: rotate(-4.2deg); }
+}
+@keyframes starTwinkle {
+  0%, 35%, 100% { opacity: 0.08; transform: scale(0.75); }
+  55%           { opacity: 0.95; transform: scale(1.25); }
+}
+.hdr-anim-ramadhan > *:not(.hdr-ramadhan-layer) {
+  position: relative;
+  z-index: 3;
+}

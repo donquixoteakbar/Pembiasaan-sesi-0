@@ -1,0 +1,9 @@
+{
+  "id": "malam-ramadhan",
+  "label": "Malam Ramadhan & Lentera Emas",
+  "type": "ramadhan-night",
+  "background": "bg.jpg",
+  "assets": [
+    "lentera.png"
+  ]
+}
