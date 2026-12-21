@@ -1,67 +1,14 @@
 {
-  "version": "2.9.8",
+  "version": 1,
+  "description": "Daftar opsi animasi header untuk folder assets/header-anims/",
   "default": "hijaiyah-bawaan",
-  "themes": [
-    {
-      "id": "hijaiyah-bawaan",
-      "label": "Hijaiyah (Bawaan)",
-      "desc": "Animasi 3D Three.js bawaan aplikasi (Ka'bah, Masjid, Bukit, Huruf Hijaiyah).",
-      "type": "builtin",
-      "icon": "✨"
-    },
-    {
-      "id": "fajar-emas-masjidil-haram",
-      "label": "Fajar Emas Masjidil Haram",
-      "desc": "Panorama udara fajar emas, sinar matahari, awan & kabut tipis, serta kawanan merpati.",
-      "folder": "fajar-emas-masjidil-haram",
-      "css": "anim.css",
-      "type": "fajar-masjidil-haram",
-      "icon": "🕌"
-    },
-    {
-      "id": "malam-ramadhan-lampion",
-      "label": "Malam Ramadhan & Lentera Emas",
-      "desc": "Langit malam safir berbintang berkelip pelan dengan 3 lentera emas berayun.",
-      "folder": "malam-ramadhan-lampion",
-      "css": "anim.css",
-      "type": "ramadhan-lanterns",
-      "icon": "🌙"
-    },
-    {
-      "id": "pemandangan-relistis",
-      "aliasIds": ["pemandangan-realistis"],
-      "label": "Pemandangan Gunung & Danau",
-      "desc": "Parallax awan asap bergerak lembut di belakang puncak gunung dan danau.",
-      "folder": "pemandangan-relistis",
-      "css": "anim.css",
-      "type": "mountain-parallax",
-      "icon": "🏔️"
-    },
-    {
-      "id": "taman-sakura",
-      "label": "Taman Sakura & Kelopak Melayang",
-      "desc": "Langit biru cerah berbingkai ranting sakura dengan 7 kelopak melayang terbawa angin.",
-      "folder": "taman-sakura",
-      "css": "anim.css",
-      "type": "sakura-petals",
-      "icon": "🌸"
-    },
-    {
-      "id": "header-8-split-flap-clock",
-      "label": "Papan Jam Split-Flap",
-      "desc": "Papan jadwal & jam mekanik flip-clock 3D real-time sinkron waktu perangkat.",
-      "folder": "header-8-split-flap-clock",
-      "css": "anim.css",
-      "script": "splitflap.js",
-      "type": "split-flap-clock",
-      "icon": "🕰️"
-    },
-    {
-      "id": "off",
-      "label": "Nonaktif",
-      "desc": "Matikan seluruh animasi header untuk tampilan paling ringan & hemat baterai.",
-      "type": "off",
-      "icon": "⛔"
-    }
+  "options": [
+    { "id": "hijaiyah-bawaan", "label": "Hijaiyah (Bawaan)", "type": "builtin" },
+    { "id": "fajar-emas-masjidil-haram", "label": "Fajar Emas Masjidil Haram", "folder": "fajar-emas-masjidil-haram", "type": "theme" },
+    { "id": "header-8-split-flap-clock", "label": "Papan Jadwal Mekanik Split-Flap", "folder": "header-8-split-flap-clock", "type": "theme" },
+    { "id": "malam-ramadhan-lampion", "label": "Malam Ramadhan & Lentera Emas", "folder": "malam-ramadhan-lampion", "type": "theme" },
+    { "id": "pemandangan-realistis", "label": "Pemandangan & Awan Di Belakang Gunung (v2)", "folder": "pemandangan-realistis", "type": "theme" },
+    { "id": "taman-sakura", "label": "Taman Sakura & Kelopak Melayang", "folder": "taman-sakura", "type": "theme" },
+    { "id": "off", "label": "Nonaktif", "type": "builtin" }
   ]
 }

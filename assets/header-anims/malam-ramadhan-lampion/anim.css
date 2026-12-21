@@ -23,6 +23,7 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-user-drag: none;
   overflow: hidden;
 }
 .hdr-lantern {
@@ -45,13 +46,25 @@
   border-radius: 50%;
   background: #fff6cf;
   box-shadow: 0 0 6px rgba(255, 236, 168, 0.95);
-  animation: starTwinkle 3.2s ease-in-out infinite;
+  animation: starTwinkle 5.5s ease-in-out infinite;
 }
 .hdr-star.s1 { top: 20%; left: 22%; animation-delay: 0.2s; }
 .hdr-star.s2 { top: 34%; left: 56%; width: 2px; height: 2px; animation-delay: 1.1s; }
 .hdr-star.s3 { top: 18%; left: 72%; animation-delay: 0.7s; }
 .hdr-star.s4 { top: 48%; left: 38%; width: 2px; height: 2px; animation-delay: 1.8s; }
 .hdr-star.s5 { top: 28%; left: 88%; animation-delay: 2.3s; }
+
+/* Durasi kerlap bintang TETAP di CSS (rentang 4.5s-8.5s), tidak pernah diubah dari JS */
+.hdr-star.s1 { animation-duration: 6.2s; }
+.hdr-star.s2 { animation-duration: 7.4s; }
+.hdr-star.s3 { animation-duration: 5.1s; }
+.hdr-star.s4 { animation-duration: 8.2s; }
+.hdr-star.s5 { animation-duration: 4.8s; }
+.hdr-star.d1 { animation-duration: 4.5s; }
+.hdr-star.d2 { animation-duration: 5.5s; }
+.hdr-star.d3 { animation-duration: 6.5s; }
+.hdr-star.d4 { animation-duration: 7.5s; }
+.hdr-star.d5 { animation-duration: 8.5s; }
 
 @keyframes lanternSwayA {
   0%, 100% { transform: rotate(-5.5deg); }

@@ -1,0 +1,12 @@
+{
+  "id": "fajar-emas-masjidil-haram",
+  "label": "Fajar Emas Masjidil Haram",
+  "type": "sunrise-panorama",
+  "background": "bg.jpg",
+  "assets": [
+    "obj-awan.png",
+    "obj-kabut.png",
+    "obj-sinar.png",
+    "obj-burung-flap.png"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "header-8-split-flap-clock",
+  "label": "Papan Jadwal Mekanik Split-Flap",
+  "type": "split-flap-clock",
+  "background": "chassis-bg.jpg",
+  "assets": [
+    "chassis-dark.jpg",
+    "glass-glare.png",
+    "hinge-pin.png"
+  ],
+  "script": "splitflap.js"
+}

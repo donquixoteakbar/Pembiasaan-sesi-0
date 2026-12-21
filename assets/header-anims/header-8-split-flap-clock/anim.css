@@ -104,6 +104,8 @@
   height: 100%;
   object-fit: fill;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
   display: block;
 }
 
@@ -162,6 +164,8 @@
   height: 70.153%;
   object-fit: fill;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
   z-index: 8;
   opacity: 0.9;
   mix-blend-mode: screen;
@@ -418,7 +422,7 @@
   max-width: 11px;
   aspect-ratio: 4 / 3;
   transform: translateY(-50%);
-  background: url("hinge-pin.png") center / contain no-repeat;
+  background: url("./hinge-pin.png") center / contain no-repeat;
   z-index: 7;
   pointer-events: none;
   opacity: 0.86;

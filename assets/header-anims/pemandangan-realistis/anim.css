@@ -17,6 +17,7 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-user-drag: none;
   overflow: hidden;
 }
 
@@ -68,6 +69,7 @@
   background-position: center 62%;
   pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Lapisan 3: Tint tipis agar teks putih tetap tajam terbaca */

@@ -101,9 +101,10 @@
       s.style.height = size + 'px';
       s.style.left = (Math.random() * 94 + 2).toFixed(1) + '%';
       s.style.top = (Math.random() * 64 + 6).toFixed(1) + '%';
-      // Durasi tetap lambat (4.5 - 8.5 detik), tidak pernah berubah saat jalan
-      s.style.animationDuration = (Math.random() * 4.0 + 4.5).toFixed(2) + 's';
-      s.style.animationDelay = (-Math.random() * 8.0).toFixed(2) + 's';
+      // Durasi kerlap TETAP dari CSS (kelas d1..d5 = 4.5s-8.5s); JS tidak pernah
+      // mengubah animationDuration agar kerlap-kerlip tidak makin cepat
+      s.classList.add('d' + (Math.floor(Math.random() * 5) + 1));
+      s.style.animationDelay = (-Math.random() * 8.5).toFixed(2) + 's';
       // Pindah titik hanya saat benar-benar gelap, tanpa ubah durasi
       s.addEventListener('animationiteration', () => {
         s.style.left = (Math.random() * 94 + 2).toFixed(1) + '%';

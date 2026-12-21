@@ -1,4 +1,4 @@
-PANDUAN UPLOAD ANIMASI HEADER v2: pemandangan-realistis-v2
+PANDUAN UPLOAD ANIMASI HEADER: pemandangan-realistis
 =========================================================
 
 Perbaikan v2:
@@ -7,7 +7,6 @@ Perbaikan v2:
   bergerak DI BELAKANG gunung (efek parallax realistis).
 
 Cara upload:
-1. Ekstrak pemandangan-realistis-v2.zip di HP.
-2. Upload seluruh folder ke GitHub di:
-   assets/header-anims/pemandangan-realistis-v2/
-3. Buka preview.html di browser HP untuk lihat efek parallax barunya.
+1. Upload seluruh folder ke GitHub di:
+   assets/header-anims/pemandangan-realistis/
+2. Buka preview.html di browser HP untuk lihat efek parallax barunya.

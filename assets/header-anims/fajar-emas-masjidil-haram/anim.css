@@ -97,6 +97,8 @@
   display: block;
   z-index: 1;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* ---------- Awan Cirrus Tipis Seamless (hanya langit atas, bebas menara) ---------- */
@@ -105,6 +107,8 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .jh-clouds {
@@ -140,6 +144,9 @@
   object-fit: cover;
   object-position: var(--jh-bg-pos);
   display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 @keyframes jhDriftRight {
@@ -164,6 +171,8 @@
   mix-blend-mode: screen;
   z-index: 4;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
   will-change: opacity;
   animation: jhSunBreath 9.5s ease-in-out infinite;
 }
@@ -184,6 +193,8 @@
   z-index: 5;
   overflow: hidden;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .jh-bird {
@@ -192,6 +203,9 @@
   top: var(--jh-y, 40%);
   width: var(--jh-w, clamp(13px, 1.4vw, 19px));
   opacity: var(--jh-op, 0.76);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
   will-change: transform;
   animation: var(--jh-flight, jhFlyRight) var(--jh-dur, 26s) linear infinite;
   animation-delay: var(--jh-delay, 0s);
