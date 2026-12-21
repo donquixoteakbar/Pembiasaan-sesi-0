@@ -1,0 +1,135 @@
+/* Header Animasi: Terumbu Karang Tropis (Pembiasaan Sesi 0 - Full Bleed) */
+.hdr-anim-terumbu {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #0e6f8c;
+  background-image: url('./bg.jpg');
+  background-size: cover;
+  background-position: center 62%;
+  isolation: isolate;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none;
+}
+
+.hdr-anim-terumbu *,
+.hdr-anim-terumbu button {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Bantalan kontras gelap-laguna lembut agar teks putih/terang tetap tajam terbaca */
+.hdr-anim-terumbu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      96deg,
+      rgba(4, 34, 52, 0.50) 0%,
+      rgba(6, 48, 68, 0.30) 38%,
+      rgba(8, 66, 86, 0.08) 64%,
+      rgba(0, 0, 0, 0.0) 86%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(5, 36, 54, 0.22) 0%,
+      rgba(0, 0, 0, 0.0) 40%,
+      rgba(3, 28, 42, 0.20) 100%
+    );
+  transition: opacity 0.28s ease;
+}
+
+.hdr-anim-terumbu.hdr-no-cushion::before {
+  opacity: 0;
+}
+
+/* Opsional lapisan suhu warna waktu (bisa diatur lewat class atau JS API) */
+.hdr-anim-terumbu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease, background 0.45s ease;
+}
+
+.hdr-anim-terumbu.hdr-light-pagi::after {
+  opacity: 1;
+  background: linear-gradient(125deg, rgba(255, 224, 168, 0.24) 0%, rgba(120, 228, 232, 0.10) 60%, rgba(20, 110, 145, 0.12) 100%);
+  mix-blend-mode: soft-light;
+}
+
+.hdr-anim-terumbu.hdr-light-siang::after {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(210, 252, 255, 0.16) 0%, rgba(0, 175, 200, 0.04) 70%);
+  mix-blend-mode: screen;
+}
+
+.hdr-anim-terumbu.hdr-light-senja::after {
+  opacity: 1;
+  background: linear-gradient(125deg, rgba(255, 148, 86, 0.36) 0%, rgba(226, 98, 128, 0.18) 55%, rgba(16, 48, 92, 0.36) 100%);
+  mix-blend-mode: multiply;
+}
+
+.hdr-anim-terumbu.hdr-light-malam::after {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(4, 20, 48, 0.62) 0%, rgba(6, 38, 68, 0.50) 60%, rgba(2, 16, 34, 0.68) 100%);
+}
+
+/* Canvas utama animasi bawah air */
+.hdr-reef-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Penampung <img> preload (aman 100% di file:// & Android WebView APK) */
+.hdr-reef-assets {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hdr-reef-assets img {
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Pastikan seluruh konten header (logo, judul, badge, avatar, tombol) selalu di depan */
+.hdr-anim-terumbu > *:not(.hdr-reef-canvas):not(.hdr-reef-assets) {
+  position: relative;
+  z-index: 4;
+}
+
+/* Mode teks putih otomatis yang nyaman untuk header terumbu karang */
+.hdr-anim-terumbu .hdr-text-auto,
+.hdr-anim-terumbu.hdr-text-light {
+  color: #f6fdff;
+  text-shadow: 0 1px 10px rgba(3, 30, 46, 0.68), 0 1px 3px rgba(2, 22, 36, 0.52);
+}
+
+/* Fallback subtle breathing bila JS tidak aktif */
+@media (prefers-reduced-motion: reduce) {
+  .hdr-anim-terumbu {
+    animation: none;
+  }
+}

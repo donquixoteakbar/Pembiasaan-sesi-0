@@ -1,0 +1,71 @@
+{
+  "id": "terumbu-karang",
+  "label": "Terumbu Karang Tropis (Fotorealistis Full)",
+  "desc": "Laguna terumbu karang tropis fotorealistis dengan god rays bergerak, pola caustics pasir, 6 spesies ikan karang (spine-wave), penyu hijau, ubur-ubur bening, karang foreground parallax, gelembung naik, dan reaksi sentuh.",
+  "type": "coral-reef-canvas",
+  "version": "1.0.0",
+  "background": "bg.jpg",
+  "foreground": "fg-coral.png",
+  "script": "reef.js",
+  "style": "anim.css",
+  "preview": "preview.html",
+  "textTheme": "light",
+  "bgSize": [
+    1493,
+    640
+  ],
+  "fgSize": [
+    1280,
+    323
+  ],
+  "fgTopRatio": 0.4109,
+  "assets": [
+    "bg.jpg",
+    "fg-coral.png",
+    "clownfish.png",
+    "blue-tang.png",
+    "yellow-tang.png",
+    "emperor-angelfish.png",
+    "moorish-idol.png",
+    "anthias.png",
+    "turtle.png",
+    "jellyfish.png"
+  ],
+  "creatures": [
+    "clownfish.png",
+    "blue-tang.png",
+    "yellow-tang.png",
+    "emperor-angelfish.png",
+    "moorish-idol.png",
+    "anthias.png",
+    "turtle.png",
+    "jellyfish.png"
+  ],
+  "features": {
+    "spineWave": true,
+    "godRays": true,
+    "caustics": true,
+    "bubbles": true,
+    "tapRipple": true,
+    "lightingModes": [
+      "tropis",
+      "pagi",
+      "siang",
+      "senja",
+      "malam"
+    ],
+    "densityModes": [
+      "tenang",
+      "normal",
+      "ramai"
+    ],
+    "fileProtocolSafe": true,
+    "maxDpr": 2
+  },
+  "recommendedHeights": {
+    "compact": 126,
+    "sesi0": 156,
+    "wide": 210,
+    "full": 280
+  }
+}
