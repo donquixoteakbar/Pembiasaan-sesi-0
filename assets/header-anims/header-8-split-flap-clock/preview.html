@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Header #8 — Papan Split-Flap (Flip-Clock)</title>
+  <link rel="stylesheet" href="anim.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #f4f2ee;
+      color: #242321;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .frame-wrap {
+      width: 100%;
+      max-width: 1280px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(42, 36, 28, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.72);
+      transition: max-width 280ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease;
+      background: #e7e1d7;
+    }
+    .frame-wrap.w-full   { max-width: 1280px; }
+    .frame-wrap.w-tablet { max-width: 768px; }
+    .frame-wrap.w-phone  { max-width: 390px; border-radius: 22px; }
+
+    /* Simulasi kartu aplikasi Glassmorphism di bawah header */
+    .app-demo-body {
+      background: rgba(255, 255, 255, 0.88);
+      padding: 16px 18px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    .demo-pill {
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: #f7f5f1;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    .demo-pill small { display: block; color: #7a746c; font-size: 11px; margin-bottom: 2px; }
+    .demo-pill strong { font-size: 14px; color: #26231f; }
+
+    .controls {
+      width: 100%;
+      max-width: 920px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 28px rgba(40, 34, 26, 0.08);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #777168;
+      margin-right: 4px;
+      min-width: 68px;
+    }
+    button.btn {
+      appearance: none;
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      background: #ffffff;
+      color: #2c2925;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: background 140ms ease, transform 90ms ease, border-color 140ms ease;
+    }
+    button.btn:active { transform: scale(0.96); }
+    button.btn.active {
+      background: #222326;
+      color: #fff;
+      border-color: #222326;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6d675e;
+      line-height: 1.5;
+      text-align: center;
+      max-width: 720px;
+    }
+    .custom-msg-wrap {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-width: 210px;
+    }
+    .custom-msg-wrap input {
+      flex: 1;
+      min-width: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      padding: 7px 13px;
+      font-size: 12.5px;
+      background: #fff;
+      color: #242321;
+      outline: none;
+      box-shadow: none;
+      text-transform: uppercase;
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 10px 8px 30px; }
+      .frame-wrap { border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="frame-wrap w-full" id="frameWrap">
+      <!-- ===== BLOK HEADER SIAP SALIN ===== -->
+      <header class="jh-header" id="splitFlapHeader" data-theme="ivory" aria-label="Header Jam Mekanik Split-Flap">
+        <div class="sf-stage">
+          <img class="sf-chassis-img" src="chassis-bg.jpg" alt="" draggable="false" />
+          <div class="sf-cavity">
+            <div class="sf-row-top"></div>
+            <div class="sf-row-divider"></div>
+            <div class="sf-row-bottom"></div>
+          </div>
+          <img class="sf-glass-glare" src="glass-glare.png" alt="" draggable="false" />
+        </div>
+        <span class="sf-wall-tag">Ketuk papan untuk ganti pesan</span>
+      </header>
+      <!-- ===== AKHIR BLOK HEADER ===== -->
+
+      <div class="app-demo-body" id="demoBody">
+        <div class="demo-pill"><small>Mode Waktu</small><strong>Sinkron Jam Asli HP</strong></div>
+        <div class="demo-pill"><small>Mekanik</small><strong>3D Gravity Flip + Bounce</strong></div>
+        <div class="demo-pill"><small>Interaksi</small><strong>Ketuk Tanpa Blink Biru</strong></div>
+      </div>
+    </div>
+
+    <section class="controls">
+      <div class="ctrl-row">
+        <span class="ctrl-label">Layar</span>
+        <button class="btn active" data-size="w-full">Desktop</button>
+        <button class="btn" data-size="w-tablet">Tablet</button>
+        <button class="btn" data-size="w-phone">HP 390px</button>
+        <button class="btn" id="btnCompact">Ringkas 21:7</button>
+        <button class="btn" id="btnHideDemo">Sembunyikan Info</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Tema</span>
+        <button class="btn active" data-theme="ivory">Studio Putih</button>
+        <button class="btn" data-theme="charcoal">Klasik Charcoal</button>
+        <button class="btn" data-theme="sage">Sage Matte</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Aksi</span>
+        <button class="btn" id="btnNext">Ganti Pesan</button>
+        <button class="btn" id="btnJump">+1 Jam Uji</button>
+        <button class="btn" id="btnResetTime">Reset Jam Asli</button>
+        <button class="btn" id="btnSound">Suara: Mati</button>
+        <button class="btn" id="btnPause">Jeda</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Teks</span>
+        <div class="custom-msg-wrap">
+          <input type="text" id="msgInput" maxlength="14" placeholder="Ketik maksimal 14 huruf..." />
+          <button class="btn" id="btnSendMsg">Putar Flap</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">
+      <strong>Header #8 (Split-Flap):</strong> Menggunakan casing aluminium sikat (<em>brushed anodized aluminum</em>), kaca mineral dengan pantulan studio terkunci, engsel keling logam per kartu, dan fisika jatuh gravitasi + pantulan redaman. Semua highlight biru/kotak saat ditekan atau digeser sudah dimatikan total.
+    </p>
+  </main>
+
+  <script src="splitflap.js"></script>
+  <script>
+    (function () {
+      const header = document.getElementById("splitFlapHeader");
+      const wrap = document.getElementById("frameWrap");
+      const demoBody = document.getElementById("demoBody");
+
+      const sf = window.SplitFlapHeader.init(header, {
+        bannerLength: 14,
+        messages: [
+          "JURNAL HAFALAN",
+          "MI DARUL FALAH",
+          null,
+          "TARGET HAFALAN",
+          "TERUS SEMANGAT"
+        ],
+        autoRotateSec: 12,
+        sound: false
+      });
+
+      document.querySelectorAll("[data-size]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          wrap.classList.remove("w-full", "w-tablet", "w-phone");
+          wrap.classList.add(btn.getAttribute("data-size"));
+          document.querySelectorAll("[data-size]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+        });
+      });
+
+      document.querySelectorAll("[data-theme]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const t = btn.getAttribute("data-theme");
+          sf.setTheme(t);
+          document.querySelectorAll("[data-theme]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+        });
+      });
+
+      document.getElementById("btnCompact").addEventListener("click", function () {
+        this.classList.toggle("active");
+        header.classList.toggle("jh-compact");
+      });
+
+      document.getElementById("btnHideDemo").addEventListener("click", function () {
+        this.classList.toggle("active");
+        const hide = this.classList.contains("active");
+        demoBody.style.display = hide ? "none" : "grid";
+        header.classList.toggle("hide-tag", hide);
+      });
+
+      document.getElementById("btnNext").addEventListener("click", function () {
+        sf.nextMessage(true);
+      });
+
+      document.getElementById("btnJump").addEventListener("click", function () {
+        sf.jumpMinutes(60);
+      });
+
+      document.getElementById("btnResetTime").addEventListener("click", function () {
+        sf.resetTime();
+      });
+
+      document.getElementById("btnSound").addEventListener("click", function () {
+        const next = !sf.isSound();
+        sf.setSound(next);
+        this.textContent = next ? "Suara: Aktif" : "Suara: Mati";
+        this.classList.toggle("active", next);
+      });
+
+      document.getElementById("btnPause").addEventListener("click", function () {
+        const next = !sf.isPaused();
+        sf.setPaused(next);
+        this.textContent = next ? "Lanjut" : "Jeda";
+        this.classList.toggle("active", next);
+      });
+
+      const input = document.getElementById("msgInput");
+      function sendCustom() {
+        const val = input.value.trim();
+        if (!val) return;
+        sf.setMessage(val);
+      }
+      document.getElementById("btnSendMsg").addEventListener("click", sendCustom);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") sendCustom();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+/* ==========================================================================
+   HEADER #8 — PAPAN JADWAL MEKANIK SPLIT-FLAP (FLIP-CLOCK)
+   Mesin: CSS 3D Gravity Flip + Dynamic Shadow + Mechanical Bounce Damping
+   100% Offline • Bebas CORS (file://) • Zero Blue Tap Blink on Mobile/WebView
+   ========================================================================== */
+
+:root {
+  --sf-wall-bg: #e7e1d7;
+  --sf-card-bg: #f6f3ed;
+  --sf-card-bg-bot: #ede8df;
+  --sf-card-ink: #1e2024;
+  --sf-card-border: rgba(0, 0, 0, 0.14);
+  --sf-card-bevel-top: rgba(255, 255, 255, 0.85);
+  --sf-card-hinge: rgba(20, 22, 26, 0.72);
+  --sf-card-shadow: rgba(0, 0, 0, 0.34);
+  --sf-accent: #b85d43;
+  --sf-label-ink: rgba(255, 255, 255, 0.56);
+  --sf-colon-ink: #d97654;
+  --sf-gap-line: rgba(16, 18, 22, 0.82);
+}
+
+/* Matikan TOTAL kotak blink biru & highlight teks saat disentuh / digeser */
+.jh-header,
+.jh-header *,
+.jh-header *::before,
+.jh-header *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+  outline: none !important;
+}
+
+.jh-header *:focus,
+.jh-header *:focus-visible,
+.jh-header *:active {
+  outline: none !important;
+}
+
+/* Container Header Responsif (PC / Tablet / Android / iPhone) */
+.jh-header {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  background-color: var(--sf-wall-bg);
+  background-image:
+    radial-gradient(ellipse 80% 90% at 15% 10%, rgba(255, 252, 245, 0.45), transparent 65%),
+    linear-gradient(160deg, #ece6dc 0%, #e4ddd2 55%, #dcd4c7 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  transform: translateZ(0);
+}
+
+.jh-header.jh-compact {
+  aspect-ratio: 21 / 7;
+}
+
+@media (max-width: 520px) {
+  .jh-header:not(.jh-compact) {
+    aspect-ratio: 16 / 8;
+  }
+}
+
+/* Stage terkunci rasio asli 16:7 sesuai chassis-bg.jpg agar sekrup & bezel tidak pernah terpotong */
+.sf-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 7;
+  flex-shrink: 0;
+  /* Unit proporsional berbasis JS (--sf-u) atau fallback cqw */
+  container-type: inline-size;
+  --u: 1cqw;
+}
+
+/* Mode ringkas 21:7 lebih lebar dari 16:7 -> kunci tinggi 100% agar sekrup/frame utuh */
+.jh-header.jh-compact .sf-stage {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+/* Layar HP 16:8 lebih tinggi dari 16:7 -> kunci lebar 100% agar bezel utuh */
+@media (max-width: 520px) {
+  .jh-header:not(.jh-compact) .sf-stage {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
+}
+
+.sf-chassis-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  display: block;
+}
+
+/* Tema Klasik Charcoal (vintage Twemco) */
+.jh-header[data-theme="charcoal"] {
+  --sf-card-bg: #232529;
+  --sf-card-bg-bot: #1b1d20;
+  --sf-card-ink: #f3ede2;
+  --sf-card-border: rgba(0, 0, 0, 0.55);
+  --sf-card-bevel-top: rgba(255, 255, 255, 0.14);
+  --sf-card-hinge: rgba(10, 11, 13, 0.92);
+  --sf-card-shadow: rgba(0, 0, 0, 0.58);
+  --sf-accent: #e09145;
+  --sf-label-ink: rgba(243, 237, 226, 0.48);
+  --sf-colon-ink: #e89b4f;
+  --sf-gap-line: rgba(5, 6, 7, 0.96);
+}
+
+/* Tema Sage Matte (cerah modern) */
+.jh-header[data-theme="sage"] {
+  --sf-card-bg: #e1e8df;
+  --sf-card-bg-bot: #d4ddd2;
+  --sf-card-ink: #1e2d25;
+  --sf-card-border: rgba(26, 42, 33, 0.18);
+  --sf-card-bevel-top: rgba(255, 255, 255, 0.65);
+  --sf-card-hinge: rgba(24, 38, 30, 0.72);
+  --sf-card-shadow: rgba(18, 30, 23, 0.35);
+  --sf-accent: #527a61;
+  --sf-label-ink: rgba(225, 232, 223, 0.56);
+  --sf-colon-ink: #8fb89e;
+  --sf-gap-line: rgba(18, 28, 22, 0.85);
+}
+
+/* Area rongga dalam frame aluminium (EXACT koordinat dari script Python) */
+.sf-cavity {
+  position: absolute;
+  left: 11.458%;
+  top: 14.881%;
+  width: 77.046%;
+  height: 70.153%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.3% 2.6% 2.4% 2.6%;
+  border-radius: 1.6%;
+  overflow: hidden;
+  z-index: 2;
+}
+
+/* Lapisan pantulan kaca mineral tipis — terkunci di frame */
+.sf-glass-glare {
+  position: absolute;
+  left: 11.458%;
+  top: 14.881%;
+  width: 77.046%;
+  height: 70.153%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0.9;
+  mix-blend-mode: screen;
+}
+
+/* Subtle metallic ridge divider between top clock row and bottom message row */
+.sf-row-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.65);
+  margin: 0.4% 0;
+  flex-shrink: 0;
+}
+
+/* ---------- Baris 1: Jam Live + Hari + Tanggal ---------- */
+.sf-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  flex: 1.38;
+  min-height: 0;
+  gap: 1.4%;
+}
+
+.sf-group {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 0.55%;
+}
+
+.sf-clock-group {
+  flex: 1.42;
+  min-width: 0;
+}
+
+.sf-date-group {
+  flex: 1.0;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 1.8%;
+}
+
+.sf-micro-label {
+  position: absolute;
+  bottom: -0.25em;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: max(6px, 0.85cqw);
+  letter-spacing: 0.14em;
+  color: var(--sf-label-ink);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Titik dua berkedip halus (bukan digital murahan — gaya lampu neon tungsten lembut) */
+.sf-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18%;
+  height: 60%;
+  width: 2.2%;
+  min-width: 5px;
+  flex-shrink: 0;
+}
+
+.sf-colon span {
+  display: block;
+  width: 68%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--sf-colon-ink);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 0 6px rgba(224, 130, 82, 0.45);
+  transition: opacity 0.22s ease;
+}
+
+.sf-colon.is-dim span {
+  opacity: 0.28;
+  box-shadow: none;
+}
+
+/* ---------- Baris 2: Papan Pesan 14 Karakter ---------- */
+.sf-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  flex: 0.92;
+  min-height: 0;
+  gap: 0.62%;
+  padding-top: 0.4%;
+}
+
+/* ==========================================================================
+   MODUL KARTU SPLIT-FLAP (MESIN FISIKA 3D GRAVITASI + BAYANGAN DINAMIS)
+   ========================================================================== */
+.sf-unit {
+  position: relative;
+  height: 100%;
+  flex: 1 1 0;
+  min-width: 0;
+  perspective: 520px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+}
+
+.sf-unit.sf-sec {
+  flex: 0.78 1 0;
+  height: 76%;
+}
+
+.sf-unit.sf-wide-3 {
+  flex: 1.95 1 0;
+  height: 76%;
+}
+
+.sf-unit.sf-wide-2 {
+  flex: 1.32 1 0;
+  height: 76%;
+}
+
+/* Slot housing belakang tiap kartu */
+.sf-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 7%;
+  background: #101215;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform-style: preserve-3d;
+}
+
+/* Setengah kartu statis & bergerak */
+.sf-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, filter;
+}
+
+.sf-half-top {
+  top: 0;
+  border-radius: 7% 7% 0 0;
+  background-color: var(--sf-card-bg);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.06) 100%);
+  border-top: 1px solid var(--sf-card-bevel-top);
+  border-left: 1px solid var(--sf-card-border);
+  border-right: 1px solid var(--sf-card-border);
+  border-bottom: 1px solid var(--sf-gap-line);
+  transform-origin: 50% 100%;
+}
+
+.sf-half-bottom {
+  bottom: 0;
+  border-radius: 0 0 7% 7%;
+  background-color: var(--sf-card-bg-bot);
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(255, 255, 255, 0.06) 28%, rgba(0, 0, 0, 0.05) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid var(--sf-card-border);
+  border-right: 1px solid var(--sf-card-border);
+  border-bottom: 1px solid var(--sf-card-border);
+  transform-origin: 50% 0%;
+}
+
+/* Teks di dalam tiap setengah kartu (offset 100% tinggi penuh kartu!) */
+.sf-glyph {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sf-card-ink);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-rendering: geometricPrecision;
+}
+
+.sf-half-top .sf-glyph {
+  top: 0;
+}
+
+.sf-half-bottom .sf-glyph {
+  bottom: 0;
+}
+
+/* Ukuran font proporsional terhadap stage — identik di PC, Tablet, Android & iPhone */
+.sf-row-top .sf-glyph {
+  font-size: calc(var(--sf-u, 1cqw) * 7.6);
+}
+.sf-unit.sf-sec .sf-glyph {
+  font-size: calc(var(--sf-u, 1cqw) * 5.0);
+}
+.sf-unit.sf-wide-3 .sf-glyph {
+  font-size: calc(var(--sf-u, 1cqw) * 3.15);
+  letter-spacing: 0.04em;
+  font-weight: 800;
+}
+.sf-unit.sf-wide-2 .sf-glyph {
+  font-size: calc(var(--sf-u, 1cqw) * 4.35);
+}
+.sf-row-bottom .sf-glyph {
+  font-size: calc(var(--sf-u, 1cqw) * 3.85);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* Aksen warna tipis untuk flap tanggal / detik / huruf awal opsional */
+.sf-unit.sf-accent .sf-glyph {
+  color: var(--sf-accent);
+}
+
+/* Celah engsel tengah & bracket keling logam di sisi kiri/kanan tiap kartu */
+.sf-hinge-line {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: var(--sf-gap-line);
+  z-index: 6;
+  pointer-events: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.sf-pin-l,
+.sf-pin-r {
+  position: absolute;
+  top: 50%;
+  width: 11%;
+  min-width: 4px;
+  max-width: 11px;
+  aspect-ratio: 4 / 3;
+  transform: translateY(-50%);
+  background: url("hinge-pin.png") center / contain no-repeat;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0.86;
+}
+.sf-pin-l { left: -2%; }
+.sf-pin-r { right: -2%; }
+
+.sf-row-bottom .sf-pin-l,
+.sf-row-bottom .sf-pin-r {
+  width: 15%;
+  max-width: 8px;
+}
+
+/* Overlay bayangan dinamis saat flap atas jatuh menutupi flap bawah */
+.sf-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sf-static-top { z-index: 1; }
+.sf-static-bottom { z-index: 1; }
+.sf-static-bottom .sf-shade {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 60%, transparent 100%);
+}
+
+.sf-flap-upper {
+  z-index: 4;
+  transform: rotateX(0deg);
+  display: none;
+}
+.sf-flap-upper .sf-shade {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.58) 100%);
+}
+
+.sf-flap-lower {
+  z-index: 5;
+  transform: rotateX(90deg);
+  display: none;
+}
+.sf-flap-lower .sf-shade {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0.22) 100%);
+}
+
+/* Status animasi aktif */
+.sf-unit.is-flipping .sf-flap-upper,
+.sf-unit.is-flipping .sf-flap-lower {
+  display: block;
+}
+
+.sf-unit.is-flipping .sf-flap-upper {
+  animation: sfUpperFall var(--sf-dur, 360ms) cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+
+.sf-unit.is-flipping .sf-flap-upper .sf-shade {
+  animation: sfUpperShade var(--sf-dur, 360ms) linear forwards;
+}
+
+.sf-unit.is-flipping .sf-static-bottom .sf-shade {
+  animation: sfBottomCast var(--sf-dur, 360ms) linear forwards;
+}
+
+.sf-unit.is-flipping .sf-flap-lower {
+  animation: sfLowerDrop var(--sf-dur, 360ms) linear forwards;
+}
+
+.sf-unit.is-flipping .sf-flap-lower .sf-shade {
+  animation: sfLowerSheen var(--sf-dur, 360ms) linear forwards;
+}
+
+/* Kurva gravitasi atas (0° -> -90° hanya pada 52% pertama waktu flip) */
+@keyframes sfUpperFall {
+  0%   { transform: rotateX(0deg); }
+  50%  { transform: rotateX(-90deg); }
+  100% { transform: rotateX(-90deg); }
+}
+
+@keyframes sfUpperShade {
+  0%   { opacity: 0; }
+  48%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes sfBottomCast {
+  0%   { opacity: 0; }
+  18%  { opacity: 0.28; }
+  50%  { opacity: 0.92; }
+  66%  { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* Kurva jatuh bawah + redaman pantulan mekanis (90° -> 0° -> -11° -> 4° -> 0°) */
+@keyframes sfLowerDrop {
+  0%   { transform: rotateX(90deg); }
+  49%  { transform: rotateX(90deg); }
+  74%  { transform: rotateX(-12deg); }
+  84%  { transform: rotateX(5deg); }
+  93%  { transform: rotateX(-2deg); }
+  100% { transform: rotateX(0deg); }
+}
+
+@keyframes sfLowerSheen {
+  0%   { opacity: 0; }
+  50%  { opacity: 0.9; }
+  73%  { opacity: 0.38; }
+  85%  { opacity: 0.14; }
+  100% { opacity: 0; }
+}
+
+/* Efek getar halus 1px saat panel pesan diketuk (tanpa kotak highlight biru!) */
+.jh-header.is-pressed .sf-stage {
+  transform: scale(0.996);
+  transition: transform 90ms ease-out;
+}
+.sf-stage {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Status badge kecil sudut atas (di luar rangka aluminium, opsional) */
+.sf-wall-tag {
+  position: absolute;
+  top: 2.6%;
+  right: 2.6%;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  font-size: max(9px, 1.05cqw);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: rgba(48, 44, 38, 0.68);
+  background: rgba(255, 252, 246, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.25s ease;
+}
+
+.jh-header.hide-tag .sf-wall-tag {
+  opacity: 0;
+}
+
+/* Hormati prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .sf-unit.is-flipping .sf-flap-upper,
+  .sf-unit.is-flipping .sf-flap-lower,
+  .sf-unit.is-flipping .sf-flap-upper .sf-shade,
+  .sf-unit.is-flipping .sf-flap-lower .sf-shade,
+  .sf-unit.is-flipping .sf-static-bottom .sf-shade {
+    animation-duration: 1ms !important;
+  }
+}
