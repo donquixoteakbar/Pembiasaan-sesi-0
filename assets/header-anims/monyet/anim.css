@@ -1,0 +1,89 @@
+/* Header Jungle Walk — Full-bleed responsive, anti-blink Android WebView */
+.jg-header {
+  position: relative;
+  width: 100%;
+  height: 156px;
+  overflow: hidden;
+  background: #d7eedb;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  outline: none !important;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.jg-header canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.jg-assets {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Bantalan teks kaca lembut agar judul aplikasi tetap tajam di atas kanopi */
+.jg-cushion {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(244, 252, 244, 0.80) 0%,
+    rgba(244, 252, 244, 0.42) 38%,
+    rgba(244, 252, 244, 0.0) 70%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.jg-header.hdr-no-cushion .jg-cushion {
+  opacity: 0;
+}
+
+.jg-content {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 20px;
+  pointer-events: none;
+  color: #193c26;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.jg-content .jg-interactive {
+  pointer-events: auto;
+}
+
+.jg-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+
+.jg-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #2f5e3e;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-header {
+    cursor: default;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Header Jungle Walk",
+  "version": "2.0.0",
+  "aspect": "21:9",
+  "bgSize": [2986, 1280],
+  "trailYRatio": 0.892,
+  "monkey": {
+    "mode": "svg-sheet",
+    "svgFile": "984956_279.svg",
+    "viewBox": [800, 800],
+    "sheetScale": 2,
+    "frames": 16,
+    "defaultFps": 16,
+    "contactFrames": [0, 8],
+    "hasStandby": true
+  },
+  "vfx": {
+    "proceduralButterflies": true,
+    "proceduralLeaves": true,
+    "fgCanopy": null,
+    "sunbeams": true,
+    "dustPuffs": true,
+    "pollenMotes": true
+  }
+}
