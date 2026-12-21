@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#eaf6ec">
+  <title>Preview Header Jungle Walk (SVG)</title>
+  <style>
+    :root {
+      --bg-a: #e8f5ea;
+      --bg-b: #f6fbf4;
+      --bg-c: #dff0e6;
+      --glass: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --border: rgba(255, 255, 255, 0.92);
+      --line: rgba(31, 78, 46, 0.10);
+      --text: #173322;
+      --muted: #52705d;
+      --accent: #2c7a47;
+      --accent-2: #41a25e;
+      --warn-bg: rgba(255, 241, 214, 0.92);
+      --warn-tx: #8a5200;
+      --err-bg: rgba(255, 232, 232, 0.92);
+      --err-tx: #9c1f1f;
+      --ok-bg: rgba(224, 247, 230, 0.92);
+      --ok-tx: #1f6b38;
+      --shadow: 0 14px 36px rgba(25, 68, 38, 0.11);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 248, 200, 0.75), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(186, 235, 198, 0.65), transparent 46%),
+        linear-gradient(160deg, var(--bg-a), var(--bg-b) 48%, var(--bg-c));
+    }
+
+    body {
+      padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .topbar {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--warn-bg);
+      color: var(--warn-tx);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .status-pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok-tx);
+    }
+
+    .status-pill.err {
+      background: var(--err-bg);
+      color: var(--err-tx);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .stage-card {
+      padding: 12px;
+    }
+
+    .jg-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 21 / 9;
+      min-height: 140px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #d7eedb, #bfe3c5);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 22px rgba(24, 62, 34, 0.14);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: aspect-ratio 0.25s ease, height 0.25s ease;
+    }
+
+    .jg-stage.compact {
+      aspect-ratio: auto;
+      height: 156px;
+    }
+
+    .jg-stage:fullscreen {
+      border-radius: 0;
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+    }
+
+    .jg-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .jg-hidden-asset {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #173322;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      pointer-events: none;
+    }
+
+    .controls {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (min-width: 600px) {
+      .btn-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--glass-strong);
+      color: var(--text);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(24, 62, 34, 0.06);
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 18px rgba(44, 122, 71, 0.28);
+    }
+
+    button.is-active {
+      background: #e1f4e6;
+      border-color: rgba(44, 122, 71, 0.35);
+      color: #19562e;
+    }
+
+    button.pick-warn {
+      background: var(--warn-bg);
+      border-color: rgba(138, 82, 0, 0.28);
+      color: var(--warn-tx);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid var(--line);
+    }
+
+    .slider-row label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .fps-badge {
+      min-width: 58px;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e5f5e9;
+      color: #1e5f34;
+    }
+
+    .diag {
+      padding: 12px 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .diag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    .diag-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .diag-item.ok { color: var(--ok-tx); }
+    .diag-item.err { color: var(--err-tx); }
+
+    .diag-detail {
+      font-size: 0.74rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+      padding: 0 6px;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card topbar">
+      <div class="title-wrap">
+        <h1>Header Jungle Walk — Mode SVG</h1>
+        <p>Ketuk area hutan untuk membuat karakter melompat</p>
+      </div>
+      <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="status-text">Memuat aset...</span>
+      </div>
+    </section>
+
+    <section class="card stage-card">
+      <div id="jg-stage" class="jg-stage" aria-label="Pratinjau animasi header monyet">
+        <canvas></canvas>
+        <div class="stage-hint jg-interactive">Ketuk hutan: Lompat</div>
+        <img
+          id="asset-bg"
+          data-jg="bg"
+          src="./bg.jpg"
+          alt=""
+          class="jg-hidden-asset"
+        >
+      </div>
+    </section>
+
+    <section class="card controls">
+      <div class="btn-grid">
+        <button id="btn-hop" type="button" class="primary">Lompat</button>
+        <button id="btn-pause" type="button">Jeda</button>
+        <button id="btn-flip" type="button">Arah: Kanan</button>
+        <button id="btn-idle" type="button">Jalan / Diam</button>
+        <button id="btn-vfx" type="button" class="is-active">VFX: Aktif</button>
+        <button id="btn-aspect" type="button">Mode 21:9</button>
+        <button id="btn-fs" type="button">Layar Penuh</button>
+        <button id="btn-pick-svg" type="button">Pilih SVG</button>
+      </div>
+
+      <input id="input-svg" type="file" accept=".svg,image/svg+xml" hidden>
+
+      <div class="slider-row">
+        <label for="range-fps">Kecepatan</label>
+        <input id="range-fps" type="range" min="6" max="30" step="1" value="16">
+        <span id="fps-val" class="fps-badge">16 FPS</span>
+      </div>
+    </section>
+
+    <section class="card diag">
+      <div class="diag-list">
+        <span id="d-js" class="diag-item">jungle.js: ...</span>
+        <span id="d-bg" class="diag-item">bg.jpg: ...</span>
+        <span id="d-svg" class="diag-item">984956_279.svg: ...</span>
+      </div>
+      <div id="d-msg" class="diag-detail">Menyiapkan pemuatan otomatis...</div>
+    </section>
+
+    <p class="note">
+      Jika di layar Tinjauan semua cara otomatis diblokir oleh WebView, ketuk tombol <strong>Pilih SVG</strong> untuk memuat <code>984956_279.svg</code> secara manual, atau ketuk ikon bola dunia di pojok kanan atas untuk membuka langsung di Chrome.
+    </p>
+  </main>
+
+  <script src="./jungle.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var SVG_FILE = './984956_279.svg';
+
+      var stage = document.getElementById('jg-stage');
+      var imgBg = document.getElementById('asset-bg');
+
+      var statusPill = document.getElementById('status-pill');
+      var statusText = document.getElementById('status-text');
+      var dJs = document.getElementById('d-js');
+      var dBg = document.getElementById('d-bg');
+      var dSvg = document.getElementById('d-svg');
+      var dMsg = document.getElementById('d-msg');
+
+      var btnHop = document.getElementById('btn-hop');
+      var btnPause = document.getElementById('btn-pause');
+      var btnFlip = document.getElementById('btn-flip');
+      var btnIdle = document.getElementById('btn-idle');
+      var btnVfx = document.getElementById('btn-vfx');
+      var btnAspect = document.getElementById('btn-aspect');
+      var btnFs = document.getElementById('btn-fs');
+      var btnPickSvg = document.getElementById('btn-pick-svg');
+      var inputSvg = document.getElementById('input-svg');
+      var rangeFps = document.getElementById('range-fps');
+      var fpsVal = document.getElementById('fps-val');
+
+      var diag = {
+        js: !!(window.JungleHeader && typeof window.JungleHeader.init === 'function'),
+        bg: 'loading',
+        svg: 'loading',
+        svgVia: '',
+        svgNote: ''
+      };
+
+      var logs = [];
+      var activeBlobUrl = null;
+      var cachedSvgText = null;
+      var engine = null;
+
+      function pushLog(msg) {
+        logs.push(msg);
+        if (logs.length > 4) logs.shift();
+      }
+
+      function revokeLater(url) {
+        if (!url) return;
+        setTimeout(function () {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        }, 1200);
+      }
+
+      function ensureSvgSize(text, w, h) {
+        var clean = String(text || '').replace(/^\uFEFF/, '');
+        return clean.replace(/<svg\b([^>]*)>/i, function (full, attrs) {
+          var out = attrs;
+          if (!/\bwidth\s*=/i.test(out)) {
+            out += ' width="' + w + '"';
+          } else {
+            out = out.replace(/\bwidth\s*=\s*(['"])[^'"]*%\1/i, 'width="' + w + '"');
+          }
+          if (!/\bheight\s*=/i.test(out)) {
+            out += ' height="' + h + '"';
+          } else {
+            out = out.replace(/\bheight\s*=\s*(['"])[^'"]*%\1/i, 'height="' + h + '"');
+          }
+          return '<svg' + out + '>';
+        });
+      }
+
+      function toDataUrl(svgText) {
+        try {
+          return 'data:image/svg+xml;base64,' + btoa(svgText);
+        } catch (e) {
+          try {
+            return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgText)));
+          } catch (e2) {
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+          }
+        }
+      }
+
+      function renderDiag() {
+        dJs.textContent = 'jungle.js: ' + (diag.js ? 'OK' : 'Gagal');
+        dJs.className = 'diag-item ' + (diag.js ? 'ok' : 'err');
+
+        dBg.textContent = 'bg.jpg: ' + (diag.bg === 'ok' ? 'OK' : diag.bg === 'err' ? 'Gagal' : '...');
+        dBg.className = 'diag-item ' + (diag.bg === 'ok' ? 'ok' : diag.bg === 'err' ? 'err' : '');
+
+        var svgLbl = diag.svg === 'ok'
+          ? 'OK' + (diag.svgVia ? ' (' + diag.svgVia + ')' : '')
+          : diag.svg === 'err' ? 'Gagal' : '...';
+        dSvg.textContent = '984956_279.svg: ' + svgLbl;
+        dSvg.className = 'diag-item ' + (diag.svg === 'ok' ? 'ok' : diag.svg === 'err' ? 'err' : '');
+
+        btnPickSvg.classList.toggle('pick-warn', diag.svg === 'err');
+
+        if (!diag.js || diag.bg === 'err' || diag.svg === 'err') {
+          statusPill.className = 'status-pill err';
+          statusText.textContent = diag.svg === 'err' ? 'SVG diblokir WebView' : 'Ada file gagal';
+          dMsg.textContent = (diag.svgNote || 'Periksa file di folder.') + (logs.length ? ' • ' + logs.join(' → ') : '');
+        } else if (diag.bg === 'ok' && diag.svg === 'ok') {
+          statusPill.className = 'status-pill ok';
+          statusText.textContent = 'Semua aset siap';
+          dMsg.textContent = 'bg ' + imgBg.naturalWidth + '×' + imgBg.naturalHeight + ' • SVG ' + diag.svgNote;
+        } else {
+          statusPill.className = 'status-pill';
+          statusText.textContent = 'Memuat aset...';
+          dMsg.textContent = logs.length ? logs.join(' → ') : 'Mencoba memuat 984956_279.svg...';
+        }
+      }
+
+      function tryLoadTextViaXhr(url, done) {
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          xhr.overrideMimeType('text/plain; charset=utf-8');
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            var txt = xhr.responseText || '';
+            if ((xhr.status === 200 || xhr.status === 0) && /<svg\b/i.test(txt)) {
+              done(null, txt);
+            } else {
+              done('XHR status=' + xhr.status);
+            }
+          };
+          xhr.onerror = function () {
+            done('XHR diblokir');
+          };
+          xhr.send();
+        } catch (e) {
+          done('XHR error');
+        }
+      }
+
+      function tryLoadTextViaFetch(url, done) {
+        if (!window.fetch) {
+          done('fetch tidak ada');
+          return;
+        }
+        window.fetch(url).then(function (res) {
+          if (!res.ok) throw new Error('status=' + res.status);
+          return res.text();
+        }).then(function (txt) {
+          if (!/<svg\b/i.test(txt)) throw new Error('bukan SVG');
+          done(null, txt);
+        }).catch(function (err) {
+          done('fetch gagal: ' + (err && err.message ? err.message : 'diblokir'));
+        });
+      }
+
+      function loadFromSvgText(rawText, prefix) {
+        var fixed = ensureSvgSize(rawText, 800, 800);
+        cachedSvgText = fixed;
+        var nextBlob = null;
+        try {
+          var blob = new Blob([fixed], { type: 'image/svg+xml;charset=utf-8' });
+          nextBlob = URL.createObjectURL(blob);
+          var prev = activeBlobUrl;
+          activeBlobUrl = nextBlob;
+          revokeLater(prev);
+          engine.loadSvg(nextBlob, prefix + '-blob');
+        } catch (e) {
+          engine.loadSvg(toDataUrl(fixed), prefix + '-base64');
+        }
+      }
+
+      function handleSvgState(st, info) {
+        var label = (info && info.label) || '';
+        if (st === 'loading') {
+          diag.svg = 'loading';
+          renderDiag();
+          return;
+        }
+        if (st === 'ok') {
+          diag.svg = 'ok';
+          diag.svgVia = label;
+          diag.svgNote = (info.w || 800) + '×' + (info.h || 800) + ' via ' + label;
+          renderDiag();
+          return;
+        }
+
+        // Lapis fallback otomatis saat gagal
+        var reason = (info && info.reason) || 'gagal';
+        pushLog(label + ': ' + reason);
+
+        if (label === 'direct') {
+          diag.svg = 'loading';
+          renderDiag();
+          tryLoadTextViaXhr(SVG_FILE, function (xhrErr, txt) {
+            if (!xhrErr && txt) {
+              loadFromSvgText(txt, 'xhr');
+              return;
+            }
+            pushLog(xhrErr);
+            tryLoadTextViaFetch(SVG_FILE, function (fetchErr, txt2) {
+              if (!fetchErr && txt2) {
+                loadFromSvgText(txt2, 'fetch');
+                return;
+              }
+              pushLog(fetchErr);
+              diag.svg = 'err';
+              diag.svgNote = 'Ketuk "Pilih SVG" atau ikon bola dunia (Chrome)';
+              renderDiag();
+            });
+          });
+          return;
+        }
+
+        if ((label === 'xhr-blob' || label === 'fetch-blob' || label === 'manual-blob') && cachedSvgText) {
+          var basePrefix = label.replace('-blob', '');
+          engine.loadSvg(toDataUrl(cachedSvgText), basePrefix + '-base64');
+          return;
+        }
+
+        diag.svg = 'err';
+        diag.svgNote = 'Ketuk "Pilih SVG" atau ikon bola dunia (Chrome)';
+        renderDiag();
+      }
+
+      function watchBg() {
+        if (imgBg.complete) {
+          diag.bg = imgBg.naturalWidth > 0 ? 'ok' : 'err';
+          renderDiag();
+          return;
+        }
+        imgBg.addEventListener('load', function () {
+          diag.bg = imgBg.naturalWidth > 0 ? 'ok' : 'err';
+          renderDiag();
+        });
+        imgBg.addEventListener('error', function () {
+          diag.bg = 'err';
+          renderDiag();
+        });
+      }
+
+      watchBg();
+      renderDiag();
+
+      if (diag.js) {
+        engine = window.JungleHeader.init(stage, {
+          deferSvg: true,
+          onSvgState: handleSvgState
+        });
+        engine.loadSvg(SVG_FILE, 'direct');
+      }
+
+      btnPickSvg.addEventListener('click', function () {
+        inputSvg.value = '';
+        inputSvg.click();
+      });
+
+      inputSvg.addEventListener('change', function () {
+        var file = inputSvg.files && inputSvg.files[0];
+        if (!file || !engine) return;
+        logs = [];
+        diag.svg = 'loading';
+        renderDiag();
+        var reader = new FileReader();
+        reader.onload = function () {
+          var text = String(reader.result || '');
+          if (!/<svg\b/i.test(text)) {
+            diag.svg = 'err';
+            diag.svgNote = 'File yang dipilih bukan SVG valid';
+            renderDiag();
+            return;
+          }
+          loadFromSvgText(text, 'manual');
+        };
+        reader.onerror = function () {
+          diag.svg = 'err';
+          diag.svgNote = 'Gagal membaca file SVG terpilih';
+          renderDiag();
+        };
+        reader.readAsText(file);
+      });
+
+      function syncResize() {
+        if (!engine) return;
+        requestAnimationFrame(function () {
+          engine.resize();
+        });
+        setTimeout(function () {
+          engine.resize();
+        }, 300);
+      }
+
+      var vfxOn = true;
+      var compact = false;
+
+      btnHop.addEventListener('click', function () {
+        if (engine) engine.hop();
+      });
+
+      btnPause.addEventListener('click', function () {
+        if (!engine) return;
+        var paused = engine.togglePause();
+        btnPause.textContent = paused ? 'Putar' : 'Jeda';
+        btnPause.classList.toggle('is-active', paused);
+      });
+
+      btnFlip.addEventListener('click', function () {
+        if (!engine) return;
+        var dir = engine.flipDir();
+        btnFlip.textContent = dir >= 0 ? 'Arah: Kanan' : 'Arah: Kiri';
+      });
+
+      btnIdle.addEventListener('click', function () {
+        if (!engine) return;
+        var mode = engine.toggleIdle();
+        btnIdle.textContent = mode === 'idle' ? 'Mode: Diam' : 'Jalan / Diam';
+      });
+
+      btnVfx.addEventListener('click', function () {
+        if (!engine) return;
+        vfxOn = !vfxOn;
+        engine.setVfx(vfxOn);
+        btnVfx.textContent = vfxOn ? 'VFX: Aktif' : 'VFX: Mati';
+        btnVfx.classList.toggle('is-active', vfxOn);
+      });
+
+      btnAspect.addEventListener('click', function () {
+        compact = !compact;
+        stage.classList.toggle('compact', compact);
+        btnAspect.textContent = compact ? 'Mode Header HP' : 'Mode 21:9';
+        btnAspect.classList.toggle('is-active', compact);
+        syncResize();
+      });
+
+      rangeFps.addEventListener('input', function () {
+        var val = Number(rangeFps.value) || 16;
+        fpsVal.textContent = val + ' FPS';
+        if (engine) engine.setFps(val);
+      });
+
+      function updateFsLabel() {
+        var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        btnFs.textContent = isFs ? 'Keluar Full' : 'Layar Penuh';
+        btnFs.classList.toggle('is-active', isFs);
+        syncResize();
+      }
+
+      btnFs.addEventListener('click', function () {
+        var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+          var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+          if (req) {
+            Promise.resolve(req.call(stage)).catch(function () {});
+          }
+        } else {
+          var ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) {
+            Promise.resolve(ex.call(document)).catch(function () {});
+          }
+        }
+      });
+
+      window.addEventListener('beforeunload', function () {
+        if (activeBlobUrl) {
+          try { URL.revokeObjectURL(activeBlobUrl); } catch (e) {}
+        }
+      });
+      document.addEventListener('fullscreenchange', updateFsLabel);
+      document.addEventListener('webkitfullscreenchange', updateFsLabel);
+      window.addEventListener('orientationchange', syncResize);
+    })();
+  </script>
+</body>
+</html>
