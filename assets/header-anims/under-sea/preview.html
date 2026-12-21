@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0e6f8c" />
+  <title>Preview — Terumbu Karang Tropis (Pembiasaan Sesi 0)</title>
+  <link rel="stylesheet" href="./anim.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: linear-gradient(180deg, #dff4f8 0%, #eff9fb 52%, #f4f9fc 100%);
+      color: #0f3348;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 36px;
+      gap: 12px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px;
+    }
+    .topbar h1 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0b3a53;
+      letter-spacing: -0.015em;
+    }
+    .stat-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(14, 111, 140, 0.16);
+      color: #0e6f8c;
+      white-space: nowrap;
+    }
+    .frame-wrap {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 18px 42px rgba(9, 64, 88, 0.16), 0 2px 8px rgba(9, 64, 88, 0.06);
+      transition: max-width 0.3s ease;
+    }
+    .frame-wrap.mode-desktop {
+      max-width: 920px;
+    }
+    /* Header Pembiasaan Sesi 0 (full-bleed) */
+    .sesi0-header {
+      min-height: 156px;
+      padding: 18px 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #f7fdff;
+      text-shadow: 0 1px 10px rgba(3, 30, 46, 0.68), 0 1px 3px rgba(2, 22, 36, 0.45);
+      transition: min-height 0.25s ease;
+      cursor: pointer;
+    }
+    .sesi0-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .sesi0-logo {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      color: #0b6e4a;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: -0.02em;
+      text-shadow: none;
+      box-shadow: 0 6px 16px rgba(4, 42, 62, 0.25);
+    }
+    .sesi0-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sesi0-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f0fdff;
+      background: rgba(5, 44, 66, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+    }
+    .sesi0-teacher {
+      margin-top: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+    .sesi0-avatar {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      color: #0b4a64;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+      text-shadow: none;
+      box-shadow: 0 4px 12px rgba(4, 38, 56, 0.24);
+    }
+    .card-body {
+      padding: 14px 16px 16px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #2f556b;
+      display: grid;
+      gap: 10px;
+    }
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mini-box {
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: #f2fafc;
+      border: 1px solid rgba(14, 111, 140, 0.12);
+      text-align: center;
+    }
+    .mini-box strong {
+      display: block;
+      font-size: 14px;
+      color: #0c4d66;
+    }
+    .mini-box span {
+      font-size: 10.5px;
+      color: #4f768a;
+    }
+    .hint {
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #e9f7fa;
+      border: 1px solid rgba(14, 111, 140, 0.14);
+      font-size: 11.5px;
+      color: #16526c;
+    }
+    .panel {
+      width: 100%;
+      max-width: 920px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.80);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 24px rgba(11, 68, 92, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: #456c80;
+      min-width: 72px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .btn {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(14, 111, 140, 0.18);
+      background: rgba(255, 255, 255, 0.92);
+      color: #0e465e;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.is-active {
+      background: #0e6f8c;
+      color: #ffffff;
+      border-color: #0e6f8c;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #0d7ea1 0%, #095b7a 100%);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .spec-note {
+      width: 100%;
+      max-width: 920px;
+      font-size: 11.5px;
+      color: #4c7082;
+      line-height: 1.5;
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Preview Terumbu Karang Tropis — Full</h1>
+    <span class="stat-badge" id="fpsBadge">60 FPS • siap</span>
+  </div>
+
+  <div class="frame-wrap" id="frameWrap">
+    <header id="reefHeader" class="hdr-anim-terumbu sesi0-header">
+      <!-- Preload <img> DOM agar 100% aman di file:// & Android WebView APK -->
+      <div class="hdr-reef-assets" aria-hidden="true">
+        <img data-reef="bg" src="./bg.jpg" alt="" />
+        <img data-reef="fg" src="./fg-coral.png" alt="" />
+        <img data-reef="clown" src="./clownfish.png" alt="" />
+        <img data-reef="bluetang" src="./blue-tang.png" alt="" />
+        <img data-reef="yellowtang" src="./yellow-tang.png" alt="" />
+        <img data-reef="emperor" src="./emperor-angelfish.png" alt="" />
+        <img data-reef="moorish" src="./moorish-idol.png" alt="" />
+        <img data-reef="anthias" src="./anthias.png" alt="" />
+        <img data-reef="turtle" src="./turtle.png" alt="" />
+        <img data-reef="jelly" src="./jellyfish.png" alt="" />
+      </div>
+
+      <div class="sesi0-left">
+        <div class="sesi0-logo">DF</div>
+        <div style="min-width:0">
+          <div class="sesi0-title">Jurnal Hafalan Pro</div>
+          <div class="sesi0-pill">MI Plus Darul Falah • Sesi 0</div>
+          <div class="sesi0-teacher">Ustadz Ali Akbar</div>
+        </div>
+      </div>
+      <div class="sesi0-avatar">AA</div>
+    </header>
+
+    <div class="card-body">
+      <div class="mini-stats">
+        <div class="mini-box"><strong>6 Spesies</strong><span>Ikan Karang</span></div>
+        <div class="mini-box"><strong>+ Penyu</strong><span>&amp; Ubur-ubur</span></div>
+        <div class="mini-box"><strong>1.8 MB</strong><span>100% Offline</span></div>
+      </div>
+      <div class="hint">
+        Ketuk area header di atas untuk memicu <strong>riak air, semburan gelembung</strong>, dan melihat ikan-ikan bereaksi menghindar secara halus.
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Kontrol Preview">
+    <div class="row">
+      <span class="lbl">Tinggi</span>
+      <button class="btn" data-h="126">126px Ringkas</button>
+      <button class="btn is-active" data-h="156">156px Sesi 0</button>
+      <button class="btn" data-h="210">210px Lebar</button>
+      <button class="btn" data-h="280">280px Full</button>
+      <button class="btn" id="btnWidth">Mode Desktop</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Ikan</span>
+      <button class="btn" data-d="tenang">Tenang</button>
+      <button class="btn is-active" data-d="normal">Normal</button>
+      <button class="btn" data-d="ramai">Ramai</button>
+      <button class="btn primary" id="btnTurtle">Panggil Penyu</button>
+      <button class="btn" id="btnBubbles">Gelembung</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Cahaya</span>
+      <button class="btn is-active" data-l="tropis">Tropis</button>
+      <button class="btn" data-l="pagi">Pagi</button>
+      <button class="btn" data-l="siang">Siang</button>
+      <button class="btn" data-l="senja">Senja</button>
+      <button class="btn" data-l="malam">Malam</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Lapisan</span>
+      <button class="btn is-active" id="btnFg">Karang Depan: ON</button>
+      <button class="btn is-active" id="btnCushion">Bantalan Teks: ON</button>
+      <button class="btn" id="btnPause">Jeda</button>
+    </div>
+  </section>
+
+  <p class="spec-note">
+    Seluruh aset berada di folder yang sama (<code>bg.jpg</code>, <code>fg-coral.png</code>, 6 ikan, <code>turtle.png</code>, <code>jellyfish.png</code>) sehingga langsung jalan tanpa server maupun koneksi internet.
+  </p>
+
+  <script src="./reef.js"></script>
+  <script>
+    (function () {
+      var header = document.getElementById('reefHeader');
+      var frameWrap = document.getElementById('frameWrap');
+      var fpsBadge = document.getElementById('fpsBadge');
+
+      var reef = window.CoralReefHeader.init(header, {
+        basePath: './',
+        density: 'normal',
+        lighting: 'tropis',
+        foreground: true,
+        cushion: true,
+        onFps: function (fps, w, h) {
+          fpsBadge.textContent = fps + ' FPS • ' + w + '×' + h;
+        }
+      });
+
+      function setActive(selector, el) {
+        var nodes = document.querySelectorAll(selector);
+        for (var i = 0; i < nodes.length; i++) nodes[i].classList.remove('is-active');
+        el.classList.add('is-active');
+      }
+
+      var hBtns = document.querySelectorAll('[data-h]');
+      for (var i = 0; i < hBtns.length; i++) {
+        hBtns[i].addEventListener('click', function () {
+          header.style.minHeight = this.getAttribute('data-h') + 'px';
+          setActive('[data-h]', this);
+          setTimeout(function () { reef.resize(); }, 280);
+        });
+      }
+
+      var dBtns = document.querySelectorAll('[data-d]');
+      for (var j = 0; j < dBtns.length; j++) {
+        dBtns[j].addEventListener('click', function () {
+          reef.setDensity(this.getAttribute('data-d'));
+          setActive('[data-d]', this);
+        });
+      }
+
+      var lBtns = document.querySelectorAll('[data-l]');
+      for (var k = 0; k < lBtns.length; k++) {
+        lBtns[k].addEventListener('click', function () {
+          reef.setLighting(this.getAttribute('data-l'));
+          setActive('[data-l]', this);
+        });
+      }
+
+      document.getElementById('btnTurtle').addEventListener('click', function () {
+        reef.triggerTurtle();
+      });
+      document.getElementById('btnBubbles').addEventListener('click', function () {
+        reef.burstBubbles();
+      });
+
+      var isDesktop = false;
+      document.getElementById('btnWidth').addEventListener('click', function () {
+        isDesktop = !isDesktop;
+        frameWrap.classList.toggle('mode-desktop', isDesktop);
+        this.classList.toggle('is-active', isDesktop);
+        this.textContent = isDesktop ? 'Mode HP (420px)' : 'Mode Desktop';
+        setTimeout(function () { reef.resize(); }, 320);
+      });
+
+      var fgOn = true;
+      document.getElementById('btnFg').addEventListener('click', function () {
+        fgOn = !fgOn;
+        reef.setForeground(fgOn);
+        this.classList.toggle('is-active', fgOn);
+        this.textContent = 'Karang Depan: ' + (fgOn ? 'ON' : 'OFF');
+      });
+
+      var cushionOn = true;
+      document.getElementById('btnCushion').addEventListener('click', function () {
+        cushionOn = !cushionOn;
+        reef.setCushion(cushionOn);
+        this.classList.toggle('is-active', cushionOn);
+        this.textContent = 'Bantalan Teks: ' + (cushionOn ? 'ON' : 'OFF');
+      });
+
+      document.getElementById('btnPause').addEventListener('click', function () {
+        var paused = reef.togglePause();
+        this.classList.toggle('is-active', paused);
+        this.textContent = paused ? 'Lanjut' : 'Jeda';
+      });
+    })();
+  </script>
+</body>
+</html>
