@@ -603,14 +603,24 @@ function triggerConfetti() {
 // ==========================================
 let threeAnimFrameId = null;
 
-function initThreeBg(sceneMode = 2) {
-  const canvas = document.getElementById('threeBgCanvas');
-  if (!canvas || typeof THREE === 'undefined') return;
-
+function stopThreeBg() {
   if (threeAnimFrameId) {
     cancelAnimationFrame(threeAnimFrameId);
     threeAnimFrameId = null;
   }
+}
+
+function initThreeBg(sceneMode = 2) {
+  const canvas = document.getElementById('threeBgCanvas');
+  if (!canvas || typeof THREE === 'undefined') return;
+
+  stopThreeBg();
+
+  if (window.HeaderAnims && typeof window.HeaderAnims.isBuiltInActive === 'function' && !window.HeaderAnims.isBuiltInActive()) {
+    canvas.style.display = 'none';
+    return;
+  }
+  canvas.style.display = '';
 
   const parent = canvas.parentElement;
   const width = parent ? parent.clientWidth : window.innerWidth;

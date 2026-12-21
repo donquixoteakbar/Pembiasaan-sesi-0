@@ -58,6 +58,15 @@ function bukaPengaturan() {
       <span class="settings-arrow">›</span>
     </button>
 
+    <button type="button" class="settings-list-item" onclick="bukaSetelanAnimasiHeader()">
+      <div class="settings-ico">🎬</div>
+      <div class="settings-txt">
+        <b>Animasi Header</b>
+        <small>Aktif: ${escapeHTML((window.HeaderAnims && typeof window.HeaderAnims.getCurrentLabel === 'function') ? window.HeaderAnims.getCurrentLabel() : 'Hijaiyah (Bawaan)')}</small>
+      </div>
+      <span class="settings-arrow">›</span>
+    </button>
+
     <button type="button" class="settings-list-item" onclick="bukaSetelanTandaTangan()">
       <div class="settings-ico">✍️</div>
       <div class="settings-txt">

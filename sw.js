@@ -1,5 +1,5 @@
 // ==========================================
-// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v2.9.7)
+// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v2.9.8)
 // ==========================================
 // Tujuan: mengaktifkan "Instal Aplikasi" (PWA) di Chrome Android/desktop
 // dan membuat aplikasi tetap terbuka saat koneksi internet terputus.
@@ -21,7 +21,7 @@
 // otomatis dibuang saat activate, sehingga tidak menumpuk di perangkat.
 // ==========================================
 
-const CACHE_NAME = 'jurnal-hafalan-v2.9.7.2';
+const CACHE_NAME = 'jurnal-hafalan-v2.9.8';
 
 // Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
 // (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
@@ -40,6 +40,7 @@ const CORE_ASSETS = [
   'css/themes.css',
   'css/v26-addon.css',
   'css/v28-addon.css',
+  'css/header-anims.css',
   'js/config.js',
   'js/ummi-data.js',
   'js/avatar-borders.js',
@@ -60,7 +61,9 @@ const CORE_ASSETS = [
   'js/v292-addon.js',
   'js/v292-readonly.js',
   'js/v295-semester.js',
-  'js/nav-guard.js'
+  'js/nav-guard.js',
+  'js/header-anims.js',
+  'assets/header-anims/index.json'
 ];
 
 // ============ INSTALL: pasang aset inti ============

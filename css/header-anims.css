@@ -1,0 +1,201 @@
+/* =========================================================
+   INTEGRASI ANIMASI HEADER MODULAR (v2.9.8)
+   Tidak mengubah file apa pun di dalam assets/header-anims/*
+   ========================================================= */
+
+.app-header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.app-header .three-bg-canvas {
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-header .header-anim-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+.app-header .header-anim-mount *,
+.app-header .header-anim-mount *::before,
+.app-header .header-anim-mount *::after {
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+
+/* Pastikan seluruh teks, foto profil, dan tombol aplikasi selalu di atas & bisa diklik */
+.app-header .header-glass-overlay {
+  position: relative;
+  z-index: 20;
+}
+
+/* Mode selain hijaiyah-bawaan: sembunyikan kanvas Three.js bawaan */
+body[data-header-anim="off"] #threeBgCanvas,
+body[data-header-anim="fajar-emas-masjidil-haram"] #threeBgCanvas,
+body[data-header-anim="malam-ramadhan-lampion"] #threeBgCanvas,
+body[data-header-anim="pemandangan-relistis"] #threeBgCanvas,
+body[data-header-anim="taman-sakura"] #threeBgCanvas,
+body[data-header-anim="header-8-split-flap-clock"] #threeBgCanvas,
+body[data-header-anim-custom="1"] #threeBgCanvas {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body[data-header-anim="off"] .header-anim-mount,
+body[data-header-anim="hijaiyah-bawaan"] .header-anim-mount {
+  display: none;
+}
+
+/* Scoped overrides agar semua tema folder memenuhi tinggi .app-header tanpa distorsi preview card */
+.header-anim-mount > .jh-header,
+.header-anim-mount > .hdr-anim-ramadhan,
+.header-anim-mount > .hdr-anim-pemandangan,
+.header-anim-mount > .hdr-anim-sakura {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Sembunyikan teks / label bawaan preview agar tidak bertumpuk dengan nama sekolah asli */
+.header-anim-mount .jh-overlay,
+.header-anim-mount .jh-glass-card,
+.header-anim-mount .sf-wall-tag {
+  display: none !important;
+}
+
+/* Khusus Split-Flap Clock di header ringkas: skala proporsional & tidak memotong bezel */
+.header-anim-mount > .jh-header#splitFlapHeader {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: default !important;
+}
+
+.header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
+  height: 100% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  aspect-ratio: 16 / 7;
+}
+
+/* Pastikan teks header tetap kontras tajam di atas animasi latar terang maupun gelap */
+body[data-header-anim-custom="1"] .app-header .header-glass-overlay {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.50) 0%, rgba(15, 23, 42, 0.24) 65%, rgba(15, 23, 42, 0.34) 100%);
+}
+
+body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.56) 0%, rgba(15, 23, 42, 0.20) 58%, rgba(15, 23, 42, 0.42) 100%);
+}
+
+body[data-header-anim="fajar-emas-masjidil-haram"] .app-header .header-glass-overlay {
+  background: linear-gradient(90deg, rgba(28, 19, 10, 0.54) 0%, rgba(28, 19, 10, 0.24) 65%, rgba(28, 19, 10, 0.32) 100%);
+}
+
+/* Pilihan kartu di modal Setelan -> Animasi Header */
+.ha-picker-intro {
+  font-size: 12px;
+  color: var(--muted, #475569);
+  margin: 0 0 10px 0;
+  line-height: 1.5;
+}
+
+.ha-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ha-option-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line, #cbd5e1);
+  background: var(--card, #ffffff);
+  color: var(--ink, #0f172a);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.1s ease;
+}
+
+.ha-option-card:active {
+  transform: scale(0.99);
+}
+
+.ha-option-card.active {
+  border-color: var(--primary, #0284c7);
+  background: rgba(2, 132, 199, 0.08);
+  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.18);
+}
+
+.ha-option-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.ha-option-card.active .ha-option-ico {
+  background: rgba(2, 132, 199, 0.14);
+}
+
+.ha-option-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ha-option-title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ha-option-desc {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  line-height: 1.35;
+}
+
+.ha-option-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--primary, #0284c7);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.12);
+  flex-shrink: 0;
+}
