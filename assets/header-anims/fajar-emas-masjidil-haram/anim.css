@@ -1,0 +1,381 @@
+/* =====================================================================
+   HEADER 1 — FAJAR EMAS MASJIDIL HARAM (v3 Realistis)
+   Kompatibel: PC, Tablet, iPhone (Safari), Android (Chrome & WebView APK)
+   ---------------------------------------------------------------------
+   Semua layer langit/cahaya/kabut dikunci 1:1 pada kanvas 1344x756
+   bersama bg.jpg di dalam .jh-camera, sehingga:
+   - Sinar matahari selalu tepat di titik matahari terbit bg.jpg
+   - Awan tipis selalu berada di atas seluruh puncak menara
+   - Kabut fajar selalu menempel lembut di kaki perbukitan cakrawala
+   - Burung menggunakan sprite sheet 12-frame kepakan asli (steps(12))
+   ===================================================================== */
+
+.jh-header {
+  --jh-bg-pos: center 88%;
+  --jh-radius: 20px;
+  --jh-accent: #c88d3a;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  min-height: 155px;
+  max-height: 440px;
+  overflow: hidden;
+  border-radius: var(--jh-radius);
+  background: #cbbba8;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 14px 36px rgba(92, 68, 42, 0.16);
+}
+
+.jh-header.jh-compact {
+  aspect-ratio: 21 / 7;
+  min-height: 132px;
+  max-height: 280px;
+}
+
+.jh-header.jh-square-edge {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- Kamera Sinematik (Semua layer 1344x756 bergerak menyatu) ---------- */
+.jh-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 58% 68%;
+  transform: scale(1.02) translate3d(0, 0, 0);
+  will-change: transform;
+  animation: jhCamAuto 34s ease-in-out infinite;
+}
+
+.jh-header.jh-shot-wide .jh-camera {
+  animation: jhCamWide 20s ease-in-out infinite alternate;
+}
+
+.jh-header.jh-shot-kabah .jh-camera {
+  animation: jhCamKabah 18s ease-in-out infinite alternate;
+}
+
+.jh-header.jh-shot-menara .jh-camera {
+  animation: jhCamMenara 20s ease-in-out infinite alternate;
+}
+
+/* Tidak ada loncatan potongan PNG — murni gerak kamera dokumenter halus */
+@keyframes jhCamAuto {
+  0%   { transform: scale(1.02) translate3d(0%, 0%, 0); }
+  28%  { transform: scale(1.13) translate3d(-0.6%, -0.4%, 0); } /* Push-in fajar & Ka'bah */
+  54%  { transform: scale(1.10) translate3d(2.2%, 0.4%, 0); }   /* Pan lembut sisi kiri/menara */
+  78%  { transform: scale(1.08) translate3d(-2.2%, 0.2%, 0); }  /* Pan lembut sisi kanan */
+  100% { transform: scale(1.02) translate3d(0%, 0%, 0); }
+}
+
+@keyframes jhCamWide {
+  from { transform: scale(1.02) translate3d(0%, 0%, 0); }
+  to   { transform: scale(1.055) translate3d(-0.5%, 0.2%, 0); }
+}
+
+@keyframes jhCamKabah {
+  from { transform: scale(1.11) translate3d(-0.3%, -0.2%, 0); }
+  to   { transform: scale(1.17) translate3d(-0.9%, -0.8%, 0); }
+}
+
+@keyframes jhCamMenara {
+  from { transform: scale(1.09) translate3d(2.2%, 0.4%, 0); }
+  to   { transform: scale(1.09) translate3d(-2.2%, 0.2%, 0); }
+}
+
+/* ---------- Foto Utama Masjidil Haram (1344x756 utuh) ---------- */
+.jh-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--jh-bg-pos);
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ---------- Awan Cirrus Tipis Seamless (hanya langit atas, bebas menara) ---------- */
+.jh-tile-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jh-clouds {
+  z-index: 2;
+  opacity: 0.72;
+}
+
+.jh-mist {
+  z-index: 3;
+  opacity: 0.85;
+}
+
+.jh-tile-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  will-change: transform;
+}
+
+.jh-clouds .jh-tile-track {
+  animation: jhDriftRight 96s linear infinite;
+}
+
+.jh-mist .jh-tile-track {
+  animation: jhDriftLeft 72s linear infinite;
+}
+
+.jh-tile-track img {
+  width: 50%;
+  height: 100%;
+  max-width: none;
+  flex: 0 0 50%;
+  object-fit: cover;
+  object-position: var(--jh-bg-pos);
+  display: block;
+}
+
+@keyframes jhDriftRight {
+  from { transform: translate3d(-50%, 0, 0); }
+  to   { transform: translate3d(0%, 0, 0); }
+}
+
+@keyframes jhDriftLeft {
+  from { transform: translate3d(0%, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+/* ---------- Sinar & Halo Matahari (terkunci 1:1 di pusat matahari bg.jpg) ---------- */
+.jh-sun {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--jh-bg-pos);
+  mix-blend-mode: screen;
+  z-index: 4;
+  pointer-events: none;
+  will-change: opacity;
+  animation: jhSunBreath 9.5s ease-in-out infinite;
+}
+
+@keyframes jhSunBreath {
+  0%, 100% { opacity: 0.42; }
+  50%      { opacity: 0.76; }
+}
+
+/* ---------- Kawanan Burung Jauh — 12-Frame Wing-Flap Sprite Sheet ---------- */
+/* Area langit aman: tetap di atas garis perbukitan/menara */
+.jh-birds {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4%;
+  height: 44%;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jh-bird {
+  position: absolute;
+  left: 0;
+  top: var(--jh-y, 40%);
+  width: var(--jh-w, clamp(13px, 1.4vw, 19px));
+  opacity: var(--jh-op, 0.76);
+  will-change: transform;
+  animation: var(--jh-flight, jhFlyRight) var(--jh-dur, 26s) linear infinite;
+  animation-delay: var(--jh-delay, 0s);
+}
+
+.jh-bird-bob {
+  width: 100%;
+  will-change: transform;
+  animation: jhBirdBob var(--jh-bob-dur, 3.8s) ease-in-out infinite;
+  animation-delay: var(--jh-delay, 0s);
+}
+
+.jh-bird-dir {
+  width: 100%;
+}
+
+.jh-bird.jh-to-left .jh-bird-dir {
+  transform: scaleX(-1);
+}
+
+.jh-bird-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+/* width: 1200% + translate3d(-100%) + steps(12, end) = tepat 12 frame tanpa jitter */
+.jh-bird-sprite {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1200% !important;
+  height: 100% !important;
+  max-width: none !important;
+  display: block;
+  will-change: transform;
+  animation: jhWingFlap12 var(--jh-flap, 0.56s) steps(12, end) infinite;
+  animation-delay: var(--jh-flap-delay, 0s);
+}
+
+@keyframes jhWingFlap12 {
+  from { transform: translate3d(0%, 0, 0); }
+  to   { transform: translate3d(-100%, 0, 0); }
+}
+
+@keyframes jhFlyRight {
+  0%   { transform: translate3d(-10vw, 4px, 0); }
+  50%  { transform: translate3d(52vw, -10px, 0); }
+  100% { transform: translate3d(114vw, -3px, 0); }
+}
+
+@keyframes jhFlyLeft {
+  0%   { transform: translate3d(112vw, -4px, 0); }
+  50%  { transform: translate3d(48vw, 6px, 0); }
+  100% { transform: translate3d(-12vw, -8px, 0); }
+}
+
+@keyframes jhBirdBob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -4px, 0); }
+}
+
+/* ---------- Variasi Depth Alami Kawanan Burung (skala udara realistis) ---------- */
+/* Layer dekat-menengah (masih proporsional di bentang kota Makkah) */
+.jh-b1 { --jh-y: 34%; --jh-w: clamp(19px, 2.05vw, 27px); --jh-op: 0.84; --jh-dur: 21s; --jh-delay: -5.5s;  --jh-flap: 0.54s; --jh-flap-delay: -0.10s; --jh-bob-dur: 3.4s; }
+.jh-b2 { --jh-y: 44%; --jh-w: clamp(16px, 1.75vw, 23px); --jh-op: 0.78; --jh-dur: 23.5s; --jh-delay: -7.2s; --jh-flap: 0.58s; --jh-flap-delay: -0.28s; --jh-bob-dur: 3.9s; }
+
+/* Layer menengah — formasi renggang natural */
+.jh-b3 { --jh-y: 26%; --jh-w: clamp(13px, 1.40vw, 18px); --jh-op: 0.68; --jh-dur: 28s; --jh-delay: -11.4s; --jh-flap: 0.52s; --jh-flap-delay: -0.05s; --jh-bob-dur: 4.2s; }
+.jh-b4 { --jh-y: 31%; --jh-w: clamp(12px, 1.28vw, 16px); --jh-op: 0.64; --jh-dur: 29.5s; --jh-delay: -12.6s; --jh-flap: 0.55s; --jh-flap-delay: -0.35s; --jh-bob-dur: 4.5s; }
+.jh-b5 { --jh-y: 52%; --jh-w: clamp(12px, 1.25vw, 16px); --jh-op: 0.60; --jh-dur: 31s; --jh-delay: -17.5s; --jh-flap: 0.60s; --jh-flap-delay: -0.20s; --jh-bob-dur: 4.0s; --jh-flight: jhFlyLeft; }
+
+/* Layer jauh — siluet mungil menyatu kabut langit fajar */
+.jh-b6 { --jh-y: 18%; --jh-w: clamp(9px, 0.95vw, 13px);  --jh-op: 0.48; --jh-dur: 35s; --jh-delay: -4.0s;  --jh-flap: 0.49s; --jh-flap-delay: -0.18s; --jh-bob-dur: 4.8s; }
+.jh-b7 { --jh-y: 22%; --jh-w: clamp(8px, 0.88vw, 12px);  --jh-op: 0.44; --jh-dur: 36.5s; --jh-delay: -5.3s; --jh-flap: 0.53s; --jh-flap-delay: -0.40s; --jh-bob-dur: 5.1s; }
+.jh-b8 { --jh-y: 40%; --jh-w: clamp(9px, 0.92vw, 12px);  --jh-op: 0.45; --jh-dur: 34s; --jh-delay: -21.0s; --jh-flap: 0.51s; --jh-flap-delay: -0.12s; --jh-bob-dur: 4.6s; --jh-flight: jhFlyLeft; }
+
+/* ---------- Vignette & Gradasi Halus Bawah ---------- */
+.jh-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, rgba(44, 34, 28, 0.24) 0%, rgba(44, 34, 28, 0.06) 44%, transparent 66%),
+    linear-gradient(to top, rgba(42, 31, 22, 0.20) 0%, transparent 28%),
+    linear-gradient(to bottom, rgba(72, 76, 98, 0.14) 0%, transparent 22%);
+}
+
+/* ---------- Overlay Kartu Glassmorphism (Kiri Atas, Tidak Menutup Ka'bah/Matahari) ---------- */
+.jh-overlay {
+  position: relative;
+  z-index: 7;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(14px, 3vw, 32px);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.jh-header.jh-hide-text .jh-overlay {
+  opacity: 0;
+}
+
+.jh-glass-card {
+  max-width: min(370px, 68%);
+  padding: clamp(10px, 1.8vw, 18px) clamp(13px, 2.2vw, 22px);
+  border-radius: clamp(14px, 1.8vw, 20px);
+  background: rgba(255, 252, 246, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: 0 8px 26px rgba(72, 50, 28, 0.14);
+}
+
+.jh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(9.5px, 1.1vw, 11.5px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #825621;
+  margin-bottom: 4px;
+}
+
+.jh-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c88d3a;
+}
+
+.jh-title {
+  margin: 0;
+  font-size: clamp(16px, 2.8vw, 30px);
+  line-height: 1.12;
+  font-weight: 750;
+  color: #2f2419;
+  letter-spacing: -0.02em;
+}
+
+.jh-subtitle {
+  margin: 4px 0 0;
+  font-size: clamp(10.5px, 1.25vw, 13.5px);
+  line-height: 1.38;
+  color: #544232;
+}
+
+/* ---------- Pause & Reduced Motion ---------- */
+.jh-header.jh-paused .jh-camera,
+.jh-header.jh-paused .jh-tile-track,
+.jh-header.jh-paused .jh-sun,
+.jh-header.jh-paused .jh-bird,
+.jh-header.jh-paused .jh-bird-bob,
+.jh-header.jh-paused .jh-bird-sprite {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jh-camera,
+  .jh-tile-track,
+  .jh-sun,
+  .jh-bird,
+  .jh-bird-bob,
+  .jh-bird-sprite {
+    animation: none !important;
+  }
+}
+
+/* ---------- Penyesuaian Layar HP Kecil ---------- */
+@media (max-width: 520px) {
+  .jh-header {
+    aspect-ratio: 16 / 8;
+    min-height: 155px;
+    border-radius: 16px;
+  }
+  .jh-glass-card {
+    max-width: 78%;
+    padding: 9px 12px;
+  }
+}

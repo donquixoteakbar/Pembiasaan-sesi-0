@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Preview Header 1 — Fajar Emas (v3 Realistis)</title>
+  <link rel="stylesheet" href="anim.css" />
+  <style>
+    :root {
+      --bg-page: linear-gradient(155deg, #f8f3eb 0%, #eef2f7 52%, #f6efe4 100%);
+      --card: rgba(255, 255, 255, 0.78);
+      --border: rgba(255, 255, 255, 0.9);
+      --ink: #2b231b;
+      --muted: #66584b;
+      --accent: #b77b2a;
+      --accent-soft: rgba(183, 123, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg-page);
+      padding: 18px 14px 40px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(60, 44, 28, 0.08);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(60, 44, 28, 0.06);
+      align-items: center;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      padding-right: 10px;
+      margin-right: 4px;
+      border-right: 1px solid rgba(90, 72, 52, 0.14);
+    }
+
+    .ctrl-group:last-child {
+      border-right: none;
+      padding-right: 0;
+      margin-right: 0;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(110, 86, 56, 0.18);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .stage-frame {
+      margin: 0 auto;
+      width: 100%;
+      transition: max-width 0.3s ease;
+    }
+
+    .stage-frame.vp-phone  { max-width: 390px; }
+    .stage-frame.vp-tablet { max-width: 768px; }
+    .stage-frame.vp-pc     { max-width: 100%; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .info-card {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(60, 44, 28, 0.06);
+    }
+
+    .info-card h2 {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #6b4616;
+    }
+
+    .info-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .sprite-check {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(235, 224, 206, 0.65);
+      border: 1px dashed rgba(140, 108, 66, 0.35);
+      overflow-x: auto;
+    }
+
+    .sprite-check img {
+      display: block;
+      width: 576px;
+      height: 48px;
+      max-width: none;
+    }
+
+    .sprite-check small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: var(--accent-soft);
+      padding: 1px 5px;
+      border-radius: 6px;
+      color: #6a4515;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>Header 1 — Fajar Emas Masjidil Haram (v3 Realistis)</h1>
+        <p>MI Plus Darul Falah · Jurnal Hafalan · Sprite kepakan sayap 12-frame asli + pencahayaan terkunci 1:1</p>
+      </div>
+      <span style="font-size:11.5px;font-weight:600;color:#825621;background:rgba(183,123,42,.13);padding:5px 11px;border-radius:999px;">
+        100% Offline &amp; Self-Contained
+      </span>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group" id="vpControls">
+        <span class="ctrl-label">Layar</span>
+        <button data-vp="vp-pc" class="active">Desktop</button>
+        <button data-vp="vp-tablet">Tablet</button>
+        <button data-vp="vp-phone">HP (390px)</button>
+      </div>
+      <div class="ctrl-group" id="shotControls">
+        <span class="ctrl-label">Kamera</span>
+        <button data-shot="" class="active">Auto</button>
+        <button data-shot="jh-shot-wide">Wide</button>
+        <button data-shot="jh-shot-kabah">Fokus Ka'bah</button>
+        <button data-shot="jh-shot-menara">Pan Menara</button>
+      </div>
+      <div class="ctrl-group">
+        <button id="btnText">Sembunyikan Teks</button>
+        <button id="btnCompact">Mode Ringkas (21:7)</button>
+        <button id="btnPause">Jeda Animasi</button>
+      </div>
+    </div>
+
+    <!-- ======================= BLOK HEADER UTAMA ======================= -->
+    <div class="stage-frame vp-pc" id="stage">
+      <header class="jh-header" id="jhHeader" role="banner" aria-label="Header Fajar Emas Masjidil Haram">
+
+        <!-- Kamera sinematik tunggal (semua layer 1344x756 bergerak menyatu) -->
+        <div class="jh-camera">
+          <img class="jh-bg" src="bg.jpg" alt="Panorama udara fajar emas Masjidil Haram Makkah" />
+
+          <!-- Awan cirrus putih-ivory tipis seamless (hanya langit atas, di atas menara) -->
+          <div class="jh-tile-layer jh-clouds" aria-hidden="true">
+            <div class="jh-tile-track">
+              <img src="obj-awan.png" alt="" />
+              <img src="obj-awan.png" alt="" />
+            </div>
+          </div>
+
+          <!-- Kabut lembah keemasan tipis seamless di cakrawala -->
+          <div class="jh-tile-layer jh-mist" aria-hidden="true">
+            <div class="jh-tile-track">
+              <img src="obj-kabut.png" alt="" />
+              <img src="obj-kabut.png" alt="" />
+            </div>
+          </div>
+
+          <!-- Sinar & bloom matahari terkunci persis di titik matahari bg.jpg -->
+          <img class="jh-sun" src="obj-sinar.png" alt="" aria-hidden="true" />
+        </div>
+
+        <!-- Kawanan burung jauh — kepakan sayap sprite sheet 12-frame asli -->
+        <div class="jh-birds" aria-hidden="true">
+          <div class="jh-bird jh-b1"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b2"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b3"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b4"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b5 jh-to-left"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b6"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b7"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+          <div class="jh-bird jh-b8 jh-to-left"><div class="jh-bird-bob"><div class="jh-bird-dir"><div class="jh-bird-box"><img class="jh-bird-sprite" src="obj-burung-flap.png" alt="" /></div></div></div></div>
+        </div>
+
+        <div class="jh-vignette" aria-hidden="true"></div>
+
+        <!-- Overlay Glassmorphism (posisi kiri agar matahari & Ka'bah terbuka) -->
+        <div class="jh-overlay">
+          <div class="jh-glass-card">
+            <div class="jh-badge">
+              <span class="jh-badge-dot"></span>
+              MI Plus Darul Falah
+            </div>
+            <h2 class="jh-title">Jurnal Hafalan</h2>
+            <p class="jh-subtitle">Pemantauan Setoran &amp; Muroja'ah Tahfidz Al-Qur'an</p>
+          </div>
+        </div>
+
+      </header>
+    </div>
+    <!-- ===================== AKHIR BLOK HEADER UTAMA ===================== -->
+
+    <div class="info-grid">
+      <div class="info-card">
+        <h2>Perbaikan Utama di v3 (Dibanding v2)</h2>
+        <ul>
+          <li><strong>Kepakan sayap asli:</strong> mengganti foto stiker yang dipencet <code>scaleY</code> dengan sprite sheet 12-frame (<code>obj-burung-flap.png</code>) memakai <code>steps(12, end)</code>.</li>
+          <li><strong>Tanpa potongan tempelan:</strong> Ka'bah ganda, pilar marmer beda sudut, dan siluet masjid klasik dihapus seluruhnya.</li>
+          <li><strong>Cahaya akurat 1:1:</strong> <code>obj-sinar.png</code> dipancarkan langsung dari titik matahari terbit <code>bg.jpg</code> dan bergerak menyatu dalam <code>.jh-camera</code>.</li>
+          <li><strong>Awan &amp; kabut seamless:</strong> awan putih-ivory hanya di langit atas (72px bebas di atas puncak menara), kabut lembut hanya di cakrawala. Tanpa bokeh debu palsu.</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h2>Inspeksi Frame Kepakan Sayap (12 Frame)</h2>
+        <p style="margin:0;font-size:12px;color:var(--muted);">
+          Setiap frame di-render 4× supersampled dengan sendi bahu-pergelangan yang melengkung alami &amp; rim cahaya fajar keemasan:
+        </p>
+        <div class="sprite-check">
+          <img src="obj-burung-flap.png" alt="Sprite sheet 12 frame kepakan sayap merpati" />
+          <small>Ukuran file: <code>obj-burung-flap.png</code> (1152×96 px, 12 frame × 96×96 px).</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const header = document.getElementById('jhHeader');
+    const stage  = document.getElementById('stage');
+
+    document.querySelectorAll('#vpControls button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#vpControls button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        stage.className = 'stage-frame ' + btn.dataset.vp;
+      });
+    });
+
+    document.querySelectorAll('#shotControls button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#shotControls button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        header.classList.remove('jh-shot-wide', 'jh-shot-kabah', 'jh-shot-menara');
+        if (btn.dataset.shot) header.classList.add(btn.dataset.shot);
+      });
+    });
+
+    const btnText = document.getElementById('btnText');
+    btnText.addEventListener('click', () => {
+      const hidden = header.classList.toggle('jh-hide-text');
+      btnText.classList.toggle('active', hidden);
+      btnText.textContent = hidden ? 'Tampilkan Teks' : 'Sembunyikan Teks';
+    });
+
+    const btnCompact = document.getElementById('btnCompact');
+    btnCompact.addEventListener('click', () => {
+      const compact = header.classList.toggle('jh-compact');
+      btnCompact.classList.toggle('active', compact);
+    });
+
+    const btnPause = document.getElementById('btnPause');
+    btnPause.addEventListener('click', () => {
+      const paused = header.classList.toggle('jh-paused');
+      btnPause.classList.toggle('active', paused);
+      btnPause.textContent = paused ? 'Lanjutkan Animasi' : 'Jeda Animasi';
+    });
+  </script>
+</body>
+</html>
