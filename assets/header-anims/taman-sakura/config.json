@@ -1,0 +1,9 @@
+{
+  "id": "taman-sakura",
+  "label": "Taman Sakura & Kelopak Melayang",
+  "type": "sakura-petals",
+  "background": "bg.jpg",
+  "assets": [
+    "kelopak.png"
+  ]
+}

@@ -1,0 +1,62 @@
+/* Animasi Header: Taman Sakura & Kelopak Bunga Melayang */
+.hdr-anim-sakura {
+  position: relative;
+  overflow: hidden;
+  background-color: #4f9dd8;
+  background-image: url('./bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  isolation: isolate;
+}
+.hdr-anim-sakura::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(16, 62, 110, 0.36) 0%, rgba(18, 72, 128, 0.22) 60%, rgba(14, 52, 92, 0.34) 100%);
+}
+.hdr-sakura-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.hdr-petal {
+  position: absolute;
+  top: -22px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.hdr-petal.p1 { left: 10%; width: 14px; animation: petalFallA 7.5s linear infinite; animation-delay: 0s; }
+.hdr-petal.p2 { left: 26%; width: 11px; animation: petalFallB 9.2s linear infinite; animation-delay: 2.1s; }
+.hdr-petal.p3 { left: 44%; width: 15px; animation: petalFallA 8.4s linear infinite; animation-delay: 4.0s; }
+.hdr-petal.p4 { left: 60%; width: 10px; animation: petalFallB 10.0s linear infinite; animation-delay: 1.2s; }
+.hdr-petal.p5 { left: 74%; width: 13px; animation: petalFallA 8.8s linear infinite; animation-delay: 3.3s; }
+.hdr-petal.p6 { left: 86%; width: 12px; animation: petalFallB 7.8s linear infinite; animation-delay: 5.1s; }
+.hdr-petal.p7 { left: 34%; width: 9px;  animation: petalFallB 11.0s linear infinite; animation-delay: 6.2s; }
+
+@keyframes petalFallA {
+  0%   { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  12%  { opacity: 0.92; }
+  50%  { transform: translate3d(28px, 68px, 0) rotate(140deg); opacity: 0.88; }
+  88%  { opacity: 0.82; }
+  100% { transform: translate3d(56px, 145px, 0) rotate(310deg); opacity: 0; }
+}
+@keyframes petalFallB {
+  0%   { transform: translate3d(0, -10px, 0) rotate(30deg); opacity: 0; }
+  15%  { opacity: 0.88; }
+  50%  { transform: translate3d(-22px, 65px, 0) rotate(-110deg); opacity: 0.85; }
+  85%  { opacity: 0.78; }
+  100% { transform: translate3d(-44px, 145px, 0) rotate(-250deg); opacity: 0; }
+}
+.hdr-anim-sakura > *:not(.hdr-sakura-layer) {
+  position: relative;
+  z-index: 3;
+}
