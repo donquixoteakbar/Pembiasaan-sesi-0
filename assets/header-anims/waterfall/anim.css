@@ -1,0 +1,129 @@
+/* Header Animasi: Air Terjun Hutan Tropis (Pembiasaan Sesi 0 - Full Bleed) */
+.hdr-anim-airterjun {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #162614;
+  background-image: url('./bg.jpg');
+  background-size: cover;
+  background-position: center 54%;
+  isolation: isolate;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none;
+}
+
+.hdr-anim-airterjun *,
+.hdr-anim-airterjun button {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Bantalan kontras tipis di sisi kiri agar teks putih Pembiasaan Sesi 0 tetap tajam */
+.hdr-anim-airterjun::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      96deg,
+      rgba(10, 22, 12, 0.56) 0%,
+      rgba(14, 28, 16, 0.32) 34%,
+      rgba(14, 28, 16, 0.06) 58%,
+      rgba(0, 0, 0, 0.0) 82%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 20, 12, 0.24) 0%,
+      rgba(0, 0, 0, 0.0) 40%,
+      rgba(8, 18, 10, 0.28) 100%
+    );
+  transition: opacity 0.28s ease;
+}
+
+.hdr-anim-airterjun.hdr-no-cushion::before {
+  opacity: 0;
+}
+
+/* Lapisan suhu pencahayaan berdasarkan waktu */
+.hdr-anim-airterjun::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease, background 0.45s ease;
+}
+
+.hdr-anim-airterjun.hdr-light-pagi::after {
+  opacity: 1;
+  background: linear-gradient(125deg, rgba(255, 228, 168, 0.26) 0%, rgba(200, 240, 210, 0.08) 58%, rgba(28, 72, 48, 0.12) 100%);
+  mix-blend-mode: soft-light;
+}
+
+.hdr-anim-airterjun.hdr-light-siang::after {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(235, 255, 242, 0.16) 0%, rgba(120, 200, 175, 0.04) 70%);
+  mix-blend-mode: screen;
+}
+
+.hdr-anim-airterjun.hdr-light-senja::after {
+  opacity: 1;
+  background: linear-gradient(128deg, rgba(255, 146, 82, 0.36) 0%, rgba(196, 92, 98, 0.18) 54%, rgba(22, 34, 58, 0.38) 100%);
+  mix-blend-mode: multiply;
+}
+
+.hdr-anim-airterjun.hdr-light-malam::after {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(6, 18, 28, 0.64) 0%, rgba(10, 32, 36, 0.52) 60%, rgba(4, 14, 18, 0.72) 100%);
+}
+
+/* Canvas animasi utama */
+.hdr-waterfall-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Preload img tersembunyi untuk fallback aman di file:// & Android WebView */
+.hdr-waterfall-assets {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hdr-waterfall-assets img {
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Konten header selalu berada di atas canvas */
+.hdr-anim-airterjun > *:not(.hdr-waterfall-canvas):not(.hdr-waterfall-assets) {
+  position: relative;
+  z-index: 4;
+}
+
+.hdr-anim-airterjun .hdr-text-auto,
+.hdr-anim-airterjun.hdr-text-light {
+  color: #f6fff8;
+  text-shadow: 0 1px 10px rgba(8, 22, 12, 0.72), 0 1px 3px rgba(6, 18, 10, 0.56);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hdr-anim-airterjun {
+    animation: none;
+  }
+}

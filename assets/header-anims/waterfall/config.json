@@ -1,0 +1,37 @@
+{
+  "id": "air-terjun-hutan",
+  "label": "Air Terjun Hutan Tropis (Realistis Full)",
+  "desc": "Air terjun dua tingkat fotorealistis mengalir atas ke bawah, pusaran kolam & jeram depan, kabut naik, sinar matahari menembus kanopi, pohon & pakis bergerak tertiup angin tanpa ghosting, serta daun kecil gugur sesekali.",
+  "type": "waterfall-canvas",
+  "version": "1.0.0",
+  "background": "bg.jpg",
+  "script": "waterfall.js",
+  "cacheScript": "asset-cache.js",
+  "style": "anim.css",
+  "preview": "preview.html",
+  "textTheme": "light",
+  "bgSize": [1493, 640],
+  "assets": [
+    "bg.jpg"
+  ],
+  "features": {
+    "dualTierWaterfall": true,
+    "poolAndRapidsFlow": true,
+    "mistAndSpray": true,
+    "sunbeams": true,
+    "windSwayMesh": true,
+    "smallFallingLeaves": true,
+    "tapGustRipple": true,
+    "indexedDbCache": true,
+    "lightingModes": ["hutan", "pagi", "siang", "senja", "malam"],
+    "intensityModes": ["tenang", "normal", "berangin"],
+    "fileProtocolSafe": true,
+    "maxDpr": 2
+  },
+  "recommendedHeights": {
+    "compact": 126,
+    "sesi0": 156,
+    "wide": 210,
+    "full": 280
+  }
+}
