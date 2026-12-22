@@ -320,7 +320,6 @@
     <div class="row">
       <span class="lbl">Lapisan</span>
       <button class="btn is-active" id="btnFg">Karang Depan: ON</button>
-      <button class="btn is-active" id="btnCushion">Bantalan Teks: ON</button>
       <button class="btn" id="btnPause">Jeda</button>
     </div>
   </section>
@@ -341,7 +340,6 @@
         density: 'normal',
         lighting: 'tropis',
         foreground: true,
-        cushion: true,
         onFps: function (fps, w, h) {
           fpsBadge.textContent = fps + ' FPS • ' + w + '×' + h;
         }
@@ -400,14 +398,6 @@
         reef.setForeground(fgOn);
         this.classList.toggle('is-active', fgOn);
         this.textContent = 'Karang Depan: ' + (fgOn ? 'ON' : 'OFF');
-      });
-
-      var cushionOn = true;
-      document.getElementById('btnCushion').addEventListener('click', function () {
-        cushionOn = !cushionOn;
-        reef.setCushion(cushionOn);
-        this.classList.toggle('is-active', cushionOn);
-        this.textContent = 'Bantalan Teks: ' + (cushionOn ? 'ON' : 'OFF');
       });
 
       document.getElementById('btnPause').addEventListener('click', function () {
