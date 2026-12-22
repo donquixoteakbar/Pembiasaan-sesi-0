@@ -1,4 +1,4 @@
-/* Animasi Header v2: Awan Asap Realistis DI BELAKANG Gunung */
+/* Animasi Header v2: Awan Asap Realistis DI BELAKANG Gunung (tanpa overlay gelap) */
 .hdr-anim-pemandangan {
   position: relative;
   overflow: hidden;
@@ -26,6 +26,7 @@
   max-width: none;
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -69,25 +70,11 @@
   background-position: center 62%;
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
 }
 
-/* Lapisan 3: Tint tipis agar teks putih tetap tajam terbaca */
-.hdr-anim-pemandangan::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(6, 36, 70, 0.42) 0%,
-    rgba(8, 46, 86, 0.18) 58%,
-    rgba(6, 26, 48, 0.34) 100%
-  );
-}
-
-/* Lapisan 4: Konten logo, teks & tombol header */
+/* Lapisan 3: Konten logo, teks & tombol header */
 .hdr-anim-pemandangan > *:not(.hdr-smoke-layer):not(.hdr-fg-mountain) {
   position: relative;
   z-index: 4;

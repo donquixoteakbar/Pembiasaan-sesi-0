@@ -1,4 +1,4 @@
-/* Animasi Header: Taman Sakura & Kelopak Bunga Melayang */
+/* Animasi Header: Taman Sakura & Kelopak Bunga Melayang (tanpa overlay gelap) */
 .hdr-anim-sakura {
   position: relative;
   overflow: hidden;
@@ -7,14 +7,6 @@
   background-size: cover;
   background-position: center top;
   isolation: isolate;
-}
-.hdr-anim-sakura::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(16, 62, 110, 0.36) 0%, rgba(18, 72, 128, 0.22) 60%, rgba(14, 52, 92, 0.34) 100%);
 }
 .hdr-sakura-layer {
   position: absolute;
@@ -31,6 +23,7 @@
   top: -22px;
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
   will-change: transform, opacity;
   opacity: 0;

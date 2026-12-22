@@ -1,14 +1,15 @@
 {
   "version": 1,
   "description": "Daftar opsi animasi header untuk folder assets/header-anims/",
-  "default": "hijaiyah-bawaan",
+  "default": "under-sea",
   "options": [
-    { "id": "hijaiyah-bawaan", "label": "Hijaiyah (Bawaan)", "type": "builtin" },
     { "id": "fajar-emas-masjidil-haram", "label": "Fajar Emas Masjidil Haram", "folder": "fajar-emas-masjidil-haram", "type": "theme" },
     { "id": "header-8-split-flap-clock", "label": "Papan Jadwal Mekanik Split-Flap", "folder": "header-8-split-flap-clock", "type": "theme" },
     { "id": "malam-ramadhan-lampion", "label": "Malam Ramadhan & Lentera Emas", "folder": "malam-ramadhan-lampion", "type": "theme" },
+    { "id": "monyet", "label": "Monyet Berjalan di Hutan (Jungle Walk)", "folder": "monyet", "type": "theme" },
     { "id": "pemandangan-realistis", "label": "Pemandangan & Awan Di Belakang Gunung (v2)", "folder": "pemandangan-realistis", "type": "theme" },
     { "id": "taman-sakura", "label": "Taman Sakura & Kelopak Melayang", "folder": "taman-sakura", "type": "theme" },
+    { "id": "under-sea", "label": "Terumbu Karang Tropis (Under Sea)", "folder": "under-sea", "type": "theme" },
     { "id": "off", "label": "Nonaktif", "type": "builtin" }
   ]
 }
