@@ -80,7 +80,7 @@
       animation-duration:0.01ms !important; animation-iteration-count:1 !important;
       transition-duration:0.01ms !important; scroll-behavior:auto !important;
     }
-    body.v292-hemat-animasi .three-bg-canvas { display:none !important; }
+    body.v292-hemat-animasi .header-anim-mount { display:none !important; }
     body.v292-hemat-animasi .ripple-wave { display:none !important; }
 
     /* Hormati pengaturan sistem "kurangi gerakan" */

@@ -1,25 +1,21 @@
 /* =========================================================
-   INTEGRASI ANIMASI HEADER MODULAR (v2.9.8)
+   INTEGRASI ANIMASI HEADER MODULAR (v2.9.9)
    Tidak mengubah file apa pun di dalam assets/header-anims/*
    ========================================================= */
 
 .app-header {
   position: relative;
+  width: 100%;
+  min-height: 86px;
+  height: 92px;
   overflow: hidden;
   isolation: isolate;
-}
-
-.app-header .three-bg-canvas {
-  z-index: 1;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .app-header .header-anim-mount {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -38,34 +34,38 @@
   -webkit-user-drag: none !important;
 }
 
-/* Pastikan seluruh teks, foto profil, dan tombol aplikasi selalu di atas & bisa diklik */
+/* Tanpa overlay gelap transparan agar warna asli animasi tampil terang penuh */
 .app-header .header-glass-overlay {
   position: relative;
   z-index: 20;
+  background: transparent !important;
+  min-height: 100%;
+  height: 100%;
 }
 
-/* Mode selain hijaiyah-bawaan: sembunyikan kanvas Three.js bawaan */
-body[data-header-anim="off"] #threeBgCanvas,
-body[data-header-anim="fajar-emas-masjidil-haram"] #threeBgCanvas,
-body[data-header-anim="malam-ramadhan-lampion"] #threeBgCanvas,
-body[data-header-anim="pemandangan-realistis"] #threeBgCanvas,
-body[data-header-anim="taman-sakura"] #threeBgCanvas,
-body[data-header-anim="header-8-split-flap-clock"] #threeBgCanvas,
-body[data-header-anim-custom="1"] #threeBgCanvas {
-  display: none !important;
-  visibility: hidden !important;
+/* Teks putih tajam dengan text-shadow tipis secukupnya */
+body[data-header-anim-custom="1"] .app-header .hdr-sekolah,
+body[data-header-anim-custom="1"] .app-header .hdr-guru-name {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.50);
 }
 
-body[data-header-anim="off"] .header-anim-mount,
-body[data-header-anim="hijaiyah-bawaan"] .header-anim-mount {
+body[data-header-anim-custom="1"] .app-header .hdr-kelas-pill {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.60);
+}
+
+/* Mode off: sembunyikan mount & tampilkan warna tema aplikasi */
+body[data-header-anim="off"] .header-anim-mount {
   display: none;
 }
 
-/* Scoped overrides agar tema latar memenuhi .app-header tanpa distorsi preview card */
-body:not([data-header-anim="header-8-split-flap-clock"]) .header-anim-mount > .jh-header,
+/* Semua tema folder memenuhi container header secara ringkas & tanpa distorsi kartu preview */
+.header-anim-mount > .jh-header,
 .header-anim-mount > .hdr-anim-ramadhan,
 .header-anim-mount > .hdr-anim-pemandangan,
-.header-anim-mount > .hdr-anim-sakura {
+.header-anim-mount > .hdr-anim-sakura,
+.header-anim-mount > .jg-header,
+.header-anim-mount > .hdr-anim-terumbu {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -80,105 +80,86 @@ body:not([data-header-anim="header-8-split-flap-clock"]) .header-anim-mount > .j
   overflow: hidden !important;
 }
 
-/* Sembunyikan teks / label bawaan preview agar tidak bertumpuk dengan nama sekolah asli */
+/* Pastikan bantalan/tint gelap bawaan CSS tema tidak meredupkan warna asli gambar */
+.header-anim-mount .hdr-anim-pemandangan::after,
+.header-anim-mount .hdr-anim-sakura::before,
+.header-anim-mount .hdr-anim-terumbu::before,
+.header-anim-mount .jg-cushion {
+  opacity: 0 !important;
+  background: none !important;
+}
+
+/* Sembunyikan teks / label bawaan preview */
 .header-anim-mount .jh-overlay,
 .header-anim-mount .jh-glass-card,
-.header-anim-mount .sf-wall-tag {
+.header-anim-mount .sf-wall-tag,
+.header-anim-mount .jg-content {
   display: none !important;
 }
 
-/* Pastikan teks header tetap kontras tajam di atas animasi latar terang maupun gelap */
-body[data-header-anim-custom="1"]:not([data-header-anim="header-8-split-flap-clock"]) .app-header .header-glass-overlay {
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.50) 0%, rgba(15, 23, 42, 0.24) 65%, rgba(15, 23, 42, 0.34) 100%);
-}
-
-body[data-header-anim="fajar-emas-masjidil-haram"] .app-header .header-glass-overlay {
-  background: linear-gradient(90deg, rgba(28, 19, 10, 0.54) 0%, rgba(28, 19, 10, 0.24) 65%, rgba(28, 19, 10, 0.32) 100%);
-}
-
 /* =========================================================
-   KHUSUS SPLIT-FLAP CLOCK: TATA LETAK 2 BARIS (TANPA OVERLAP)
-   Baris atas : Logo, nama sekolah, kelas, guru, foto & fullscreen
-   Baris bawah: Papan jam Split-Flap utuh & proporsional
+   MODE FULL-SCENE RINGKAS (hideBrandText: true)
+   Contoh: header-8-split-flap-clock — sembunyikan teks sekolah,
+   badge kelas & nama guru; tetap 1 baris ringkas tanpa 2 lantai.
    ========================================================= */
-body[data-header-anim="header-8-split-flap-clock"] .app-header {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  overflow: hidden;
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-}
-
-body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
-  order: 1;
-  position: relative;
-  z-index: 20;
-  width: 100%;
-  min-height: 0;
-  padding: 9px 12px;
-  box-sizing: border-box;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.74) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-body[data-header-anim="header-8-split-flap-clock"] .app-header .header-anim-mount {
-  order: 2;
-  position: relative !important;
-  inset: auto !important;
-  z-index: 2;
-  width: 100% !important;
-  height: auto !important;
-  overflow: hidden !important;
-  display: block !important;
+body[data-header-anim-hide-brand="1"] .app-header {
+  height: clamp(106px, 28vw, 134px);
+  min-height: 106px;
+  max-height: 134px;
   background: #e7e1d7;
 }
 
-body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader {
-  position: relative !important;
-  inset: auto !important;
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 16 / 7 !important;
-  min-height: 0 !important;
-  max-height: 220px !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  margin: 0 auto !important;
+body[data-header-anim-hide-brand="1"] .app-header .hdr-left {
+  display: none !important;
+}
+
+body[data-header-anim-hide-brand="1"] .app-header .header-glass-overlay {
   padding: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  background: transparent !important;
+  pointer-events: none;
+}
+
+body[data-header-anim-hide-brand="1"] .app-header .hdr-right {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 25;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+body[data-header-anim-hide-brand="1"] .app-header .hdr-avatar {
+  width: 32px;
+  height: 32px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+body[data-header-anim-hide-brand="1"] .app-header .btn-fullscreen {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(4px);
+}
+
+/* Papan jam Split-Flap tampil utuh, proporsional, terpusat & ringkas */
+.header-anim-mount > .jh-header#splitFlapHeader {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  overflow: hidden !important;
   cursor: default !important;
+  background-color: #e7e1d7;
 }
 
-body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
+.header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
   height: 100% !important;
   width: auto !important;
   max-width: 100% !important;
   max-height: 100% !important;
   aspect-ratio: 16 / 7 !important;
   flex-shrink: 0 !important;
-}
-
-@media (max-width: 520px) {
-  body[data-header-anim="header-8-split-flap-clock"] .app-header .header-glass-overlay {
-    padding: 8px 10px;
-  }
-
-  body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader {
-    max-height: none !important;
-    aspect-ratio: 16 / 7 !important;
-  }
-
-  body[data-header-anim="header-8-split-flap-clock"] .header-anim-mount > .jh-header#splitFlapHeader .sf-stage {
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-  }
 }
 
 /* Pilihan kartu di modal Setelan -> Animasi Header */

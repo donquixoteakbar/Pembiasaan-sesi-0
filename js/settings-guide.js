@@ -52,8 +52,8 @@ function bukaPengaturan() {
     <button type="button" class="settings-list-item" onclick="bukaSetelanTampilan()">
       <div class="settings-ico">🎨</div>
       <div class="settings-txt">
-        <b>Tema Warna, Latar 3D, Khat Arab &amp; Font</b>
-        <small>4 adegan 3D layar penuh, upload khat Arab &amp; tema warna</small>
+        <b>Tema Warna, Khat Arab &amp; Font</b>
+        <small>Preset tema warna, upload khat Arab &amp; ukuran font</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -62,7 +62,7 @@ function bukaPengaturan() {
       <div class="settings-ico">🎬</div>
       <div class="settings-txt">
         <b>Animasi Header</b>
-        <small>Aktif: ${escapeHTML((window.HeaderAnims && typeof window.HeaderAnims.getCurrentLabel === 'function') ? window.HeaderAnims.getCurrentLabel() : 'Hijaiyah (Bawaan)')}</small>
+        <small>Aktif: ${escapeHTML((window.HeaderAnims && typeof window.HeaderAnims.getCurrentLabel === 'function') ? window.HeaderAnims.getCurrentLabel() : 'Fajar Emas Masjidil Haram')}</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -608,19 +608,11 @@ function bukaSetelanTampilan() {
   const curUiFont = state.uiFont || 'default';
   const curArabFont = state.arabFont || 'default';
 
-  showModal('🎨 Tema, 3D Full-Width, Khat & Font', `
+  showModal('🎨 Tema Warna, Khat & Font', `
     <div class="card">
-      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">✨ Animasi Latar 3D Header (Layar Penuh)</b>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        ${[
-          { id: 1, label: '🏞️ Pemandangan 3D' },
-          { id: 2, label: '🕋 Ka\'bah & Tawaf 3D' },
-          { id: 3, label: '🕌 Masjid 3D' },
-          { id: 4, label: '✈️ Hijaiyah & Harakat 3D' }
-        ].map(bg => `
-          <button type="button" class="btn-small ${(state.bgHeader || 2) === bg.id ? '' : 'alt'}" style="padding:9px 6px;" onclick="gantiBgHeader3D(${bg.id})">${bg.label}</button>
-        `).join('')}
-      </div>
+      <b style="font-size:13px; color:var(--green); display:block; margin-bottom:6px;">🎬 Animasi Header Modular</b>
+      <p style="font-size:11.5px; color:var(--muted); margin:0 0 8px 0;">Pilih tema animasi header atau matikan untuk tampilan paling ringan.</p>
+      <button type="button" class="btn-small" onclick="bukaSetelanAnimasiHeader()">Buka Pilihan Animasi Header ›</button>
     </div>
 
     <div class="card">
@@ -746,11 +738,8 @@ async function ubahWarnaKustom() {
   await saveState(true);
 }
 
-async function gantiBgHeader3D(bgId) {
-  state.bgHeader = bgId;
-  if (typeof initThreeBg === 'function') initThreeBg(bgId);
-  await saveState(true);
-  bukaSetelanTampilan();
+function gantiBgHeader3D() {
+  if (typeof bukaSetelanAnimasiHeader === 'function') bukaSetelanAnimasiHeader();
 }
 
 async function ubahUkuranTabel(fs, cw) {

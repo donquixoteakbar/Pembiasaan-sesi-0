@@ -752,8 +752,8 @@ function bukaPengaturan() {
     <button type="button" class="settings-list-item" onclick="bukaSetelanTampilan()">
       <div class="settings-ico">🎨</div>
       <div class="settings-txt">
-        <b>Tema Warna, Latar 3D, Khat Arab &amp; Font</b>
-        <small>4 adegan 3D layar penuh, upload khat Arab &amp; tema warna</small>
+        <b>Tema Warna, Khat Arab &amp; Font</b>
+        <small>Preset tema warna, upload khat Arab &amp; ukuran font</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>
@@ -762,7 +762,7 @@ function bukaPengaturan() {
       <div class="settings-ico">🎬</div>
       <div class="settings-txt">
         <b>Animasi Header</b>
-        <small>Aktif: ${escapeHTML((window.HeaderAnims && typeof window.HeaderAnims.getCurrentLabel === 'function') ? window.HeaderAnims.getCurrentLabel() : 'Hijaiyah (Bawaan)')}</small>
+        <small>Aktif: ${escapeHTML((window.HeaderAnims && typeof window.HeaderAnims.getCurrentLabel === 'function') ? window.HeaderAnims.getCurrentLabel() : 'Fajar Emas Masjidil Haram')}</small>
       </div>
       <span class="settings-arrow">›</span>
     </button>

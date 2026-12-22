@@ -1,32 +1,40 @@
 /* =========================================================
-   LOADER MODULAR ANIMASI HEADER (v2.9.8)
-   Membaca assets/header-anims/index.json & menyimpan pilihan
-   pengguna di localStorage ('jhp_header_anim').
+   LOADER MODULAR ANIMASI HEADER (v2.9.9)
+   Satu-satunya sumber animasi header (tanpa Three.js legacy).
+   Membaca assets/header-anims/index.json (key "options")
+   dan menyimpan pilihan pengguna di localStorage.
    ========================================================= */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'jhp_header_anim';
   const BASE_PATH = 'assets/header-anims';
-  const MANIFEST_URL = BASE_PATH + '/index.json?v=2.9.8.1';
+  const ASSET_VER = '2.9.9';
+  const MANIFEST_URL = BASE_PATH + '/index.json?v=' + ASSET_VER;
   const CSS_LINK_ATTR = 'data-header-anim-css';
-  const DEFAULT_ID = 'hijaiyah-bawaan';
-  const ASSET_VER = '2.9.8.1';
+  const DEFAULT_ID = 'fajar-emas-masjidil-haram';
 
   const THEME_META = {
-    'hijaiyah-bawaan': {
-      desc: 'Animasi 3D Three.js bawaan aplikasi.',
-      renderer: 'builtin',
-      icon: '✨'
-    },
     'fajar-emas-masjidil-haram': {
+      label: 'Fajar Emas Masjidil Haram',
       desc: 'Panorama udara fajar emas, sinar matahari, awan, kabut & merpati.',
       folder: 'fajar-emas-masjidil-haram',
       css: 'anim.css',
       renderer: 'fajar-masjidil-haram',
       icon: '🕌'
     },
+    'header-8-split-flap-clock': {
+      label: 'Papan Jadwal Mekanik Split-Flap',
+      desc: 'Papan jam mekanik flip-clock 3D real-time (mode penuh tanpa teks sekolah).',
+      folder: 'header-8-split-flap-clock',
+      css: 'anim.css',
+      script: 'splitflap.js',
+      renderer: 'split-flap-clock',
+      hideBrandText: true,
+      icon: '🕰️'
+    },
     'malam-ramadhan-lampion': {
+      label: 'Malam Ramadhan & Lentera Emas',
       desc: 'Langit safir berbintang berkelip pelan dengan 3 lentera emas berayun.',
       folder: 'malam-ramadhan-lampion',
       css: 'anim.css',
@@ -35,6 +43,7 @@
     },
     'pemandangan-realistis': {
       aliasIds: ['pemandangan-relistis'],
+      label: 'Pemandangan & Awan Di Belakang Gunung (v2)',
       desc: 'Parallax awan asap bergerak lembut di belakang puncak gunung.',
       folder: 'pemandangan-realistis',
       css: 'anim.css',
@@ -42,89 +51,65 @@
       icon: '🏔️'
     },
     'taman-sakura': {
+      label: 'Taman Sakura & Kelopak Melayang',
       desc: 'Langit biru cerah berbingkai sakura dengan 7 kelopak melayang.',
       folder: 'taman-sakura',
       css: 'anim.css',
       renderer: 'sakura-petals',
       icon: '🌸'
     },
-    'header-8-split-flap-clock': {
-      desc: 'Papan jadwal & jam mekanik flip-clock 3D real-time.',
-      folder: 'header-8-split-flap-clock',
+    'monyet': {
+      label: 'Jungle Walk (Monyet Hutan)',
+      desc: 'Monyet berjalan ceria di hutan tropis dengan kupu-kupu & daun melayang.',
+      folder: 'monyet',
       css: 'anim.css',
-      script: 'splitflap.js',
-      renderer: 'split-flap-clock',
-      icon: '🕰️'
+      script: 'jungle.js',
+      renderer: 'jungle-monkey',
+      icon: '🐒'
+    },
+    'under-sea': {
+      aliasIds: ['terumbu-karang'],
+      label: 'Terumbu Karang Tropis (Under Sea)',
+      desc: 'Laguna bawah laut penuh ikan karang, penyu, ubur-ubur & gelembung naik.',
+      folder: 'under-sea',
+      css: 'anim.css',
+      script: 'reef.js',
+      renderer: 'coral-reef',
+      icon: '🐠'
     },
     'off': {
-      desc: 'Matikan semua animasi header agar ringan & hemat baterai.',
+      label: 'Nonaktif',
+      desc: 'Matikan semua animasi header agar tampilan paling ringan & hemat baterai.',
       renderer: 'off',
       icon: '⛔'
     }
   };
 
+  // Daftar tema tambahan bawaan yang otomatis diikutkan bila index.json belum mencantumkannya
+  const EXTRA_BUILT_IN_IDS = ['monyet', 'under-sea'];
+
   const FALLBACK_MANIFEST = {
-    version: 1,
+    version: 2,
     default: DEFAULT_ID,
     options: [
-      { id: 'hijaiyah-bawaan', label: 'Hijaiyah (Bawaan)', type: 'builtin' },
       { id: 'fajar-emas-masjidil-haram', label: 'Fajar Emas Masjidil Haram', folder: 'fajar-emas-masjidil-haram', type: 'theme' },
-      { id: 'header-8-split-flap-clock', label: 'Papan Jadwal Mekanik Split-Flap', folder: 'header-8-split-flap-clock', type: 'theme' },
+      { id: 'header-8-split-flap-clock', label: 'Papan Jadwal Mekanik Split-Flap', folder: 'header-8-split-flap-clock', type: 'theme', hideBrandText: true },
       { id: 'malam-ramadhan-lampion', label: 'Malam Ramadhan & Lentera Emas', folder: 'malam-ramadhan-lampion', type: 'theme' },
       { id: 'pemandangan-realistis', label: 'Pemandangan & Awan Di Belakang Gunung (v2)', folder: 'pemandangan-realistis', type: 'theme' },
       { id: 'taman-sakura', label: 'Taman Sakura & Kelopak Melayang', folder: 'taman-sakura', type: 'theme' },
-      { id: 'off', label: 'Nonaktif', type: 'builtin' }
+      { id: 'monyet', label: 'Jungle Walk (Monyet Hutan)', folder: 'monyet', type: 'theme' },
+      { id: 'under-sea', label: 'Terumbu Karang Tropis (Under Sea)', folder: 'under-sea', type: 'theme' },
+      { id: 'off', label: 'Nonaktif', type: 'off' }
     ]
   };
-
-  function normalizeOption(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    const rawId = String(raw.id || raw.folder || '').trim();
-    if (!rawId) return null;
-    const id = rawId === 'pemandangan-relistis' ? 'pemandangan-realistis' : rawId;
-    const meta = THEME_META[id] || {};
-    const folder = raw.folder === 'pemandangan-relistis'
-      ? 'pemandangan-realistis'
-      : (raw.folder || meta.folder || (raw.type === 'theme' ? id : ''));
-
-    let renderer = meta.renderer || '';
-    if (!renderer) {
-      if (id === 'off' || raw.type === 'off') renderer = 'off';
-      else if (id === 'hijaiyah-bawaan' || raw.type === 'builtin') renderer = 'builtin';
-      else renderer = String(raw.type || '');
-    }
-
-    const aliasIds = Array.isArray(raw.aliasIds)
-      ? raw.aliasIds.slice()
-      : (Array.isArray(meta.aliasIds) ? meta.aliasIds.slice() : []);
-
-    return {
-      id: id,
-      label: String(raw.label || id),
-      desc: String(raw.desc || meta.desc || ''),
-      icon: String(raw.icon || meta.icon || '🎬'),
-      folder: folder,
-      css: String(raw.css || meta.css || 'anim.css'),
-      script: String(raw.script || meta.script || ''),
-      aliasIds: aliasIds,
-      type: renderer,
-      renderer: renderer
-    };
-  }
-
-  function extractRawOptions(data) {
-    if (!data || typeof data !== 'object') return null;
-    if (Array.isArray(data.options) && data.options.length) return data.options;
-    if (Array.isArray(data.themes) && data.themes.length) return data.themes;
-    return null;
-  }
 
   let _manifest = null;
   let _manifestPromise = null;
   let _currentId = DEFAULT_ID;
-  let _splitFlapHandle = null;
-  let _splitFlapScriptPromise = null;
+  let _activeInstance = null;
+  let _activeRenderer = '';
   let _activeStars = [];
+  let _scriptPromises = {};
   let _applyToken = 0;
 
   function esc(str) {
@@ -145,8 +130,6 @@
     }
   }
 
-  _currentId = safeGetStorage() || DEFAULT_ID;
-
   function safeSetStorage(val) {
     try {
       localStorage.setItem(STORAGE_KEY, val);
@@ -155,12 +138,106 @@
     }
   }
 
+  function migrateSavedId(raw) {
+    const val = String(raw || '').trim();
+    if (!val || val === 'hijaiyah-bawaan') return DEFAULT_ID;
+    if (val === 'pemandangan-relistis') return 'pemandangan-realistis';
+    if (val === 'terumbu-karang') return 'under-sea';
+    return val;
+  }
+
+  _currentId = migrateSavedId(safeGetStorage());
+
+  function normalizeOption(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const rawId = String(raw.id || raw.folder || '').trim();
+    if (!rawId) return null;
+    // Animasi legacy Three.js sudah dihapus
+    if (rawId === 'hijaiyah-bawaan') return null;
+
+    const id = migrateSavedId(rawId);
+    const meta = THEME_META[id] || {};
+    const folder = raw.folder === 'pemandangan-relistis'
+      ? 'pemandangan-realistis'
+      : (raw.folder || meta.folder || (raw.type === 'theme' ? id : ''));
+
+    let renderer = meta.renderer || '';
+    if (!renderer) {
+      if (id === 'off' || raw.type === 'off') renderer = 'off';
+      else if (folder === 'monyet') renderer = 'jungle-monkey';
+      else if (folder === 'under-sea') renderer = 'coral-reef';
+      else if (folder === 'header-8-split-flap-clock') renderer = 'split-flap-clock';
+      else renderer = String(raw.type || '');
+    }
+
+    const aliasIds = Array.isArray(raw.aliasIds)
+      ? raw.aliasIds.slice()
+      : (Array.isArray(meta.aliasIds) ? meta.aliasIds.slice() : []);
+
+    const hideBrandText = typeof raw.hideBrandText === 'boolean'
+      ? raw.hideBrandText
+      : Boolean(meta.hideBrandText);
+
+    return {
+      id: id,
+      label: String(raw.label || meta.label || id),
+      desc: String(raw.desc || meta.desc || ''),
+      icon: String(raw.icon || meta.icon || '🎬'),
+      folder: folder,
+      css: String(raw.css || meta.css || 'anim.css'),
+      script: String(raw.script || meta.script || ''),
+      aliasIds: aliasIds,
+      hideBrandText: hideBrandText,
+      type: renderer,
+      renderer: renderer
+    };
+  }
+
+  function extractRawOptions(data) {
+    if (!data || typeof data !== 'object') return null;
+    if (Array.isArray(data.options) && data.options.length) return data.options;
+    if (Array.isArray(data.themes) && data.themes.length) return data.themes;
+    return null;
+  }
+
   function normalizeManifest(data) {
     const rawList = extractRawOptions(data) || FALLBACK_MANIFEST.options;
-    const normalized = rawList.map(normalizeOption).filter(Boolean);
+    const seen = {};
+    const normalized = [];
+
+    for (let i = 0; i < rawList.length; i++) {
+      const opt = normalizeOption(rawList[i]);
+      if (!opt || seen[opt.id]) continue;
+      seen[opt.id] = true;
+      normalized.push(opt);
+    }
+
+    // Pastikan tema folder baru (monyet & under-sea) tetap tersedia walau index.json belum diperbarui
+    let offItem = null;
+    const offIdx = normalized.findIndex(function (t) { return t.id === 'off'; });
+    if (offIdx !== -1) {
+      offItem = normalized.splice(offIdx, 1)[0];
+    }
+
+    for (let j = 0; j < EXTRA_BUILT_IN_IDS.length; j++) {
+      const extraId = EXTRA_BUILT_IN_IDS[j];
+      if (!seen[extraId] && THEME_META[extraId]) {
+        const extraOpt = normalizeOption({ id: extraId, type: 'theme' });
+        if (extraOpt) {
+          seen[extraOpt.id] = true;
+          normalized.push(extraOpt);
+        }
+      }
+    }
+
+    normalized.push(offItem || normalizeOption({ id: 'off', label: 'Nonaktif', type: 'off' }));
+
+    const rawDefault = migrateSavedId(data && data.default);
+    const resolvedDefault = seen[rawDefault] ? rawDefault : (normalized[0] ? normalized[0].id : 'off');
+
     return {
       version: (data && data.version) || FALLBACK_MANIFEST.version,
-      default: (data && data.default) || DEFAULT_ID,
+      default: resolvedDefault,
       options: normalized,
       themes: normalized
     };
@@ -198,12 +275,14 @@
 
   function findTheme(id) {
     const rawTarget = String(id || '').trim();
-    const target = rawTarget === 'pemandangan-relistis' ? 'pemandangan-realistis' : rawTarget;
+    const target = migrateSavedId(rawTarget);
     const list = getThemes();
     for (let i = 0; i < list.length; i++) {
       const t = list[i];
       if (t.id === target) return t;
-      if (Array.isArray(t.aliasIds) && t.aliasIds.indexOf(rawTarget) !== -1) return t;
+      if (Array.isArray(t.aliasIds) && (t.aliasIds.indexOf(rawTarget) !== -1 || t.aliasIds.indexOf(target) !== -1)) {
+        return t;
+      }
     }
     return list.find(function (t) { return t.id === DEFAULT_ID; }) || list[0];
   }
@@ -217,12 +296,7 @@
     mount.id = 'headerAnimMount';
     mount.className = 'header-anim-mount';
     mount.setAttribute('aria-hidden', 'true');
-    const canvas = document.getElementById('threeBgCanvas');
-    if (canvas && canvas.parentNode === hdr && canvas.nextSibling) {
-      hdr.insertBefore(mount, canvas.nextSibling);
-    } else {
-      hdr.insertBefore(mount, hdr.firstChild);
-    }
+    hdr.insertBefore(mount, hdr.firstChild);
     return mount;
   }
 
@@ -245,11 +319,12 @@
     }
   }
 
-  function destroySplitFlap() {
-    if (_splitFlapHandle && typeof _splitFlapHandle.destroy === 'function') {
-      try { _splitFlapHandle.destroy(); } catch (e) {}
+  function destroyActiveInstance() {
+    if (_activeInstance && typeof _activeInstance.destroy === 'function') {
+      try { _activeInstance.destroy(); } catch (e) {}
     }
-    _splitFlapHandle = null;
+    _activeInstance = null;
+    _activeRenderer = '';
   }
 
   function removeThemeCSS() {
@@ -278,34 +353,34 @@
     });
   }
 
-  function loadScriptOnce(src) {
-    if (window.SplitFlapHeader && typeof window.SplitFlapHeader.init === 'function') {
+  function loadScriptOnce(key, src, isReadyFn) {
+    if (typeof isReadyFn === 'function' && isReadyFn()) {
       return Promise.resolve();
     }
-    if (_splitFlapScriptPromise) return _splitFlapScriptPromise;
-    _splitFlapScriptPromise = new Promise(function (resolve, reject) {
-      const existing = document.querySelector('script[data-header-anim-js="splitflap"]');
+    if (_scriptPromises[key]) return _scriptPromises[key];
+    _scriptPromises[key] = new Promise(function (resolve, reject) {
+      const existing = document.querySelector('script[data-header-anim-js="' + key + '"]');
       if (existing) {
-        if (window.SplitFlapHeader && typeof window.SplitFlapHeader.init === 'function') {
+        if (typeof isReadyFn === 'function' && isReadyFn()) {
           resolve();
           return;
         }
-        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('load', function () { resolve(); }, { once: true });
         existing.addEventListener('error', reject, { once: true });
         return;
       }
       const s = document.createElement('script');
       s.src = src;
       s.async = true;
-      s.setAttribute('data-header-anim-js', 'splitflap');
+      s.setAttribute('data-header-anim-js', key);
       s.onload = function () { resolve(); };
       s.onerror = function (err) {
-        _splitFlapScriptPromise = null;
+        delete _scriptPromises[key];
         reject(err);
       };
       document.head.appendChild(s);
     });
-    return _splitFlapScriptPromise;
+    return _scriptPromises[key];
   }
 
   function resolveAsset(folder, file) {
@@ -381,7 +456,6 @@
       s.style.height = size + 'px';
       s.style.left = (Math.random() * 94 + 2).toFixed(1) + '%';
       s.style.top = (Math.random() * 64 + 6).toFixed(1) + '%';
-      // Durasi CSS tetap lambat (4.5s - 8.5s), tidak diubah saat animasi berjalan
       s.style.animationDuration = (Math.random() * 4.0 + 4.5).toFixed(2) + 's';
       s.style.animationDelay = (-Math.random() * 8.0).toFixed(2) + 's';
       const onIter = function () {
@@ -438,6 +512,39 @@
     );
   }
 
+  function buildJungleMarkup(folder) {
+    return (
+      '<div class="jg-header hdr-no-cushion" id="jungleHeader" aria-hidden="true">' +
+        '<canvas></canvas>' +
+        '<img data-jg="bg" src="' + resolveAsset(folder, 'bg.jpg') + '" alt="" class="jg-assets" draggable="false">' +
+        '<img data-jg="svg" src="' + resolveAsset(folder, '984956_279.svg') + '" alt="" class="jg-assets" draggable="false">' +
+      '</div>'
+    );
+  }
+
+  function buildCoralReefMarkup(folder) {
+    const imgs = [
+      ['bg', 'bg.jpg'],
+      ['fg', 'fg-coral.png'],
+      ['clown', 'clownfish.png'],
+      ['bluetang', 'blue-tang.png'],
+      ['yellowtang', 'yellow-tang.png'],
+      ['emperor', 'emperor-angelfish.png'],
+      ['moorish', 'moorish-idol.png'],
+      ['anthias', 'anthias.png'],
+      ['turtle', 'turtle.png'],
+      ['jelly', 'jellyfish.png']
+    ].map(function (pair) {
+      return '<img data-reef="' + pair[0] + '" src="' + resolveAsset(folder, pair[1]) + '" alt="" draggable="false">';
+    }).join('');
+
+    return (
+      '<div class="hdr-anim-terumbu hdr-no-cushion" id="reefHeader" aria-hidden="true">' +
+        '<div class="hdr-reef-assets" aria-hidden="true">' + imgs + '</div>' +
+      '</div>'
+    );
+  }
+
   function getSplitFlapMessages() {
     const rawSekolah = (typeof state !== 'undefined' && state && state.sekolah) ? String(state.sekolah).trim() : '';
     const cleanSekolah = rawSekolah.toUpperCase().replace(/[^A-Z0-9 .:/-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -449,31 +556,18 @@
   }
 
   function cleanupActive() {
-    destroySplitFlap();
+    destroyActiveInstance();
     clearStars();
     removeThemeCSS();
     const mount = document.getElementById('headerAnimMount');
     if (mount) mount.innerHTML = '';
   }
 
-  function pauseBuiltInCanvas() {
-    if (typeof window.stopThreeBg === 'function') {
-      try { window.stopThreeBg(); } catch (e) {}
-    }
-    const canvas = document.getElementById('threeBgCanvas');
-    if (canvas) {
-      canvas.style.display = 'none';
-    }
-  }
-
-  function resumeBuiltInCanvas() {
-    const canvas = document.getElementById('threeBgCanvas');
-    if (canvas) {
-      canvas.style.display = '';
-    }
-    if (typeof window.initThreeBg === 'function') {
-      const mode = (typeof state !== 'undefined' && state && state.bgHeader) ? state.bgHeader : 2;
-      try { window.initThreeBg(mode); } catch (e) {}
+  function triggerResizeFallback() {
+    if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+      setTimeout(function () {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      }, 60);
     }
   }
 
@@ -491,21 +585,19 @@
     const body = document.body;
     if (body) {
       body.setAttribute('data-header-anim', theme.id);
-      if (theme.type === 'builtin' || theme.type === 'off') {
+      if (theme.renderer === 'off') {
         body.removeAttribute('data-header-anim-custom');
       } else {
         body.setAttribute('data-header-anim-custom', '1');
       }
+      if (theme.hideBrandText) {
+        body.setAttribute('data-header-anim-hide-brand', '1');
+      } else {
+        body.removeAttribute('data-header-anim-hide-brand');
+      }
     }
 
-    if (theme.type === 'builtin') {
-      resumeBuiltInCanvas();
-      return;
-    }
-
-    pauseBuiltInCanvas();
-
-    if (theme.type === 'off') {
+    if (theme.renderer === 'off') {
       return;
     }
 
@@ -516,52 +608,104 @@
     await loadThemeCSS(resolveAsset(theme.folder, cssFile) + '?v=' + ASSET_VER);
     if (token !== _applyToken) return;
 
-    if (theme.type === 'fajar-masjidil-haram') {
+    if (theme.renderer === 'fajar-masjidil-haram') {
       mount.innerHTML = buildFajarMarkup(theme.folder);
-    } else if (theme.type === 'ramadhan-lanterns') {
+    } else if (theme.renderer === 'ramadhan-lanterns') {
       mount.innerHTML = buildRamadhanMarkup(theme.folder);
       startRamadhanStars(mount);
-    } else if (theme.type === 'mountain-parallax') {
+    } else if (theme.renderer === 'mountain-parallax') {
       mount.innerHTML = buildMountainMarkup(theme.folder);
-    } else if (theme.type === 'sakura-petals') {
+    } else if (theme.renderer === 'sakura-petals') {
       mount.innerHTML = buildSakuraMarkup(theme.folder);
-    } else if (theme.type === 'split-flap-clock') {
+    } else if (theme.renderer === 'split-flap-clock') {
       mount.innerHTML = buildSplitFlapMarkup(theme.folder);
       const sfRoot = mount.querySelector('#splitFlapHeader');
       const scriptFile = theme.script || 'splitflap.js';
       try {
-        await loadScriptOnce(resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER);
+        await loadScriptOnce(
+          'splitflap',
+          resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER,
+          function () { return Boolean(window.SplitFlapHeader && typeof window.SplitFlapHeader.init === 'function'); }
+        );
         if (token !== _applyToken) return;
         if (sfRoot && window.SplitFlapHeader && typeof window.SplitFlapHeader.init === 'function') {
-          _splitFlapHandle = window.SplitFlapHeader.init(sfRoot, {
+          _activeInstance = window.SplitFlapHeader.init(sfRoot, {
             bannerLength: 14,
             messages: getSplitFlapMessages(),
             autoRotateSec: 12,
             sound: false
           });
-          if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
-            setTimeout(function () {
-              try { window.dispatchEvent(new Event('resize')); } catch (e) {}
-            }, 60);
-          }
+          _activeRenderer = 'split-flap-clock';
+          triggerResizeFallback();
         }
       } catch (err) {
         console.warn('[HeaderAnims] Gagal memuat Split-Flap:', err);
+      }
+    } else if (theme.renderer === 'jungle-monkey') {
+      mount.innerHTML = buildJungleMarkup(theme.folder);
+      const jgRoot = mount.querySelector('#jungleHeader');
+      const scriptFile = theme.script || 'jungle.js';
+      try {
+        await loadScriptOnce(
+          'jungle',
+          resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER,
+          function () { return Boolean(window.JungleHeader && typeof window.JungleHeader.init === 'function'); }
+        );
+        if (token !== _applyToken) return;
+        if (jgRoot && window.JungleHeader && typeof window.JungleHeader.init === 'function') {
+          _activeInstance = window.JungleHeader.init(jgRoot, {
+            deferSvg: false
+          });
+          _activeRenderer = 'jungle-monkey';
+          triggerResizeFallback();
+        }
+      } catch (err) {
+        console.warn('[HeaderAnims] Gagal memuat Jungle Walk:', err);
+      }
+    } else if (theme.renderer === 'coral-reef') {
+      mount.innerHTML = buildCoralReefMarkup(theme.folder);
+      const reefRoot = mount.querySelector('#reefHeader');
+      const scriptFile = theme.script || 'reef.js';
+      try {
+        await loadScriptOnce(
+          'reef',
+          resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER,
+          function () { return Boolean(window.CoralReefHeader && typeof window.CoralReefHeader.init === 'function'); }
+        );
+        if (token !== _applyToken) return;
+        if (reefRoot && window.CoralReefHeader && typeof window.CoralReefHeader.init === 'function') {
+          _activeInstance = window.CoralReefHeader.init(reefRoot, {
+            basePath: BASE_PATH + '/' + theme.folder + '/',
+            density: 'normal',
+            lighting: 'tropis',
+            foreground: true,
+            cushion: false
+          });
+          _activeRenderer = 'coral-reef';
+          triggerResizeFallback();
+        }
+      } catch (err) {
+        console.warn('[HeaderAnims] Gagal memuat Under Sea:', err);
+      }
+    }
+  }
+
+  function refreshMessages() {
+    if (_activeRenderer === 'split-flap-clock' && _activeInstance && typeof _activeInstance.setMessage === 'function') {
+      const msgs = getSplitFlapMessages();
+      if (msgs[0]) {
+        try { _activeInstance.setMessage(msgs[0]); } catch (e) {}
       }
     }
   }
 
   function getCurrentId() {
-    return _currentId || safeGetStorage() || DEFAULT_ID;
+    return migrateSavedId(_currentId || safeGetStorage() || DEFAULT_ID);
   }
 
   function getCurrentLabel() {
     const t = findTheme(getCurrentId());
-    return t ? t.label : 'Hijaiyah (Bawaan)';
-  }
-
-  function isBuiltInActive() {
-    return findTheme(getCurrentId()).type === 'builtin';
+    return t ? t.label : 'Fajar Emas Masjidil Haram';
   }
 
   async function init() {
@@ -590,7 +734,7 @@
     }).join('');
 
     const html =
-      '<p class="ha-picker-intro">Pilih tema latar animasi pada header utama aplikasi. Pilihan disimpan otomatis di perangkat ini dan langsung diterapkan.</p>' +
+      '<p class="ha-picker-intro">Pilih tema animasi header modular dari <code>assets/header-anims/</code>. Pilihan disimpan otomatis di perangkat ini.</p>' +
       '<div class="ha-picker-list">' + listHTML + '</div>';
 
     if (typeof window.showModal === 'function') {
@@ -622,7 +766,7 @@
     getThemes: getThemes,
     getCurrentId: getCurrentId,
     getCurrentLabel: getCurrentLabel,
-    isBuiltInActive: isBuiltInActive,
+    refreshMessages: refreshMessages,
     openSettings: bukaSetelanAnimasiHeader,
     destroy: cleanupActive
   };

@@ -769,7 +769,9 @@ async function masukKeAplikasi() {
   }
 
   perbaruiHeaderUI();
-  if (typeof initThreeBg === 'function') initThreeBg(state.bgHeader || 3);
+  if (window.HeaderAnims && typeof window.HeaderAnims.refreshMessages === 'function') {
+    window.HeaderAnims.refreshMessages();
+  }
   renderTabel();
 
   if (!isPeerReadOnlyMode) {
