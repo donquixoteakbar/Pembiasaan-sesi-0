@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e4d35" />
+  <title>Air Terjun Hutan Tropis — Review Pembiasaan Sesi 0 (v4 Full)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #e7f2eb 0%, #f4f8f5 100%);
+      color: #163022;
+      min-height: 100vh;
+      padding: 16px 12px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .wrap { width: 100%; max-width: 940px; display: flex; flex-direction: column; gap: 10px; }
+    h1 { font-size: 16px; font-weight: 700; color: #163b27; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      background: #ffffff;
+      border: 1px solid #cce0d3;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #215137;
+    }
+    .phone-card {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 12px 34px rgba(18, 52, 34, 0.14);
+      border: 1px solid rgba(30, 77, 53, 0.10);
+      transition: max-width 0.25s ease;
+    }
+    .wf-header {
+      position: relative;
+      width: 100%;
+      height: 156px;
+      overflow: hidden;
+      background: #1a3326;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      transition: height 0.25s ease;
+    }
+    .hdr-left {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .hdr-text { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.48); }
+    .hdr-text .title { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .hdr-text .sub { font-size: 11px; opacity: 0.92; margin-top: 2px; }
+    .tap-btn {
+      position: relative;
+      z-index: 3;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .tap-btn:active { transform: scale(0.95); }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .info-box {
+      background: #f3f8f5;
+      border: 1px solid #d9e8de;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #365242;
+    }
+    .controls {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 14px;
+      border: 1px solid #d3e3d9;
+      box-shadow: 0 6px 20px rgba(18, 52, 34, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ctrl-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #4a6b58;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      background: #f4f8f5;
+      border: 1px solid #cfe0d5;
+      color: #1e4631;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: #1d5737; border-color: #1d5737; color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Air Terjun Hutan Tropis — Review Pembiasaan Sesi 0 (v4 Full)</h1>
+    <div class="badges">
+      <span class="badge" id="fpsBadge">FPS: --</span>
+      <span class="badge">v4: Dual-Phase Photo Flow + 3-POV Daun</span>
+    </div>
+
+    <div class="phone-card" id="previewCard">
+      <div class="wf-header" id="wfContainer" data-bg="./bg.jpg">
+        <div class="hdr-left">
+          <div class="logo">DF</div>
+          <div class="hdr-text">
+            <div class="title">Pembiasaan Sesi 0</div>
+            <div class="sub">MI Plus Darul Falah • Jurnal Tahfidz</div>
+          </div>
+        </div>
+        <button class="tap-btn" id="tapAirBtn" type="button">Ketuk Air</button>
+      </div>
+      <div class="card-body">
+        <div class="info-box">Simulasi area konten utama aplikasi di bawah header full-bleed.</div>
+        <div class="info-box">Ketuk permukaan air atau tombol <b>Ketuk Air</b> untuk memicu riak air perspektif. Pastikan <b>bg.jpg</b> berada satu folder dengan file ini.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <div class="ctrl-label">Lebar Layar</div>
+        <div class="pill-row" id="widthRow">
+          <button class="pill" data-w="360">HP 360</button>
+          <button class="pill active" data-w="420">HP 420</button>
+          <button class="pill" data-w="720">Tablet 720</button>
+          <button class="pill" data-w="920">Desktop 920</button>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Tinggi Header</div>
+        <div class="pill-row" id="heightRow">
+          <button class="pill" data-h="126">126px</button>
+          <button class="pill active" data-h="156">156px</button>
+          <button class="pill" data-h="210">210px</button>
+          <button class="pill" data-h="280">280px</button>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Waktu &amp; Cahaya</div>
+        <div class="pill-row" id="presetRow">
+          <button class="pill active" data-p="hutan">Hutan</button>
+          <button class="pill" data-p="pagi">Pagi</button>
+          <button class="pill" data-p="siang">Siang</button>
+          <button class="pill" data-p="senja">Senja</button>
+          <button class="pill" data-p="malam">Malam</button>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Angin &amp; Daun</div>
+        <div class="pill-row" id="windRow">
+          <button class="pill" data-wind="tenang">Tenang</button>
+          <button class="pill active" data-wind="normal">Normal</button>
+          <button class="pill" data-wind="berangin">Berangin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./waterfall.js"></script>
+  <script>
+    (function () {
+      var card = document.getElementById('previewCard');
+      var hdr = document.getElementById('wfContainer');
+      var fpsBadge = document.getElementById('fpsBadge');
+
+      var wf = window.WaterfallHeader.init(hdr, {
+        bg: './bg.jpg',
+        preset: 'hutan',
+        wind: 'normal',
+        focusX: 0.50,
+        focusY: 0.48,
+        onFps: function (fps) { fpsBadge.textContent = 'FPS: ' + fps; }
+      });
+
+      function bindGroup(rowId, attr, cb) {
+        var row = document.getElementById(rowId);
+        row.addEventListener('click', function (ev) {
+          var btn = ev.target.closest('.pill');
+          if (!btn) return;
+          var pills = row.querySelectorAll('.pill');
+          for (var i = 0; i < pills.length; i++) pills[i].classList.remove('active');
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      }
+
+      bindGroup('widthRow', 'data-w', function (w) {
+        card.style.maxWidth = w + 'px';
+        setTimeout(function () { wf.resize(); }, 270);
+      });
+      bindGroup('heightRow', 'data-h', function (h) {
+        hdr.style.height = h + 'px';
+        setTimeout(function () { wf.resize(); }, 270);
+      });
+      bindGroup('presetRow', 'data-p', function (p) { wf.setPreset(p); });
+      bindGroup('windRow', 'data-wind', function (w) { wf.setWind(w); });
+
+      document.getElementById('tapAirBtn').addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        wf.tapWater();
+      });
+    })();
+  </script>
+</body>
+</html>
