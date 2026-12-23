@@ -24,14 +24,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=2.9.9">
+  <link rel="stylesheet" href="css/main.css?v=2.9.10">
   <link rel="stylesheet" href="css/print.css?v=2.9.7">
   <link rel="stylesheet" href="css/export-fix.css?v=2.9.7">
   <link rel="stylesheet" href="css/borders.css?v=2.9.7">
   <link rel="stylesheet" href="css/nav-guard.css?v=2.9.7.2">
   <link rel="stylesheet" href="css/v26-addon.css?v=2.9.7">
   <link rel="stylesheet" href="css/v28-addon.css?v=2.9.7">
-  <link rel="stylesheet" href="css/header-anims.css?v=2.9.9">
+  <link rel="stylesheet" href="css/header-anims.css?v=2.9.10">
 </head>
 <body>
   <script>
@@ -104,7 +104,7 @@ window.onerror = function(msg, src, line) {
       <div id="wizardContainer" class="hidden"></div>
 
       <div class="app-watermark">
-        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">2.9.6</span>
+        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">2.9.10</span>
       </div>
     </div>
   </div>
@@ -176,29 +176,39 @@ window.onerror = function(msg, src, line) {
     <!-- Papan Pengumuman dari Pimpinan Lembaga (Otomatis Muncul Jika Ada) -->
     <div id="leaderAnnouncementBanner" class="leader-announce-banner hidden"></div>
 
-    <!-- Toolbar Tanggal & Pencarian Cepat -->
-    <section class="toolbar-strip">
-      <div class="date-switcher">
-        <button type="button" id="btnPrevDate" class="btn-date-nav" onclick="geserTanggal(-1)">◀</button>
-        <button type="button" id="btnCurrentDateLabel" class="btn-date-label" onclick="bukaKalenderRekap()">📅 Hari Ini</button>
-        <button type="button" id="btnNextDate" class="btn-date-nav" onclick="geserTanggal(1)">▶</button>
-      </div>
+    <!-- Toolbar Tanggal & Pencarian Cepat (v2.9.10: Collapsible, default tertutup) -->
+    <section id="toolbarStrip" class="toolbar-strip">
+      <button type="button" id="btnToggleToolbarMenu" class="toolbar-toggle-btn" aria-expanded="false" aria-controls="toolbarCollapsiblePanel" onclick="toggleToolbarMenu()">
+        <span class="toolbar-toggle-label"><span>☰</span><span id="toolbarToggleText">Ketuk untuk melihat menu</span></span>
+        <span class="toolbar-toggle-chevron" aria-hidden="true">▾</span>
+      </button>
 
-      <div class="search-sort-row">
-        <input type="search" id="inpQuickSearch" class="quick-search-inp" placeholder="🔍 Cari nama murid..." oninput="renderTabel()">
-        <button type="button" class="btn-random-mini" title="Pencarian Global (murid, surah, catatan, tanggal)" onclick="bukaPencarianGlobal()">🌐</button>
-        <select id="selQuickSort" class="quick-sort-sel" onchange="renderTabel()">
-          <option value="default">Urut Absen</option>
-          <option value="pct_desc">Capaian Tertinggi</option>
-          <option value="pct_asc">Perlu Bimbingan</option>
-          <option value="name_asc">Abjad A–Z</option>
-        </select>
-        <button type="button" class="btn-random-mini" onclick="bukaRodaAcak()">🎲 Acak</button>
-        <!-- v2.9.1: pintasan langsung ke tabel Simak Hafalan Ekstra (tidak perlu lewat profil murid) -->
-        <button type="button" class="btn-random-mini" style="background:#fffbeb; border-color:#f59e0b; color:#b45309;" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Ekstra</button>
-        <!-- v2.9.6: Undo pindah dari tombol mengambang (#fabUndo) menjadi ikon kecil di toolbar —
-             hanya tampil & aktif saat ada perubahan yang bisa diurungkan (undoStack > 0) -->
-        <button type="button" id="btnUndoToolbar" class="btn-undo-mini hidden" title="Urungkan perubahan terakhir" onclick="undoLastAction()">↩️ <span id="undoCount">0</span></button>
+      <div id="toolbarCollapsiblePanel" class="toolbar-collapsible">
+        <div class="toolbar-collapsible-inner">
+          <div class="date-switcher">
+            <button type="button" id="btnPrevDate" class="btn-date-nav" aria-label="Hari sebelumnya" onclick="geserTanggal(-1)">◀</button>
+            <button type="button" id="btnCurrentDateLabel" class="btn-date-label" onclick="bukaKalenderRekap()">📅 Hari Ini</button>
+            <button type="button" id="btnNextDate" class="btn-date-nav" aria-label="Hari berikutnya" onclick="geserTanggal(1)">▶</button>
+          </div>
+
+          <div class="search-sort-row">
+            <div class="toolbar-search-line">
+              <input type="search" id="inpQuickSearch" class="quick-search-inp" placeholder="🔍 Cari nama murid..." oninput="renderTabel()">
+              <button type="button" class="btn-random-mini btn-search-global" title="Pencarian Global (murid, surah, catatan, tanggal)" aria-label="Pencarian Global" onclick="bukaPencarianGlobal()">🌐</button>
+            </div>
+            <div class="toolbar-actions-line">
+              <select id="selQuickSort" class="quick-sort-sel" aria-label="Urutkan daftar murid" onchange="renderTabel()">
+                <option value="default">Urut Absen</option>
+                <option value="pct_desc">Capaian Tertinggi</option>
+                <option value="pct_asc">Perlu Bimbingan</option>
+                <option value="name_asc">Abjad A–Z</option>
+              </select>
+              <button type="button" class="btn-random-mini" onclick="bukaRodaAcak()">🎲 Acak</button>
+              <button type="button" class="btn-random-mini btn-ekstra-mini" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Ekstra</button>
+              <button type="button" id="btnUndoToolbar" class="btn-undo-mini hidden" title="Urungkan perubahan terakhir" onclick="undoLastAction()">↩️ <span id="undoCount">0</span></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -295,32 +305,32 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=2.9.7"></script>
+  <script src="js/config.js?v=2.9.10"></script>
   <script src="js/ummi-data.js?v=2.9.7"></script>
-  <script src="js/avatar-borders.js?v=2.9.7"></script>
+  <script src="js/avatar-borders.js?v=2.9.10"></script>
   <script src="js/storage.js?v=2.9.7.1"></script>
   <script src="js/mushaf.js?v=2.9.7"></script>
-  <script src="js/table-simak.js?v=2.9.7.2"></script>
+  <script src="js/table-simak.js?v=2.9.10"></script>
   <script src="js/export-print.js?v=2.9.7"></script>
   <script src="js/panduan-data.js?v=2.9.7"></script>
   <script src="js/settings-guide.js?v=2.9.9"></script>
   <script src="js/auth-portals.js?v=2.9.9"></script>
   <script src="js/fitur-tambahan.js?v=2.9.7.2"></script>
-  <script src="js/app.js?v=2.9.9"></script>
-  <script src="js/v26-addon.js?v=2.9.9"></script>
+  <script src="js/app.js?v=2.9.10"></script>
+  <script src="js/v26-addon.js?v=2.9.10"></script>
   <script src="js/v27-addon.js?v=2.9.7"></script>
   <script src="js/v28-addon.js?v=2.9.7"></script>
   <script src="js/v29-addon.js?v=2.9.7"></script>
   <script src="js/v292-addon.js?v=2.9.9"></script>
   <script src="js/nav-guard.js?v=2.9.7"></script>
-  <script src="js/v295-semester.js?v=2.9.7.2"></script>
-  <script src="js/header-anims.js?v=2.9.9"></script>
+  <script src="js/v295-semester.js?v=2.9.10"></script>
+  <script src="js/header-anims.js?v=2.9.10"></script>
 
   <!-- v2.9.4: PWA — daftarkan Service Worker agar aplikasi bisa diinstall & dibuka offline -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=2.9.9').catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=2.9.10').catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

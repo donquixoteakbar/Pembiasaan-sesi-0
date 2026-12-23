@@ -4,6 +4,17 @@ Repositori: `donquixoteakbar/Pembiasaan-sesi-0`
 Live Web: `https://donquixoteakbar.github.io/Pembiasaan-sesi-0/`
 Backend: Cloudflare Worker (`jurnal-hafalan-api.donquixoteakbar70.workers.dev`) + D1
 
+## 0. Standar Kualitas Wajib (`anti-ui-slop` & `find-skills`) — BERLAKU PERMANEN
+Setiap AI yang mengerjakan pembaruan aplikasi ini **WAJIB** mematuhi standar berikut tanpa pengecualian:
+1. **`anti-ui-slop` (Kualitas UI/UX HP-First):**
+   - **Kontras WCAG AA:** teks & ikon utama wajib tajam terbaca di atas latarnya (hindari teks pudar abu-abu di atas warna terang atau overlay gelap yang menutupi warna asli animasi/gambar).
+   - **Area ketuk HP 40–44px:** seluruh tombol, dropdown, input, dan kontrol navigasi utama wajib memiliki tinggi/area sentuh minimal `40–44px` agar nyaman ditekan jempol di layar HP Android (`360–420px`).
+   - **Tidak ada teks terpotong:** pastikan placeholder input, label dropdown, dan teks tombol tampil utuh (tanpa terpotong seperti `"Cari nar"`, `"Urut A"`, atau `"Rek..."`); gunakan `flex-wrap` / grid baris responsif bila perlu.
+   - **Tanpa overlay gelap:** dilarang menutup gambar/animasi header dengan lapisan gelap transparan yang meredupkan warna aslinya; gunakan `text-shadow` tipis untuk keterbacaan teks bila diperlukan.
+   - **Tanpa scroll horizontal bocor:** seluruh halaman, modal, toolbar, dan drawer harus muat rapi di lebar `360px` (hanya area tabel penilaian `.table-wrap` yang boleh bergeser horizontal).
+2. **`find-skills` (Cek Skill/Alat Relevan Sebelum Mulai):**
+   - Sebelum mengubah kode, periksa daftar skill/alat yang tersedia di lingkungan kerja dan gunakan skill yang relevan untuk menjaga kualitas kode, keamanan, desain, maupun alur integrasi.
+
 ## 1. Pembagian Tugas 3 AI (Alur Estafet)
 - **Gemini (Arsitek & Auditor):** Desain fitur, audit bug/keamanan/syntax, cek live HTTP status, dan menulis prompt kerja.
 - **chat.z.ai (Backend & Logic):** `js/storage.js`, `js/auth-portals.js`, `js/app.js`, `js/table-simak.js`, `js/v29-addon.js`, `js/v292-addon.js`, Cloudflare Worker/D1, PWA (`sw.js`, `manifest.json`), migrasi data/semester, bump versi (`APP_VERSION`, `?v=`, `CACHE_NAME`, `CHANGELOG_DATA`).

@@ -717,12 +717,88 @@ input, textarea, select, [contenteditable="true"], .selectable-text {
   flex-shrink: 0;
 }
 
-/* Toolbar Tanggal & Pencarian */
+/* Toolbar Tanggal & Pencarian (v2.9.10: Collapsible, default tertutup, anti-ui-slop) */
 .toolbar-strip {
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  padding: 7px 10px;
+  padding: 6px 10px;
   flex-shrink: 0;
+  overflow-x: hidden;
+}
+
+.toolbar-toggle-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.toolbar-toggle-btn:hover,
+.toolbar-toggle-btn:active {
+  background: var(--th-surah);
+  border-color: var(--green);
+}
+
+.toolbar-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar-toggle-chevron {
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.24s ease;
+  flex-shrink: 0;
+}
+
+.toolbar-strip.is-open .toolbar-toggle-btn {
+  border-color: var(--green);
+  background: var(--th-surah);
+  color: var(--th-surah-ink);
+}
+
+.toolbar-strip.is-open .toolbar-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+/* Transisi buka-tutup halus tanpa JS height hack */
+.toolbar-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s ease, opacity 0.22s ease, margin-top 0.22s ease;
+  opacity: 0;
+  margin-top: 0;
+}
+
+.toolbar-strip.is-open .toolbar-collapsible {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 8px;
+}
+
+.toolbar-collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 2px;
 }
 
 .date-switcher {
@@ -730,74 +806,145 @@ input, textarea, select, [contenteditable="true"], .selectable-text {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 6px;
 }
 
 .btn-date-nav {
-  width: 32px;
-  height: 30px;
-  border-radius: 8px;
+  width: 42px;
+  min-width: 42px;
+  height: 40px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .btn-date-label {
   flex: 1;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--green);
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--green);
   background: var(--th-surah);
   color: var(--th-surah-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .search-sort-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
-.quick-search-inp {
-  flex: 1.2;
+.toolbar-search-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
   min-width: 0;
-  height: 31px;
-  padding: 0 9px;
-  border-radius: 8px;
+}
+
+.quick-search-inp {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.toolbar-actions-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 .quick-sort-sel {
-  flex: 0.9;
-  min-width: 0;
-  height: 31px;
-  padding: 0 6px;
-  border-radius: 8px;
+  flex: 1 1 132px;
+  min-width: 120px;
+  height: 40px;
+  padding: 0 9px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .btn-random-mini {
-  height: 31px;
-  padding: 0 9px;
-  border-radius: 8px;
-  border: none;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  height: 40px;
+  min-width: 40px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, #d97706, #b45309);
   color: #fff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.btn-random-mini.btn-search-global {
+  width: 42px;
+  min-width: 42px;
+  padding: 0;
+  background: var(--th-surah);
+  color: var(--th-surah-ink);
+  border-color: var(--green);
+  font-size: 16px;
+}
+
+.btn-random-mini.btn-ekstra-mini {
+  background: #fffbeb;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.btn-undo-mini {
+  height: 40px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 760px) {
+  .search-sort-row {
+    flex-wrap: nowrap;
+  }
+  .toolbar-search-line {
+    flex: 1.3 1 240px;
+  }
+  .toolbar-actions-line {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
 }
 
 /* ========================================================= */

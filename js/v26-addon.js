@@ -291,15 +291,37 @@ function bukaProfilLengkapMurid(stId) {
   const st = (state.students || []).find(s => s.id === stId);
   if (!st) return;
 
+  window._profilMuridAktifId = st.id;
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
   const marks = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
   const att = (dayRec.attendance || {})[st.id] || 'H';
-  const done = hitungTuntasCount(st.id, marks);
-  const pct = hitungPersen(st.id, marks, cols.length);
-  const isMumtaz = cols.length > 0 && pct === 100;
+
+  // Aturan ketat per-room (v2.9.10): bingkai, mahkota, emas & tombol Bingkai mengikuti room aktif
+  const roomStat = (typeof window.hitungStatusTuntasRoomMurid === 'function')
+    ? window.hitungStatusTuntasRoomMurid(st.id)
+    : (() => {
+        const d = hitungTuntasCount(st.id, marks);
+        const t = cols.length;
+        return {
+          mode: 'aktif',
+          label: 'Semester Aktif',
+          tuntas: d,
+          total: t,
+          pct: t > 0 ? Math.round((d / t) * 100) : 0,
+          isMumtaz: t > 0 && d === t,
+          surahs: state.surahs || []
+        };
+      })();
+
+  const done = roomStat.tuntas;
+  const totalBlok = roomStat.total;
+  const pct = roomStat.pct;
+  const isMumtaz = roomStat.isMumtaz === true;
+  const roomSurahs = roomStat.surahs || state.surahs || [];
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
+  const bingkaiTerkunci = !isMumtaz;
 
   const rawAvatarEl = photoSrc
     ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
@@ -311,7 +333,7 @@ function bukaProfilLengkapMurid(stId) {
     ? bungkusAvatarBingkai(rawAvatarEl, st.bingkai, 72)
     : rawAvatarEl;
 
-  const surahSummaryHTML = (state.surahs || []).map(s => {
+  const surahSummaryHTML = roomSurahs.map(s => {
     const rList = s.ranges || [];
     let sDone = 0;
     rList.forEach((_, rIdx) => {
@@ -319,10 +341,11 @@ function bukaProfilLengkapMurid(stId) {
       if (v === 'good' || v === 'mid') sDone++;
     });
     const sPct = rList.length > 0 ? Math.round((sDone / rList.length) * 100) : 0;
+    const isSurahDone = rList.length > 0 && sDone === rList.length;
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--line); font-size:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--line); font-size:12px;">
         <span><b>${escapeHTML(s.name)}</b> <small style="color:var(--muted);">(${sDone}/${rList.length})</small></span>
-        <b style="color:${sPct === 100 ? '#15803d' : 'var(--green)'};">${sPct}%</b>
+        <b style="color:${isSurahDone ? '#15803d' : 'var(--green)'};">${sPct}%</b>
       </div>
     `;
   }).join('');
@@ -330,19 +353,21 @@ function bukaProfilLengkapMurid(stId) {
   showModal(`👤 Profil Rapor Murid`, `
     <div class="card" style="text-align:center; ${isMumtaz ? 'background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b;' : ''}">
       ${avatarEl}
-      ${photoSrc ? `<div style="font-size:10px; color:var(--muted); margin-top:3px;">(Ketuk foto untuk memperbesar)</div>` : ''}
+      ${photoSrc ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">(Ketuk foto untuk memperbesar)</div>` : ''}
       <h3 style="margin:6px 0 2px 0; font-size:16px; color:var(--ink);">${isMumtaz ? '👑 ' : ''}${escapeHTML(st.name)}</h3>
-      <div style="font-size:12px; font-weight:800; color:${isMumtaz ? '#b45309' : 'var(--green)'};">
-        Capaian: ${pct}% (${done}/${cols.length} blok tuntas)
+      <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">Room aktif: <b>${escapeHTML(roomStat.label || 'Semester Aktif')}</b></div>
+      <div style="font-size:12.5px; font-weight:800; color:${isMumtaz ? '#b45309' : 'var(--green)'};">
+        Capaian: ${pct}% (${done}/${totalBlok} blok tuntas)
       </div>
 
       ${!isPeerReadOnlyMode ? `
-        <div style="display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-small" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
-          <button type="button" class="btn-small" onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎀 Bingkai</button>
-          <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
+        <div style="display:flex; gap:6px; justify-content:center; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="btn-small" style="min-height:40px;" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
+          <button type="button" class="btn-small${bingkaiTerkunci ? ' alt' : ''}" style="min-height:40px; ${bingkaiTerkunci ? 'opacity:0.65; cursor:not-allowed; border-style:dashed;' : ''}" ${bingkaiTerkunci ? 'disabled aria-disabled="true" title="Tuntaskan 100% di room ini untuk membuka bingkai"' : `onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))"`}>${bingkaiTerkunci ? '🔒 Bingkai' : '🎀 Bingkai'}</button>
+          <button type="button" class="btn-small alt" style="min-height:40px;" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
           <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
         </div>
+        ${bingkaiTerkunci ? `<div style="font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:6px 9px; margin-top:8px;">🔒 Bingkai, mahkota &amp; warna emas terbuka setelah <b>${escapeHTML(roomStat.label || 'room ini')}</b> tuntas 100% (${done}/${totalBlok} blok).</div>` : ''}
       ` : ''}
     </div>
 

@@ -25,6 +25,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (window.V295Semester) window.V295Semester.migrasi(state);
 
     terapkanTemaDanUkuran();
+    initToolbarMenuCollapsible();
     pasangGesturTombolKeluarFullscreen();
 
     // Pre-cache seluruh 20 gambar avatar ke IndexedDB di latar belakang (0 egress berulang)
@@ -45,6 +46,36 @@ window.addEventListener('DOMContentLoaded', async () => {
 // Dipanggil oleh app.js, table-simak.js, export-print.js & index.html.
 // Implementasi diselesaikan kembali agar seluruh modul terhubung.
 // ==========================================
+
+// --- Toolbar Menu Buka-Tutup (v2.9.10: default tertutup, simpan di localStorage) ---
+const TOOLBAR_OPEN_KEY = 'jhp_toolbar_open';
+
+function terapkanStatusToolbarMenu(isOpen) {
+  const strip = document.getElementById('toolbarStrip');
+  const btn = document.getElementById('btnToggleToolbarMenu');
+  const lbl = document.getElementById('toolbarToggleText');
+  if (!strip || !btn) return;
+  const open = !!isOpen;
+  strip.classList.toggle('is-open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (lbl) {
+    lbl.textContent = open ? 'Ketuk untuk menyembunyikan' : 'Ketuk untuk melihat menu';
+  }
+}
+
+function toggleToolbarMenu() {
+  const strip = document.getElementById('toolbarStrip');
+  if (!strip) return;
+  const nextOpen = !strip.classList.contains('is-open');
+  terapkanStatusToolbarMenu(nextOpen);
+  try { localStorage.setItem(TOOLBAR_OPEN_KEY, nextOpen ? '1' : '0'); } catch (e) {}
+}
+
+function initToolbarMenuCollapsible() {
+  let saved = '0';
+  try { saved = localStorage.getItem(TOOLBAR_OPEN_KEY) || '0'; } catch (e) { saved = '0'; }
+  terapkanStatusToolbarMenu(saved === '1');
+}
 
 // --- Konversi format kelas (bridge ke parseKelasInfo di config.js) ---
 function parseKelasValue(kelasStr) {
@@ -393,19 +424,20 @@ function bukaProfilLengkapMurid(stId) {
   const att = (dayRec.attendance || {})[st.id] || 'H';
   const done = hitungTuntasCount(st.id, marks);
   const pct = hitungPersen(st.id, marks, cols.length);
-  const isMumtaz = cols.length > 0 && pct === 100;
+  const isMumtaz = cols.length > 0 && done === cols.length;
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
+  const bingkaiTerkunci = !isMumtaz;
 
-  const avatarEl = bungkusAvatarBingkai(
-    photoSrc
-      ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
-          style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
-      : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
-          ${escapeHTML((st.name || '?')[0].toUpperCase())}
-        </div>`,
-    st.bingkai, 72
-  );
+  const rawAvatarEl = photoSrc
+    ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
+        style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
+    : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+        ${escapeHTML((st.name || '?')[0].toUpperCase())}
+      </div>`;
+  const avatarEl = (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function')
+    ? bungkusAvatarBingkai(rawAvatarEl, st.bingkai, 72)
+    : rawAvatarEl;
 
   const surahSummaryHTML = (state.surahs || []).map(s => {
     const rList = s.ranges || [];

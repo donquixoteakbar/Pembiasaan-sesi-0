@@ -1,5 +1,5 @@
 /* =========================================================
-   INTEGRASI ANIMASI HEADER MODULAR (v2.9.9)
+   INTEGRASI ANIMASI HEADER MODULAR (v2.9.10)
    Tidak mengubah file apa pun di dalam assets/header-anims/*
    ========================================================= */
 
@@ -65,7 +65,8 @@ body[data-header-anim="off"] .header-anim-mount {
 .header-anim-mount > .hdr-anim-pemandangan,
 .header-anim-mount > .hdr-anim-sakura,
 .header-anim-mount > .jg-header,
-.header-anim-mount > .hdr-anim-terumbu {
+.header-anim-mount > .hdr-anim-terumbu,
+.header-anim-mount > .hdr-anim-airterjun {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -84,6 +85,7 @@ body[data-header-anim="off"] .header-anim-mount {
 .header-anim-mount .hdr-anim-pemandangan::after,
 .header-anim-mount .hdr-anim-sakura::before,
 .header-anim-mount .hdr-anim-terumbu::before,
+.header-anim-mount .hdr-anim-airterjun::before,
 .header-anim-mount .jg-cushion {
   opacity: 0 !important;
   background: none !important;

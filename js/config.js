@@ -3,13 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.7';
-const APP_RELEASE_DATETIME = '20 Desember 2026 • Pukul 14:00 WIB';
+const APP_VERSION = '2.9.10';
+const APP_RELEASE_DATETIME = '22 Desember 2026 • Pukul 22:20 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.7 (Rilis Terbaru)',
+    ver: 'Versi 2.9.10 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '👑 ATURAN KETAT BINGKAI, MAHKOTA & EMAS PER ROOM: murid hanya mendapat bingkai animasi, mahkota, dan warna emas pada room tempat ia tuntas 100% tanpa pembulatan; di Sem 2 yang belum tuntas, tombol Bingkai otomatis terkunci (🔒 Bingkai) dan dibuka kembali saat 100% tercapai; di room Semua (Sem 1 | Sem 2), status Mumtaz hanya aktif bila KEDUA semester tuntas 100%; pindah room langsung menyinkronkan tabel & Profil Rapor Murid',
+      '☰ MENU RINGKAS BUKA-TUTUP DI ATAS TABEL: panel tanggal, pencarian & urutan kini default tertutup agar ruang penilaian HP jauh lebih lega — ketuk "Ketuk untuk melihat menu" untuk membuka dan "Ketuk untuk menyembunyikan" untuk menutup (pilihan tersimpan otomatis)',
+      '📱 PERBAIKAN UI HP (STANDAR anti-ui-slop): tombol, dropdown & input kini setinggi 40–42px, tidak ada lagi teks terpotong ("Cari nar", "Urut A"), kontras tajam WCAG AA, dan bebas scroll horizontal bocor di layar 360–420px',
+      '🏞️ ANIMASI HEADER BARU — AIR TERJUN HUTAN TROPIS (waterfall): terintegrasi penuh dengan cache aset IndexedDB (asset-cache.js + waterfall.js), pembersihan destroy() aman, dan tampil cerah tanpa overlay gelap',
+      '🕰️ TEKS JAM SPLIT-FLAP "MI PLUS DAFA": papan jadwal mekanik menampilkan "MI PLUS DAFA" agar muat utuh & rapi di 14 karakter',
+      '🐠 PENYEMPURNAAN UNDER SEA: dukungan penuh & tampilan cerah tanpa bantalan gelap pada header Terumbu Karang Tropis'
+    ],
+    simplified: [
+      'Aturan permanen anti-ui-slop & pengecekan find-skills dicatat di bagian atas AI_GUIDE.md',
+      'Versi naik ke 2.9.10: cache-busting ?v=2.9.10 dan cache service worker baru jurnal-hafalan-v2.9.10'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.7',
+    date: '20 Desember 2026 • Pukul 14:00 WIB',
     added: [
       '🔀 PEMISAHAN KETAT SURAH ANTAR SEMESTER (TANPA DUPLIKAT): satu surah tidak bisa masuk Sem 1 dan Sem 2 sekaligus; pembersih otomatis aman menghapus duplikat dari Sem 2 dengan tetap mempertahankan seluruh nilai & riwayat arsip Sem 1, plus menu "🔀 Atur Sem 1 / Sem 2" untuk memindahkan surah antar semester dengan aman',
       '✏️ SEMUA 3 ROOM BISA DIEDIT & URUTAN MURID TETAP SAMA: [ Sem 1 ], [ Sem 2 ], dan [ Semua (Sem 1 | Sem 2) ] seluruhnya bisa diketuk langsung untuk mengedit nilai (langsung tersimpan ke semester pemiliknya), dilengkapi foto/avatar, klik profil, serta urutan baris murid yang konsisten di ketiga room',
@@ -747,6 +763,7 @@ function showModal(title, bodyHTML, options = {}) {
 
 function tutupModal() {
   if (typeof stopMushafAudio === 'function') stopMushafAudio();
+  window._profilMuridAktifId = null;
   const overlay = document.getElementById('modalOverlay');
   const box = document.getElementById('modalBox');
   if (overlay) overlay.classList.remove('show', 'center-modal');

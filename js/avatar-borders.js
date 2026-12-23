@@ -162,10 +162,34 @@ function terapkanBingkaiKeElemen(imgEl, borderId, size = 40) {
 
 // ============ PEMILIH BINGKAI ============
 
+function cekKelayakanBingkaiMurid(stId) {
+  if (typeof window.hitungStatusTuntasRoomMurid === 'function') {
+    return window.hitungStatusTuntasRoomMurid(stId);
+  }
+  const cols = (typeof getAllCols === 'function') ? getAllCols() : [];
+  const marks = (typeof window.getAllMarksMerged === 'function')
+    ? window.getAllMarksMerged(state)
+    : ((typeof ensureDayHistory === 'function' && typeof currentDate !== 'undefined') ? (ensureDayHistory(currentDate).marks || {}) : {});
+  const done = (typeof hitungTuntasCount === 'function') ? hitungTuntasCount(stId, marks) : 0;
+  return {
+    label: 'Semester Aktif',
+    tuntas: done,
+    total: cols.length,
+    isMumtaz: cols.length > 0 && done === cols.length
+  };
+}
+
 function bukaPemilihBingkai(target, targetId = null, onDone = null) {
   if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
     showToast('👁️ Mode Pantau (Read-Only): bingkai tidak dapat diubah.');
     return;
+  }
+  if (target === 'murid' && targetId != null) {
+    const stat = cekKelayakanBingkaiMurid(targetId);
+    if (!stat.isMumtaz) {
+      showToast('🔒 Bingkai terkunci — tuntaskan ' + (stat.label || 'room ini') + ' 100% dulu (' + stat.tuntas + '/' + stat.total + ' blok).');
+      return;
+    }
   }
   window._avbCtx = { target, targetId, onDone };
   window._avbKategori = 'semua';
@@ -249,6 +273,11 @@ function pilihBingkaiItem(borderId) {
   if (c.target === 'guru') {
     state.bingkaiGuru = borderId || '';
   } else {
+    const stat = cekKelayakanBingkaiMurid(c.targetId);
+    if (!stat.isMumtaz) {
+      showToast('🔒 Bingkai terkunci — murid belum tuntas 100% di ' + (stat.label || 'room ini') + '.');
+      return;
+    }
     const st = (state.students || []).find(s => s.id === c.targetId);
     if (!st) return;
     st.bingkai = borderId || '';

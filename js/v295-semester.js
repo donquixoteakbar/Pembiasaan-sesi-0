@@ -1112,6 +1112,92 @@
   function setModeTabelGuru(mode) {
     try { sessionStorage.setItem('v295_guru_tabel', mode); } catch (e) {}
     if (typeof renderTabel === 'function') renderTabel();
+    // Sinkronkan modal Profil Rapor Murid bila sedang terbuka agar aturan bingkai/mahkota/emas ikut berubah seketika
+    try {
+      const ov = document.getElementById('modalOverlay');
+      if (ov && ov.classList.contains('show') && window._profilMuridAktifId != null && typeof bukaProfilLengkapMurid === 'function') {
+        bukaProfilLengkapMurid(window._profilMuridAktifId);
+      }
+    } catch (e) {}
+  }
+
+  // Hitung status tuntas ketat per room (v2.9.10):
+  // - Sem 1 ('arsip'): tuntas 100% seluruh blok surah di arsip Sem 1 (tanpa pembulatan)
+  // - Sem 2 ('aktif'): tuntas 100% seluruh blok surah di Sem 2 aktif (tanpa pembulatan)
+  // - Semua ('semua'): WAJIB tuntas 100% di KEDUA semester (Sem 1 DAN Sem 2)
+  function hitungStatusTuntasRoomMurid(stId, modeOpt) {
+    const arcs = (typeof state !== 'undefined' && state && Array.isArray(state.arsipSemester)) ? state.arsipSemester : [];
+    const rawMode = modeOpt || modeTabelGuru();
+    const mode = (rawMode === 'arsip' || rawMode === 'semua') && arcs.length > 0 ? rawMode : 'aktif';
+    const arc = arcs[0] || null;
+    const merged = (typeof state !== 'undefined' && state) ? nilaiTerbaikGabungan(state) : {};
+
+    const hitungSurah = (surahList) => {
+      let total = 0;
+      let tuntas = 0;
+      (surahList || []).forEach(s => {
+        (s.ranges || []).forEach((_, ri) => {
+          total++;
+          const v = merged[stId + '_' + s.id + '_' + ri];
+          if (v === 'good' || v === 'mid') tuntas++;
+        });
+      });
+      return { tuntas, total };
+    };
+
+    const s1 = hitungSurah(arc ? (arc.surahs || []) : []);
+    const s2 = hitungSurah((typeof state !== 'undefined' && state) ? (state.surahs || []) : []);
+
+    if (mode === 'arsip') {
+      const pct = s1.total > 0 ? Math.round((s1.tuntas / s1.total) * 100) : 0;
+      return {
+        mode: 'arsip',
+        label: 'Sem 1',
+        tuntas: s1.tuntas,
+        total: s1.total,
+        pct,
+        isMumtaz: s1.total > 0 && s1.tuntas === s1.total,
+        t1: s1.tuntas,
+        total1: s1.total,
+        t2: s2.tuntas,
+        total2: s2.total,
+        surahs: (arc ? (arc.surahs || []) : [])
+      };
+    }
+
+    if (mode === 'semua') {
+      const totGab = s1.total + s2.total;
+      const tunGab = s1.tuntas + s2.tuntas;
+      const pct = totGab > 0 ? Math.round((tunGab / totGab) * 100) : 0;
+      return {
+        mode: 'semua',
+        label: 'Semua (Sem 1 | Sem 2)',
+        tuntas: tunGab,
+        total: totGab,
+        pct,
+        isMumtaz: s1.total > 0 && s2.total > 0 && s1.tuntas === s1.total && s2.tuntas === s2.total,
+        t1: s1.tuntas,
+        total1: s1.total,
+        t2: s2.tuntas,
+        total2: s2.total,
+        surahs: [...(arc ? (arc.surahs || []) : []), ...((typeof state !== 'undefined' && state) ? (state.surahs || []) : [])]
+      };
+    }
+
+    const pct = s2.total > 0 ? Math.round((s2.tuntas / s2.total) * 100) : 0;
+    return {
+      mode: 'aktif',
+      label: arcs.length > 0 ? 'Sem 2' : 'Semester Aktif',
+      tuntas: s2.tuntas,
+      total: s2.total,
+      pct,
+      isMumtaz: s2.total > 0 && s2.tuntas === s2.total,
+      t1: s1.tuntas,
+      total1: s1.total,
+      t2: s2.tuntas,
+      total2: s2.total,
+      surahs: (typeof state !== 'undefined' && state) ? (state.surahs || []) : []
+    };
   }
 
   function pasangBarTabelGuru() {
@@ -1434,7 +1520,7 @@
           if (v === 'good' || v === 'mid') tuntas++;
         });
         const pct = totalCols ? Math.round((tuntas / totalCols) * 100) : 0;
-        const isMumtaz = totalCols > 0 && pct === 100;
+        const isMumtaz = totalCols > 0 && tuntas === totalCols;
         const att = hitungKehadiranBersih(stArsip, m.id);
         const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
 
@@ -1566,7 +1652,8 @@
         const p1 = total1 ? Math.round((t1 / total1) * 100) : -1;
         const p2 = total2 ? Math.round((t2 / total2) * 100) : -1;
         const pT = (total1 + total2) ? Math.round(((t1 + t2) / (total1 + total2)) * 100) : 0;
-        const isMumtaz = (total1 + total2) > 0 && pT === 100;
+        // Room Semua: hanya tuntas/Mumtaz jika KEDUA semester (Sem 1 DAN Sem 2) tuntas 100% tanpa pembulatan
+        const isMumtaz = total1 > 0 && total2 > 0 && t1 === total1 && t2 === total2;
         const a1 = hitungKehadiranBersih(stArsip, m.id);
         const a2 = hitungKehadiranBersih(state, m.id);
         const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A };
@@ -1766,8 +1853,10 @@
     terbaikDariMarksByDate: terbaikDariMarksByDate,
     hookRenderTabel: hookRenderTabel,
     modeTabelGuru: modeTabelGuru,
+    hitungStatusTuntasRoomMurid: hitungStatusTuntasRoomMurid,
     esc: v95esc
   };
+  window.hitungStatusTuntasRoomMurid = hitungStatusTuntasRoomMurid;
 
   // Fungsi global yang dipanggil dari onclick (panel guru & wizard)
   window.bukaManajemenSemester = panel;

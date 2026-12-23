@@ -1,5 +1,5 @@
 /* =========================================================
-   LOADER MODULAR ANIMASI HEADER (v2.9.9)
+   LOADER MODULAR ANIMASI HEADER (v2.9.10)
    Satu-satunya sumber animasi header (tanpa Three.js legacy).
    Membaca assets/header-anims/index.json (key "options")
    dan menyimpan pilihan pengguna di localStorage.
@@ -9,7 +9,7 @@
 
   const STORAGE_KEY = 'jhp_header_anim';
   const BASE_PATH = 'assets/header-anims';
-  const ASSET_VER = '2.9.9';
+  const ASSET_VER = '2.9.10';
   const MANIFEST_URL = BASE_PATH + '/index.json?v=' + ASSET_VER;
   const CSS_LINK_ATTR = 'data-header-anim-css';
   const DEFAULT_ID = 'fajar-emas-masjidil-haram';
@@ -77,6 +77,17 @@
       renderer: 'coral-reef',
       icon: '🐠'
     },
+    'waterfall': {
+      aliasIds: ['air-terjun-hutan'],
+      label: 'Air Terjun Hutan Tropis',
+      desc: 'Air terjun dua tingkat fotorealistis, kabut naik, sinar kanopi & daun gugur.',
+      folder: 'waterfall',
+      css: 'anim.css',
+      cacheScript: 'asset-cache.js',
+      script: 'waterfall.js',
+      renderer: 'waterfall',
+      icon: '🏞️'
+    },
     'off': {
       label: 'Nonaktif',
       desc: 'Matikan semua animasi header agar tampilan paling ringan & hemat baterai.',
@@ -86,10 +97,10 @@
   };
 
   // Daftar tema tambahan bawaan yang otomatis diikutkan bila index.json belum mencantumkannya
-  const EXTRA_BUILT_IN_IDS = ['monyet', 'under-sea'];
+  const EXTRA_BUILT_IN_IDS = ['monyet', 'under-sea', 'waterfall'];
 
   const FALLBACK_MANIFEST = {
-    version: 2,
+    version: 3,
     default: DEFAULT_ID,
     options: [
       { id: 'fajar-emas-masjidil-haram', label: 'Fajar Emas Masjidil Haram', folder: 'fajar-emas-masjidil-haram', type: 'theme' },
@@ -99,6 +110,7 @@
       { id: 'taman-sakura', label: 'Taman Sakura & Kelopak Melayang', folder: 'taman-sakura', type: 'theme' },
       { id: 'monyet', label: 'Jungle Walk (Monyet Hutan)', folder: 'monyet', type: 'theme' },
       { id: 'under-sea', label: 'Terumbu Karang Tropis (Under Sea)', folder: 'under-sea', type: 'theme' },
+      { id: 'waterfall', label: 'Air Terjun Hutan Tropis', folder: 'waterfall', type: 'theme' },
       { id: 'off', label: 'Nonaktif', type: 'off' }
     ]
   };
@@ -545,13 +557,26 @@
     );
   }
 
+  function buildWaterfallMarkup(folder) {
+    const bgUrl = resolveAsset(folder, 'bg.jpg');
+    return (
+      '<div class="hdr-anim-airterjun hdr-no-cushion" id="waterfallHeader" data-bg="' + bgUrl + '" aria-hidden="true">' +
+        '<div class="hdr-waterfall-assets" aria-hidden="true">' +
+          '<img src="' + bgUrl + '" alt="" draggable="false">' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function getSplitFlapMessages() {
     const rawSekolah = (typeof state !== 'undefined' && state && state.sekolah) ? String(state.sekolah).trim() : '';
-    const cleanSekolah = rawSekolah.toUpperCase().replace(/[^A-Z0-9 .:/-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14);
-    const msgs = ['JURNAL HAFALAN'];
-    if (cleanSekolah) msgs.push(cleanSekolah);
-    msgs.push(null); // Sapaan otomatis sesuai jam perangkat
-    msgs.push('TERUS SEMANGAT');
+    let cleanSekolah = rawSekolah.toUpperCase().replace(/[^A-Z0-9 .:/-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleanSekolah || cleanSekolah.indexOf('DARUL FALAH') !== -1) {
+      cleanSekolah = 'MI PLUS DAFA';
+    } else {
+      cleanSekolah = cleanSekolah.slice(0, 14);
+    }
+    const msgs = ['JURNAL HAFALAN', cleanSekolah, null, 'TERUS SEMANGAT'];
     return msgs;
   }
 
@@ -686,6 +711,56 @@
         }
       } catch (err) {
         console.warn('[HeaderAnims] Gagal memuat Under Sea:', err);
+      }
+    } else if (theme.renderer === 'waterfall') {
+      mount.innerHTML = buildWaterfallMarkup(theme.folder);
+      const wfRoot = mount.querySelector('#waterfallHeader');
+      const cacheFile = theme.cacheScript || 'asset-cache.js';
+      const scriptFile = theme.script || 'waterfall.js';
+      let bgResolved = resolveAsset(theme.folder, 'bg.jpg');
+      try {
+        try {
+          await loadScriptOnce(
+            'waterfall-cache',
+            resolveAsset(theme.folder, cacheFile) + '?v=' + ASSET_VER,
+            function () { return Boolean(window.HeaderAssetCache && typeof window.HeaderAssetCache.loadThemeAssets === 'function'); }
+          );
+          if (token !== _applyToken) return;
+          if (window.HeaderAssetCache && typeof window.HeaderAssetCache.loadThemeAssets === 'function') {
+            const cached = await window.HeaderAssetCache.loadThemeAssets({
+              themeId: 'air-terjun-hutan',
+              version: '1.0.0',
+              basePath: BASE_PATH + '/' + theme.folder + '/',
+              assets: ['bg.jpg']
+            });
+            if (token !== _applyToken) return;
+            if (cached && cached.urls && cached.urls['bg.jpg']) {
+              bgResolved = cached.urls['bg.jpg'];
+            }
+          }
+        } catch (cacheErr) {
+          /* fallback ke bg.jpg langsung bila IndexedDB tidak tersedia */
+        }
+
+        await loadScriptOnce(
+          'waterfall',
+          resolveAsset(theme.folder, scriptFile) + '?v=' + ASSET_VER,
+          function () { return Boolean(window.WaterfallHeader && typeof window.WaterfallHeader.init === 'function'); }
+        );
+        if (token !== _applyToken) return;
+        if (wfRoot && window.WaterfallHeader && typeof window.WaterfallHeader.init === 'function') {
+          _activeInstance = window.WaterfallHeader.init(wfRoot, {
+            bg: bgResolved,
+            preset: 'hutan',
+            wind: 'normal',
+            focusX: 0.50,
+            focusY: 0.48
+          });
+          _activeRenderer = 'waterfall';
+          triggerResizeFallback();
+        }
+      } catch (err) {
+        console.warn('[HeaderAnims] Gagal memuat Air Terjun:', err);
       }
     }
   }

@@ -280,7 +280,7 @@ function renderTabel() {
   } else {
     list.forEach((item, displayIdx) => {
       const st = item.st;
-      const isMumtaz = (totalCols > 0 && item.pct === 100);
+      const isMumtaz = (totalCols > 0 && item.done === totalCols);
       const isSilver = (!isMumtaz && item.pct >= 75);
       const att = attMap[st.id] || 'H';
       const stPhoto = getStudentPhotoSrc(st);
