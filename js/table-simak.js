@@ -297,8 +297,8 @@ function renderTabel() {
       // bingkai animasi & warna emas hanya muncul jika murid tuntas 100% di room ini.
       const avatarHTML = stPhoto
         ? (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function'
-            ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" loading="lazy" decoding="async" style="${ringStyle}" alt="">`, st.bingkai, 30)
-            : `<img src="${stPhoto}" class="student-avatar-sm" loading="lazy" decoding="async" style="${ringStyle}" alt="">`)
+            ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`, st.bingkai, 30)
+            : `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`)
         : '';
 
       tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
