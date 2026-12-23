@@ -231,6 +231,18 @@
       destroyed: false
     };
 
+    // Anak monyet kecil: mengikuti induknya dari belakang dengan jeda halus
+    var baby = {
+      xNorm: 0.46,
+      dir: 1,
+      frameFloat: 3.7,
+      mode: 'walk',
+      hopTime: -1,
+      hopDur: 0.50,
+      hopPeak: 0,
+      hopDelay: -1
+    };
+
     var dust = [];
     var motes = [];
     var leaves = [];
@@ -339,6 +351,7 @@
           state.mode = 'walk';
           state.modeTimer = 6 + Math.random() * 4;
         }
+        baby.hopDelay = 0.20; // anak ikut melompat sesaat setelah induknya
         var L = getLayout();
         spawnDust(state.xNorm * width, L.trailY, 9, true);
         for (var i = 0; i < butterflies.length; i++) {
@@ -349,6 +362,7 @@
 
     function update(dt) {
       state.time += dt;
+      var parentX0 = state.xNorm;
       if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
 
       var L = getLayout();
@@ -408,6 +422,56 @@
           state.lastFrameIdx = fIdx;
         }
       }
+
+      var parentDx = state.xNorm - parentX0;
+
+      // — Anak monyet kecil: mengikuti induk dari belakang dengan jeda halus —
+      if (baby.hopDelay >= 0) {
+        baby.hopDelay -= dt;
+        if (baby.hopDelay < 0) {
+          baby.hopTime = 0;
+          baby.hopPeak = Math.min(height * 0.15, 18);
+        }
+      }
+      if (baby.hopTime >= 0) {
+        baby.hopTime += dt;
+        if (baby.hopTime >= baby.hopDur) baby.hopTime = -1;
+      }
+
+      var gapN = (monkeyW * 0.66) / Math.max(width, 1);
+      var babyTargetX = state.xNorm - state.dir * gapN;
+      var followDead = (monkeyW * 0.20) / Math.max(width, 1);
+      var babyH = monkeyH * 0.56;
+      var bNetPx = 0;
+
+      if (reduced) {
+        baby.mode = 'idle';
+      } else if (state.mode === 'walk') {
+        // Induk berjalan: ikut bergerak searah induk + koreksi halus menuju posisi di belakang induk
+        var dxpW = babyTargetX - baby.xNorm;
+        var corrPx = clamp(dxpW * Math.max(width, 1) * Math.min(1, dt * 2.6), -babyH * 1.5 * dt, babyH * 1.5 * dt);
+        bNetPx = (parentDx + corrPx / Math.max(width, 1)) * Math.max(width, 1);
+        baby.xNorm += parentDx + corrPx / Math.max(width, 1);
+        baby.mode = 'walk';
+        baby.frameFloat = (baby.frameFloat + state.fps * 1.22 * dt) % CFG.frames;
+      } else {
+        // Induk diam: anak menyusul ke posisi di belakang induk lalu berhenti juga
+        var dxpI = babyTargetX - baby.xNorm;
+        if (Math.abs(dxpI) > followDead) {
+          var stepPx = Math.min(babyH * 1.15 * dt, Math.abs(dxpI) * Math.max(width, 1) * Math.min(1, dt * 3.0));
+          bNetPx = dxpI > 0 ? stepPx : -stepPx;
+          baby.xNorm += bNetPx / Math.max(width, 1);
+          baby.mode = 'walk';
+          baby.frameFloat = (baby.frameFloat + state.fps * 1.22 * dt) % CFG.frames;
+        } else {
+          baby.mode = 'idle';
+        }
+      }
+      // Hadap selalu sesuai arah gerak nyata (tidak pernah jalan mundur)
+      if (bNetPx > 0.35) baby.dir = 1;
+      else if (bNetPx < -0.35) baby.dir = -1;
+      else if (baby.mode === 'idle' || state.mode === 'idle') baby.dir = state.dir;
+      baby.xNorm = clamp(baby.xNorm, -0.06, 1.06);
 
       for (var d = dust.length - 1; d >= 0; d--) {
         var pt = dust[d];
@@ -564,6 +628,35 @@
           ctx.arc(mt.x * width, mt.y * height, mt.r, 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+
+      // 3a. Anak monyet kecil (digambar dulu agar tampak di belakang induk)
+      if (sheetReady) {
+        var bHopOffset = 0;
+        if (baby.hopTime >= 0) {
+          bHopOffset = Math.sin(clamp(baby.hopTime / baby.hopDur, 0, 1) * Math.PI) * baby.hopPeak;
+        }
+        var bH = monkeyH * 0.56;
+        var bx = baby.xNorm * width;
+        var bTrailY = trailY - monkeyH * 0.055;
+        var bBob = baby.mode === 'walk' ? CFG.bobTable[Math.floor(baby.frameFloat) % 16] : 0;
+        var bLift = clamp((bHopOffset + bBob * 0.5) / 42, 0, 0.85);
+        ctx.fillStyle = 'rgba(72, 42, 20, ' + (0.20 * (1 - bLift * 0.55)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.ellipse(bx - baby.dir * bH * 0.04, bTrailY + 1, bH * 0.22 * (1 - bLift * 0.42), Math.max(2.5, bH * 0.05 * (1 - bLift * 0.35)), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(bx, bTrailY - bHopOffset);
+        ctx.scale(baby.dir, 1);
+        if (baby.mode === 'idle' && baby.hopTime < 0) {
+          var bBreathe = 1 + Math.sin(state.time * 2.6 + 1.3) * 0.02;
+          ctx.scale(2 - bBreathe, bBreathe);
+          drawSpriteFrame(STANDBY_FRAME, bH);
+        } else {
+          drawSpriteFrame(WALK_FRAMES[Math.floor(baby.frameFloat) % CFG.frames], bH);
+        }
+        ctx.restore();
       }
 
       // 3. Bayangan kontak (muncul ketika SVG siap)

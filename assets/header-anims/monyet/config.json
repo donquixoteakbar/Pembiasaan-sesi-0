@@ -1,7 +1,7 @@
 {
   "id": "monyet",
   "name": "Header Jungle Walk",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "aspect": "21:9",
   "bgSize": [2986, 1280],
   "trailYRatio": 0.892,
@@ -14,6 +14,15 @@
     "defaultFps": 16,
     "contactFrames": [0, 8],
     "hasStandby": true
+  },
+  "companion": {
+    "type": "baby-follow",
+    "label": "Anak Monyet Kecil",
+    "scaleRatio": 0.56,
+    "followGapRatio": 0.66,
+    "cadenceBoost": 1.22,
+    "hopDelaySec": 0.20,
+    "followsParent": true
   },
   "vfx": {
     "proceduralButterflies": true,
