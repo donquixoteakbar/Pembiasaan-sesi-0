@@ -19,6 +19,7 @@ Setiap AI yang mengerjakan pembaruan aplikasi ini **WAJIB** mematuhi standar ber
 - **Gemini (Arsitek & Auditor):** Desain fitur, audit bug/keamanan/syntax, cek live HTTP status, dan menulis prompt kerja.
 - **chat.z.ai (Backend & Logic):** `js/storage.js`, `js/auth-portals.js`, `js/app.js`, `js/table-simak.js`, `js/v29-addon.js`, `js/v292-addon.js`, Cloudflare Worker/D1, PWA (`sw.js`, `manifest.json`), migrasi data/semester, bump versi (`APP_VERSION`, `?v=`, `CACHE_NAME`, `CHANGELOG_DATA`).
 - **Google AI Studio (Frontend & UI):** Tampilan responsif HP/tablet/laptop, layout ramah keluarga di `lihat.html` & `wali.html`, CSS/UX, aksesibilitas.
+- **Acode AI Agent (Polishing UI/CSS & Fix Cepat di HP):** Perapihan tampilan HP (`360–420px`), optimasi CSS ringan (termasuk border/bingkai bergerak GPU-accelerated), audit & penyelarasan `?v=`/`CACHE_NAME`, serta perbaikan bug ringan 1–2 file (jangan mengedit file yang sama bersamaan dengan GAIS/z.ai).
 
 ## 2. Aturan Wajib (Semua AI)
 1. **Selalu `pull` branch `main` terbaru** sebelum mengubah file.
