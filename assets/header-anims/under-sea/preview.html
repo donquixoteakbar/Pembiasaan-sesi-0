@@ -265,7 +265,6 @@
         <img data-reef="emperor" src="./emperor-angelfish.png" alt="" />
         <img data-reef="moorish" src="./moorish-idol.png" alt="" />
         <img data-reef="anthias" src="./anthias.png" alt="" />
-        <img data-reef="turtle" src="./turtle.png" alt="" />
         <img data-reef="jelly" src="./jellyfish.png" alt="" />
       </div>
 
@@ -283,7 +282,7 @@
     <div class="card-body">
       <div class="mini-stats">
         <div class="mini-box"><strong>6 Spesies</strong><span>Ikan Karang</span></div>
-        <div class="mini-box"><strong>+ Penyu</strong><span>&amp; Ubur-ubur</span></div>
+        <div class="mini-box"><strong>Keluarga Nemo</strong><span>Induk &amp; 2 Anak</span></div>
         <div class="mini-box"><strong>1.8 MB</strong><span>100% Offline</span></div>
       </div>
       <div class="hint">
@@ -306,7 +305,6 @@
       <button class="btn" data-d="tenang">Tenang</button>
       <button class="btn is-active" data-d="normal">Normal</button>
       <button class="btn" data-d="ramai">Ramai</button>
-      <button class="btn primary" id="btnTurtle">Panggil Penyu</button>
       <button class="btn" id="btnBubbles">Gelembung</button>
     </div>
     <div class="row">
@@ -325,7 +323,7 @@
   </section>
 
   <p class="spec-note">
-    Seluruh aset berada di folder yang sama (<code>bg.jpg</code>, <code>fg-coral.png</code>, 6 ikan, <code>turtle.png</code>, <code>jellyfish.png</code>) sehingga langsung jalan tanpa server maupun koneksi internet.
+    Seluruh aset berada di folder yang sama (<code>bg.jpg</code>, <code>fg-coral.png</code>, 6 ikan, <code>jellyfish.png</code>) sehingga langsung jalan tanpa server maupun koneksi internet.
   </p>
 
   <script src="./reef.js"></script>
@@ -376,9 +374,6 @@
         });
       }
 
-      document.getElementById('btnTurtle').addEventListener('click', function () {
-        reef.triggerTurtle();
-      });
       document.getElementById('btnBubbles').addEventListener('click', function () {
         reef.burstBubbles();
       });

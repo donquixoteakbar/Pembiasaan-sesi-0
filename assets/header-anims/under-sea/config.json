@@ -1,9 +1,9 @@
 {
   "id": "under-sea",
   "label": "Terumbu Karang Tropis (Fotorealistis Full)",
-  "desc": "Laguna terumbu karang tropis fotorealistis dengan god rays bergerak, pola caustics pasir, 6 spesies ikan karang (spine-wave), penyu hijau, ubur-ubur bening, karang foreground parallax, gelembung naik, dan reaksi sentuh.",
+  "desc": "Laguna terumbu karang tropis fotorealistis dengan god rays bergerak, pola caustics pasir, 6 spesies ikan karang (spine-wave) dengan keluarga ikan badut (induk + anak kecil menyusul), ubur-ubur bening, karang foreground parallax, gelembung naik, dan reaksi sentuh.",
   "type": "coral-reef-canvas",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "background": "bg.jpg",
   "foreground": "fg-coral.png",
   "script": "reef.js",
@@ -28,7 +28,6 @@
     "emperor-angelfish.png",
     "moorish-idol.png",
     "anthias.png",
-    "turtle.png",
     "jellyfish.png"
   ],
   "creatures": [
@@ -38,7 +37,6 @@
     "emperor-angelfish.png",
     "moorish-idol.png",
     "anthias.png",
-    "turtle.png",
     "jellyfish.png"
   ],
   "features": {
