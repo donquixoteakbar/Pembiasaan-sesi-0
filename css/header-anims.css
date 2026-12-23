@@ -6,10 +6,17 @@
 .app-header {
   position: relative;
   width: 100%;
-  min-height: 86px;
-  height: 92px;
+  min-height: 82px;
+  height: 88px;
   overflow: hidden;
   isolation: isolate;
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    min-height: 74px;
+    height: 76px;
+  }
 }
 
 .app-header .header-anim-mount {
