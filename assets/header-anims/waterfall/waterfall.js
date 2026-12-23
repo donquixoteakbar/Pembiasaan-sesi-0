@@ -143,11 +143,11 @@
   ];
 
   var PRESETS = {
-    hutan: { sunScale: 1.00, beamRgb: [255, 242, 198], beamMul: 0.18, mistAlpha: 0.26, puffMul: 1.00, tint: null,                       scrim: 0.28 },
-    pagi:  { sunScale: 1.12, beamRgb: [255, 248, 214], beamMul: 0.24, mistAlpha: 0.34, puffMul: 1.06, tint: 'rgba(195,232,255,0.12)', scrim: 0.26 },
-    siang: { sunScale: 1.18, beamRgb: [255, 252, 232], beamMul: 0.20, mistAlpha: 0.20, puffMul: 1.08, tint: 'rgba(255,250,230,0.08)', scrim: 0.26 },
-    senja: { sunScale: 0.90, beamRgb: [255, 192, 122], beamMul: 0.24, mistAlpha: 0.28, puffMul: 0.80, tint: 'rgba(196,92,42,0.22)',   scrim: 0.30 },
-    malam: { sunScale: 0.14, beamRgb: [162, 200, 255], beamMul: 0.13, mistAlpha: 0.22, puffMul: 0.50, tint: 'rgba(10,22,48,0.58)',    scrim: 0.38 }
+    hutan: { sunScale: 1.00, beamRgb: [255, 242, 198], beamMul: 0.18, mistAlpha: 0.26, puffMul: 1.00, tint: null },
+    pagi:  { sunScale: 1.12, beamRgb: [255, 248, 214], beamMul: 0.24, mistAlpha: 0.34, puffMul: 1.06, tint: 'rgba(195,232,255,0.12)' },
+    siang: { sunScale: 1.18, beamRgb: [255, 252, 232], beamMul: 0.20, mistAlpha: 0.20, puffMul: 1.08, tint: 'rgba(255,250,230,0.08)' },
+    senja: { sunScale: 0.90, beamRgb: [255, 192, 122], beamMul: 0.24, mistAlpha: 0.28, puffMul: 0.80, tint: 'rgba(196,92,42,0.22)' },
+    malam: { sunScale: 0.14, beamRgb: [162, 200, 255], beamMul: 0.13, mistAlpha: 0.22, puffMul: 0.50, tint: 'rgba(10,22,48,0.58)' }
   };
 
   var WINDS = {
@@ -1018,12 +1018,6 @@
       var crop = getCoverCrop();
       ctx.clearRect(0, 0, state.w, state.h);
       ctx.drawImage(sceneCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, state.w, state.h);
-
-      var sg = ctx.createLinearGradient(0, 0, state.w * 0.72, 0);
-      sg.addColorStop(0, 'rgba(6,16,12,' + pCfg.scrim + ')');
-      sg.addColorStop(1, 'rgba(6,16,12,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(0, 0, state.w, state.h);
     }
 
     function resize() {
