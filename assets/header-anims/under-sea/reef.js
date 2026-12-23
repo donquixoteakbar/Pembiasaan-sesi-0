@@ -1,6 +1,6 @@
 /*!
- * Terumbu Karang Tropis — Header Animasi Canvas 2D (v1.0.0)
- * Dirancang untuk Pembiasaan Sesi 0 / Jurnal Hafalan Al-Qur'an Pro (MI Plus Darul Falah)
+ * Terumbu Karang Tropis — Header Animasi Canvas 2D (v1.2.0)
+ * Dirancang untuk Pembiasaan Sesi 0 / Jurnal Hafalan Al-Qur'an Pro (MI Plus DAFA)
  * 100% offline, aman di file://, Android Chrome, dan WebView APK (DPR maks 2x).
  */
 (function (global) {
@@ -25,17 +25,16 @@
     emperor: 'emperor-angelfish.png',
     moorish: 'moorish-idol.png',
     anthias: 'anthias.png',
-    turtle: 'turtle.png',
     jelly: 'jellyfish.png'
   };
 
   var SPECIES = {
-    clown:      { key: 'clown',      baseScale: 0.22, speed: [18, 28], waveFreq: 6.2, waveAmp: 0.085, slices: 12, hover: true },
-    anthias:    { key: 'anthias',    baseScale: 0.17, speed: [26, 44], waveFreq: 7.4, waveAmp: 0.075, slices: 10 },
-    bluetang:   { key: 'bluetang',   baseScale: 0.25, speed: [28, 46], waveFreq: 5.5, waveAmp: 0.068, slices: 14 },
-    yellowtang: { key: 'yellowtang', baseScale: 0.25, speed: [22, 36], waveFreq: 5.2, waveAmp: 0.062, slices: 14 },
-    emperor:    { key: 'emperor',    baseScale: 0.30, speed: [18, 30], waveFreq: 4.5, waveAmp: 0.056, slices: 14 },
-    moorish:    { key: 'moorish',    baseScale: 0.29, speed: [20, 34], waveFreq: 4.8, waveAmp: 0.072, slices: 15 }
+    clown:      { key: 'clown',      baseScale: 0.20, speed: [18, 28], waveFreq: 6.2, waveAmp: 0.085, slices: 12, hover: true },
+    anthias:    { key: 'anthias',    baseScale: 0.15, speed: [26, 44], waveFreq: 7.4, waveAmp: 0.075, slices: 10 },
+    bluetang:   { key: 'bluetang',   baseScale: 0.23, speed: [28, 46], waveFreq: 5.5, waveAmp: 0.068, slices: 14 },
+    yellowtang: { key: 'yellowtang', baseScale: 0.23, speed: [22, 36], waveFreq: 5.2, waveAmp: 0.062, slices: 14 },
+    emperor:    { key: 'emperor',    baseScale: 0.27, speed: [18, 30], waveFreq: 4.5, waveAmp: 0.056, slices: 14 },
+    moorish:    { key: 'moorish',    baseScale: 0.26, speed: [20, 34], waveFreq: 4.8, waveAmp: 0.072, slices: 15 }
   };
 
   var LIGHTING_CFG = {
@@ -162,7 +161,6 @@
     // Entitas laut
     var fishes = [];
     var jellies = [];
-    var turtle = null;
     var bubbles = [];
     var motes = [];
     var ripples = [];
@@ -200,13 +198,16 @@
       var sp = SPECIES[speciesKey];
       var o = optsFish || {};
       var plane = o.plane || 'mid'; // 'far' | 'mid' | 'near'
-      var depth = o.depth !== undefined ? o.depth : (plane === 'far' ? rand(0.36, 0.50) : (plane === 'near' ? rand(0.95, 1.06) : rand(0.64, 0.88)));
+      var depth = o.depth !== undefined ? o.depth : (plane === 'far' ? rand(0.34, 0.48) : (plane === 'near' ? rand(0.95, 1.06) : rand(0.64, 0.88)));
       var dir = o.dir !== undefined ? o.dir : (Math.random() < 0.5 ? 1 : -1);
-      var speedBase = rand(sp.speed[0], sp.speed[1]) * (0.65 + depth * 0.52);
+      // Kecepatan per lapisan kedalaman: jauh = jauh lebih pelan (parallax laut)
+      var planeSpeed = plane === 'far' ? rand(0.42, 0.55) : (plane === 'near' ? 1.06 : rand(0.92, 1.05));
+      var speedBase = rand(sp.speed[0], sp.speed[1]) * planeSpeed * (0.72 + depth * 0.42);
       var yMin = plane === 'far' ? 0.24 : (sp.hover ? 0.58 : 0.28);
       var yMax = plane === 'far' ? 0.58 : (sp.hover ? 0.84 : 0.72);
       var homeX = o.homeX !== undefined ? o.homeX : rand(0.14, 0.88);
       var startX = o.xNorm !== undefined ? o.xNorm : rand(0.06, 0.94);
+      var y0 = o.yNorm !== undefined ? o.yNorm : rand(yMin, yMax);
 
       return {
         species: speciesKey,
@@ -214,8 +215,9 @@
         depth: depth,
         dir: dir,
         xNorm: startX,
-        yNorm: o.yNorm !== undefined ? o.yNorm : rand(yMin, yMax),
-        yBase: o.yNorm !== undefined ? o.yNorm : rand(yMin, yMax),
+        yNorm: y0,
+        yBase: y0,
+        yBase0: y0,
         yMin: yMin,
         yMax: yMax,
         homeX: homeX,
@@ -231,8 +233,45 @@
         bobFreq: rand(0.55, 1.05),
         sizeMul: o.sizeMul !== undefined ? o.sizeMul : rand(0.90, 1.12),
         turnCooldown: 0,
-        schoolGroup: o.schoolGroup || null
+        schoolGroup: o.schoolGroup || null,
+        // Variasi lintasan alami: kecepatan bergelombang, jeda sesekali, jelajah Y pelan
+        speedNoisePhase: rand(0, Math.PI * 2),
+        speedNoiseFreq: rand(0.22, 0.55),
+        pauseTimer: 0,
+        nextPauseIn: sp.hover ? rand(4.5, 11) : rand(8, 18),
+        pauseMul: sp.hover ? rand(0.10, 0.22) : rand(0.45, 0.65),
+        yDriftPhase: rand(0, Math.PI * 2),
+        yDriftFreq: rand(0.05, 0.14),
+        yDriftAmp: sp.hover ? rand(0.045, 0.085) : rand(0.02, 0.05),
+        hoverDist: sp.hover ? 0.11 : 0,
+        turnHold: 2.0,
+        leader: null,
+        followGap: 0,
+        followDy: 0
       };
+    }
+
+    // Anak ikan badut: mengikuti induknya di belakang dengan sedikit jeda halus
+    function makeFollower(leader, gap, dy, sizeMul) {
+      var kid = spawnFish('clown', {
+        plane: 'mid',
+        depth: rand(0.64, 0.72),
+        dir: leader.dir,
+        xNorm: leader.xNorm - leader.dir * gap,
+        yNorm: leader.yNorm + dy,
+        homeX: leader.xNorm - leader.dir * gap,
+        sizeMul: sizeMul
+      });
+      kid.leader = leader;
+      kid.followGap = gap;
+      kid.followDy = dy;
+      kid.hoverDist = 0.045;
+      kid.turnHold = 0.55;
+      kid.speedNoiseFreq = rand(0.30, 0.60);
+      kid.nextPauseIn = rand(9, 16); // anak jarang berhenti, tetap dekat induk
+      kid.baseSpeed = leader.baseSpeed * rand(1.05, 1.18); // sedikit lebih gesit agar mampu menyusul
+      kid.vx = kid.dir * kid.baseSpeed;
+      return kid;
     }
 
     function initEcosystem() {
@@ -244,41 +283,49 @@
       var compact = state.h < 160;
       var df = densityFactor();
 
-      // 1. Sekolah Anthias di kejauhan (parallax far, nuansa biru-turquoise alami)
-      var farAnthiasCount = Math.max(3, Math.round(5 * df));
+      // 1. Sekolah anthias mungil di kejauhan — kecil, pelan, temaram (efek kedalaman)
+      var farAnthiasCount = Math.max(3, Math.round(4 * df));
       for (var i = 0; i < farAnthiasCount; i++) {
         fishes.push(spawnFish('anthias', {
           plane: 'far',
-          depth: rand(0.36, 0.48),
+          depth: rand(0.34, 0.46),
           dir: 1,
-          xNorm: 0.48 + i * 0.045 + rand(-0.02, 0.02),
-          yNorm: 0.34 + rand(-0.08, 0.12),
-          sizeMul: rand(0.72, 0.90),
+          xNorm: 0.40 + i * 0.05 + rand(-0.02, 0.02),
+          yNorm: 0.33 + rand(-0.08, 0.12),
+          sizeMul: rand(0.55, 0.72),
           schoolGroup: 'farA'
         }));
       }
 
-      // Tang jauh
-      fishes.push(spawnFish('bluetang', { plane: 'far', depth: 0.46, dir: -1, xNorm: 0.72, yNorm: 0.46, sizeMul: 0.78 }));
+      // Tang jauh (satu saja di normal; tambahan hanya saat mode ramai)
       if (state.density !== 'tenang') {
-        fishes.push(spawnFish('yellowtang', { plane: 'far', depth: 0.44, dir: 1, xNorm: 0.28, yNorm: 0.50, sizeMul: 0.72 }));
+        fishes.push(spawnFish('bluetang', { plane: 'far', depth: 0.44, dir: -1, xNorm: 0.72, yNorm: 0.47, sizeMul: 0.62 }));
+      }
+      if (state.density === 'ramai') {
+        fishes.push(spawnFish('yellowtang', { plane: 'far', depth: 0.42, dir: 1, xNorm: 0.28, yNorm: 0.50, sizeMul: 0.58 }));
+        fishes.push(spawnFish('moorish', { plane: 'far', depth: 0.46, dir: -1, xNorm: 0.86, yNorm: 0.38, sizeMul: 0.60 }));
       }
 
-      // 2. Hero Midground Fishes (ditempatkan agar kaya tapi tidak menutupi teks kiri header!)
-      fishes.push(spawnFish('emperor', { plane: 'mid', depth: 0.80, dir: -1, xNorm: 0.78, yNorm: 0.56, sizeMul: compact ? 0.92 : 1.0 }));
-      fishes.push(spawnFish('moorish', { plane: 'mid', depth: 0.84, dir: 1, xNorm: 0.54, yNorm: 0.44, sizeMul: compact ? 0.88 : 1.0 }));
-      fishes.push(spawnFish('bluetang', { plane: 'mid', depth: 0.78, dir: 1, xNorm: 0.38, yNorm: 0.52, sizeMul: 0.96 }));
-      fishes.push(spawnFish('yellowtang', { plane: 'mid', depth: 0.86, dir: -1, xNorm: 0.68, yNorm: 0.66, sizeMul: 0.92 }));
-
-      // Pasangan ikan badut (clownfish) di dekat anemon kanan & kiri-bawah
-      fishes.push(spawnFish('clown', { plane: 'mid', depth: 0.88, dir: -1, xNorm: 0.82, yNorm: 0.73, homeX: 0.82, sizeMul: 0.95 }));
-      fishes.push(spawnFish('clown', { plane: 'near', depth: 0.98, dir: 1, xNorm: 0.88, yNorm: 0.79, homeX: 0.87, sizeMul: 1.04 }));
-      if (state.density !== 'tenang') {
-        fishes.push(spawnFish('clown', { plane: 'mid', depth: 0.82, dir: 1, xNorm: 0.17, yNorm: 0.76, homeX: 0.18, sizeMul: 0.90 }));
+      // 2. Tiga ikan midground saja — kaya namun tidak menutupi teks kiri header
+      fishes.push(spawnFish('emperor', { plane: 'mid', depth: 0.80, dir: -1, xNorm: 0.78, yNorm: 0.56, sizeMul: compact ? 0.84 : 0.92 }));
+      fishes.push(spawnFish('moorish', { plane: 'mid', depth: 0.84, dir: 1, xNorm: 0.54, yNorm: 0.44, sizeMul: compact ? 0.80 : 0.88 }));
+      fishes.push(spawnFish('bluetang', { plane: 'mid', depth: 0.78, dir: 1, xNorm: 0.38, yNorm: 0.52, sizeMul: 0.86 }));
+      if (state.density === 'ramai') {
+        fishes.push(spawnFish('yellowtang', { plane: 'mid', depth: 0.86, dir: -1, xNorm: 0.68, yNorm: 0.66, sizeMul: 0.82 }));
       }
 
-      // Gerombolan Anthias ceria di kanan-tengah
-      var midAnthias = state.density === 'tenang' ? 2 : (state.density === 'ramai' ? 5 : 3);
+      // 3. Keluarga ikan badut (nemo): induk di anemon depan + dua anak kecil
+      //    yang menyusul di belakangnya dengan jeda halus (mengikuti lintasan induk)
+      var parentClown = spawnFish('clown', { plane: 'near', depth: 0.98, dir: 1, xNorm: 0.88, yNorm: 0.79, homeX: 0.87, sizeMul: 0.98 });
+      fishes.push(parentClown);
+      fishes.push(makeFollower(parentClown, 0.085, 0.018, 0.56));
+      fishes.push(makeFollower(parentClown, 0.128, -0.022, 0.50));
+      if (state.density === 'ramai') {
+        fishes.push(spawnFish('clown', { plane: 'mid', depth: 0.84, dir: 1, xNorm: 0.17, yNorm: 0.76, homeX: 0.18, sizeMul: 0.88 }));
+      }
+
+      // 4. Anthias ceria kanan-tengah (dua saja di mode normal)
+      var midAnthias = state.density === 'tenang' ? 1 : (state.density === 'ramai' ? 4 : 2);
       for (var k = 0; k < midAnthias; k++) {
         fishes.push(spawnFish('anthias', {
           plane: 'mid',
@@ -286,17 +333,11 @@
           dir: -1,
           xNorm: 0.62 + k * 0.055 + rand(-0.02, 0.02),
           yNorm: 0.36 + rand(-0.06, 0.10),
-          sizeMul: rand(0.84, 1.02)
+          sizeMul: rand(0.80, 0.96)
         }));
       }
 
-      if (state.density === 'ramai') {
-        fishes.push(spawnFish('bluetang', { plane: 'mid', depth: 0.72, dir: -1, xNorm: 0.50, yNorm: 0.62, sizeMul: 0.82 }));
-        fishes.push(spawnFish('yellowtang', { plane: 'mid', depth: 0.76, dir: 1, xNorm: 0.24, yNorm: 0.42, sizeMul: 0.80 }));
-        fishes.push(spawnFish('moorish', { plane: 'far', depth: 0.48, dir: -1, xNorm: 0.86, yNorm: 0.38, sizeMul: 0.76 }));
-      }
-
-      // 3. Ubur-ubur translucent (berdenyut elegan di sisi kanan & tengah-kanan)
+      // 5. Ubur-ubur translucent (berdenyut elegan di sisi kanan & tengah-kanan)
       jellies.push({
         xNorm: 0.90,
         yNorm: 0.38,
@@ -322,25 +363,13 @@
         });
       }
 
-      // 4. Penyu Hijau (hero glider yang anggun melintasi laguna atas-tengah)
-      turtle = {
-        active: true,
-        xNorm: 0.62,
-        yNorm: 0.30,
-        dir: 1,
-        speed: rand(14, 21),
-        phase: rand(0, Math.PI * 2),
-        cooldown: 0,
-        scale: compact ? 0.46 : 0.52
-      };
-
-      // 5. Gelembung air naik (kristal realistis)
+      // 6. Gelembung air naik (kristal realistis)
       var bubbleCount = Math.round((compact ? 18 : 26) * df);
       for (var b = 0; b < bubbleCount; b++) {
         bubbles.push(makeBubble(rand(0.03, 0.97), rand(0.05, 1.05), false));
       }
 
-      // 6. Partikel plankton / marine snow sunlit motes
+      // 7. Partikel plankton / marine snow sunlit motes
       var moteCount = Math.round((compact ? 22 : 34) * df);
       for (var m = 0; m < moteCount; m++) {
         motes.push({
@@ -402,16 +431,6 @@
           f.fleeTimer = rand(0.9, 1.6);
         }
       });
-    }
-
-    function triggerTurtle() {
-      if (!turtle) return;
-      turtle.active = true;
-      turtle.cooldown = 0;
-      turtle.dir = Math.random() < 0.55 ? 1 : -1;
-      turtle.xNorm = turtle.dir === 1 ? -0.14 : 1.14;
-      turtle.yNorm = rand(0.24, 0.44);
-      turtle.speed = rand(18, 25);
     }
 
     function onPointerDown(ev) {
@@ -538,7 +557,7 @@
       var im = imgs[sp.key];
       if (!imgReady(im)) return;
 
-      var drawH = clamp(state.h * sp.baseScale * f.depth * f.sizeMul, 16, 118);
+      var drawH = clamp(state.h * sp.baseScale * f.depth * f.sizeMul, 14, 96);
       var drawW = drawH * (im.naturalWidth / im.naturalHeight);
       var x = f.xNorm * state.w;
       var y = f.yNorm * state.h;
@@ -598,62 +617,16 @@
         sctx.fillRect(0, 0, bw, bh);
         sctx.globalCompositeOperation = 'source-over';
 
-        ctx.globalAlpha = 0.72;
+        // Kedalaman: ikan kejauhan temaram alami (opacity 0.45-0.65 sesuai jarak)
+        var farAlpha = clamp(0.65 - (0.48 - f.depth) * 1.35, 0.45, 0.65);
+        ctx.globalAlpha = farAlpha;
         ctx.drawImage(scratch, 0, 0, bw, bh, x - bw * 0.5, y - bh * 0.5, bw, bh);
       } else {
-        ctx.globalAlpha = f.plane === 'near' ? 0.99 : 0.94;
+        // Lapisan tengah memudar tipis sesuai kedalaman; depan hampir penuh
+        ctx.globalAlpha = f.plane === 'near' ? 0.99 : clamp(0.82 + (f.depth - 0.64) * 0.5, 0.82, 0.95);
         renderSliced(ctx, x, y, f.dir);
       }
       ctx.restore();
-    }
-
-    function drawTurtle(t, light) {
-      if (!turtle || !turtle.active || !imgReady(imgs.turtle)) return;
-      var im = imgs.turtle;
-      var drawH = clamp(state.h * turtle.scale, 36, 138);
-      var drawW = drawH * (im.naturalWidth / im.naturalHeight);
-      var x = turtle.xNorm * state.w;
-      var y = (turtle.yNorm + Math.sin(turtle.phase * 0.65) * 0.035) * state.h;
-
-      // Gerak napas/kayuhan halus sirip depan & sedikit pitch naik-turun
-      var stroke = Math.sin(turtle.phase * 1.15);
-      var sy = 1 + stroke * 0.035;
-      var sx = 1 - stroke * 0.015;
-      var pitch = Math.cos(turtle.phase * 0.65) * 0.055;
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(turtle.dir * sx, sy);
-      ctx.rotate(pitch);
-
-      // Sedikit atmosfer laut agar menyatu dengan kedalaman sinar atas
-      var bw = Math.min(scratch.width, Math.ceil(drawW + 18));
-      var bh = Math.min(scratch.height, Math.ceil(drawH + 18));
-      if (drawW + 18 <= scratch.width && drawH + 18 <= scratch.height) {
-        ctx.restore();
-        sctx.clearRect(0, 0, bw, bh);
-        sctx.globalCompositeOperation = 'source-over';
-        sctx.save();
-        sctx.translate(bw * 0.5, bh * 0.5);
-        sctx.scale(turtle.dir * sx, sy);
-        sctx.rotate(pitch);
-        sctx.drawImage(im, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
-        sctx.restore();
-        sctx.globalCompositeOperation = 'source-atop';
-        var tr = light.tintRgb;
-        sctx.fillStyle = 'rgba(' + tr[0] + ',' + tr[1] + ',' + tr[2] + ',' + (light.tintMix * 0.45).toFixed(2) + ')';
-        sctx.fillRect(0, 0, bw, bh);
-        sctx.globalCompositeOperation = 'source-over';
-
-        ctx.save();
-        ctx.globalAlpha = 0.90;
-        ctx.drawImage(scratch, 0, 0, bw, bh, x - bw * 0.5, y - bh * 0.5, bw, bh);
-        ctx.restore();
-      } else {
-        ctx.globalAlpha = 0.90;
-        ctx.drawImage(im, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
-        ctx.restore();
-      }
     }
 
     function drawJellyfish(j) {
@@ -801,18 +774,42 @@
           f.fleeVy *= 0.85;
         }
 
+        // Anak ikan: titik rumahnya bergerak mengikuti induk (menyusul di belakang)
+        if (f.leader) {
+          f.homeX = f.leader.xNorm - f.leader.dir * f.followGap;
+          f.yBase0 = clamp(f.leader.yNorm + f.followDy, f.yMin, f.yMax);
+        }
+
+        // Kecepatan bergelombang alami + jeda sesekali (paling terasa di ikan badut)
+        f.speedNoisePhase += dt * f.speedNoiseFreq;
+        var noiseMul = 0.78 + 0.30 * (0.5 + 0.5 * Math.sin(f.speedNoisePhase));
+        if (f.pauseTimer > 0) {
+          f.pauseTimer -= dt;
+          noiseMul *= f.pauseMul;
+        } else if (f.nextPauseIn > 0) {
+          f.nextPauseIn -= dt;
+          if (f.nextPauseIn <= 0 && f.fleeTimer <= 0) {
+            f.pauseTimer = rand(0.7, 1.9);
+            f.nextPauseIn = rand(4.5, 11);
+          }
+        }
+
+        // Jelajah ketinggian Y pelan agar lintasan renang tidak monoton
+        f.yDriftPhase += dt * f.yDriftFreq;
+        f.yBase = clamp(f.yBase0 + Math.sin(f.yDriftPhase) * f.yDriftAmp, f.yMin, f.yMax);
+
         // Gerak jelajah + bobbing halus
-        var targetVx = f.dir * f.baseSpeed;
+        var targetVx = f.dir * f.baseSpeed * noiseMul;
         f.vx += (targetVx - f.vx) * Math.min(1, dt * 2.5);
         var desiredY = f.yBase + Math.sin(f.bobPhase) * f.bobAmp;
         f.vy = (desiredY - f.yNorm) * h * 1.4;
 
-        // Perilaku khusus ikan badut: tetap dekat wilayah anemonnya
-        if (sp.hover && f.fleeTimer <= 0 && f.turnCooldown <= 0) {
+        // Ikan badut (induk & anak): tetap dekat wilayah anemon / induknya
+        if (sp.hover && f.fleeTimer <= 0 && f.turnCooldown <= 0 && f.pauseTimer <= 0) {
           var distHome = f.xNorm - f.homeX;
-          if (Math.abs(distHome) > 0.11) {
+          if (Math.abs(distHome) > f.hoverDist) {
             f.dir = distHome > 0 ? -1 : 1;
-            f.turnCooldown = 2.0;
+            f.turnCooldown = f.turnHold;
           }
         }
 
@@ -850,23 +847,6 @@
         jl.yNorm = jl.yBase + Math.sin(jl.phase * 0.28) * 0.045;
         if (jl.xNorm < 0.06) jl.dir = 1;
         if (jl.xNorm > 0.94) jl.dir = -1;
-      }
-
-      // Update penyu
-      if (turtle) {
-        if (turtle.active) {
-          turtle.phase += dt * 1.4;
-          turtle.xNorm += (turtle.dir * turtle.speed * dt) / Math.max(120, w);
-          if ((turtle.dir === 1 && turtle.xNorm > 1.24) || (turtle.dir === -1 && turtle.xNorm < -0.24)) {
-            turtle.active = false;
-            turtle.cooldown = rand(4.5, 9.0);
-          }
-        } else {
-          turtle.cooldown -= dt;
-          if (turtle.cooldown <= 0) {
-            triggerTurtle();
-          }
-        }
       }
 
       // Update gelembung
@@ -923,8 +903,7 @@
         if (fishes[i].plane === 'far') drawFish(fishes[i], t, light);
       }
 
-      // Lapisan 2: Penyu & ubur-ubur translucent
-      drawTurtle(t, light);
+      // Lapisan 2: Ubur-ubur translucent
       for (var j = 0; j < jellies.length; j++) {
         drawJellyfish(jellies[j]);
       }
@@ -1016,7 +995,6 @@
       setForeground: function (show) { state.showFg = !!show; },
       setCushion: function (show) { container.classList.toggle('hdr-no-cushion', !show); },
       setLighting: function (mode) { applyLightingClass(mode); },
-      triggerTurtle: triggerTurtle,
       burstBubbles: function (xNorm, yNorm) {
         var px = (xNorm !== undefined ? xNorm : rand(0.25, 0.85)) * state.w;
         var py = (yNorm !== undefined ? yNorm : rand(0.35, 0.82)) * state.h;
