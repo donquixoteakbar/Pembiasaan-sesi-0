@@ -430,7 +430,7 @@ function bukaProfilLengkapMurid(stId) {
   const bingkaiTerkunci = !isMumtaz;
 
   const rawAvatarEl = photoSrc
-    ? `<img src="${photoSrc}" alt="Foto Murid" onclick="perbesarFotoMurid(${st.id})"
+    ? `<img src="${photoSrc}" alt="Foto Murid" loading="lazy" decoding="async" onclick="perbesarFotoMurid(${st.id})"
         style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid ${isMumtaz ? '#f59e0b' : 'var(--green)'}; cursor:pointer;">`
     : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
         ${escapeHTML((st.name || '?')[0].toUpperCase())}
@@ -524,21 +524,25 @@ function perbesarFotoMurid(stId) {
   const st = (state.students || []).find(s => s.id === stId);
   if (!st) return;
   const stPhoto = getStudentPhotoSrc(st);
-  // v2.9.0: sumber gambar resolusi tinggi agar TIDAK PECAH saat diperbesar —
-  // foto unggahan memakai versi zoom 1024px, avatar bawaan memakai cache zoom
-  // (fallback: file asli 2048px). Browser hanya mengecilkan, tidak pernah memperbesar.
+  // Gunakan ulang data/cache lokal yang sama agar hemat bandwidth & instan saat diperbesar.
+  // Hanya gunakan studentPhotosZoom jika sudah tersimpan di cache memori/IDB (tanpa download ulang).
   let src = '';
   let srcFallback = '';
-  if (!st.avatar && !st.avatarCode && localMedia.studentPhotosZoom && localMedia.studentPhotosZoom[st.id]) {
+  if (!st.avatar && !st.avatarCode && localMedia.studentPhotos && localMedia.studentPhotos[st.id]) {
+    src = localMedia.studentPhotos[st.id];
+    srcFallback = (localMedia.studentPhotosZoom && localMedia.studentPhotosZoom[st.id]) || '';
+  } else if (!st.avatar && !st.avatarCode && localMedia.studentPhotosZoom && localMedia.studentPhotosZoom[st.id]) {
     src = localMedia.studentPhotosZoom[st.id];
     srcFallback = stPhoto;
-  } else if (st.avatar) {
-    src = getAvatarZoomDataUrl(st.avatar);
-    srcFallback = getAvatarDataUrl(st.avatar); // jika file asli gagal (offline), pakai thumbnail
-  } else if (st.avatarCode) {
-    // Data lama: avatarCode tersimpan dulu sebelum kolom st.avatar
-    src = getAvatarZoomDataUrl(st.avatarCode);
-    srcFallback = getAvatarDataUrl(st.avatarCode);
+  } else if (st.avatar || st.avatarCode) {
+    const relAv = st.avatar || st.avatarCode;
+    // Utamakan cache thumbnail/zoom yang sudah ada; hindari memicu unduhan baru jika sudah ter-cache
+    src = getAvatarDataUrl(relAv);
+    srcFallback = getAvatarZoomDataUrl(relAv);
+    if (typeof cachedAvatarZoom !== 'undefined' && cachedAvatarZoom && cachedAvatarZoom[relAv]) {
+      src = cachedAvatarZoom[relAv];
+      srcFallback = getAvatarDataUrl(relAv);
+    }
   } else {
     src = stPhoto;
   }
@@ -546,7 +550,7 @@ function perbesarFotoMurid(stId) {
 
   showModal(`🖼️ Foto Profil Murid`, `
     <div style="text-align:center; padding:8px 0;">
-      <img src="${src}" alt="Foto Besar" ${srcFallback ? `onerror="this.onerror=null; this.src='${srcFallback}';"` : ''}
+      <img src="${src}" alt="Foto Besar" loading="lazy" decoding="async" ${srcFallback ? `onerror="this.onerror=null; this.src='${srcFallback}';"` : ''}
         style="width:min(320px, 82vw); height:min(320px, 82vw); border-radius:20px; object-fit:cover; object-position:center; border:3px solid var(--green); box-shadow:0 8px 24px rgba(0,0,0,0.18); background:#fff; image-rendering:auto;">
       <h3 style="margin:12px 0 0 0; font-size:16px; color:var(--ink);">${escapeHTML(st.name)}</h3>
     </div>
@@ -556,12 +560,11 @@ function perbesarFotoMurid(stId) {
 function prosesUploadFotoMurid(event, stId) {
   const file = event.target.files[0];
   if (!file) return;
-  showLoading('Memproses foto...');
-  // v2.9.0: simpan 2 versi — 512px untuk tabel/profil & 1024px untuk tampilan besar
-  // (crop tengah/cover agar tidak gepeng). Foto asli tidak pernah di-upscale.
-  prosesFileFotoDuaUkuran(file, 512, 1024).then(async ({ kecil, besar }) => {
+  showLoading('Mengompres foto...');
+  // Kompres ringan 320x320px WebP/JPEG & simpan 1 salinan cache bersama (hemat egress & storage)
+  prosesFileFotoDuaUkuran(file, 320, 320).then(async ({ kecil, besar }) => {
     const st = (state.students || []).find(s => s.id === stId);
-    if (st) { st.avatarCode = ''; }
+    if (st) { st.avatar = ''; st.avatarCode = ''; }
     if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
     if (!localMedia.studentPhotosZoom) localMedia.studentPhotosZoom = {};
     localMedia.studentPhotos[stId] = kecil;
@@ -571,7 +574,7 @@ function prosesUploadFotoMurid(event, stId) {
     await saveState(false);
     hideLoading();
     bukaProfilLengkapMurid(stId);
-    showToast('✅ Foto profil murid diperbarui & disinkronkan!', 'online');
+    showToast('✅ Foto profil murid dikompres & diperbarui!', 'online');
   }).catch(() => {
     hideLoading();
     alert('Gambar tidak dapat dibaca.');

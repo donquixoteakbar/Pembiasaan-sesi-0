@@ -1277,7 +1277,7 @@
     const stPhoto = (typeof getStudentPhotoSrc === 'function') ? getStudentPhotoSrc(st) : '';
     if (!stPhoto) return '';
     const ringStyle = isMumtaz ? 'border-color:#f59e0b; box-shadow:0 0 0 1.5px rgba(245,158,11,0.5);' : '';
-    const imgHTML = `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="">`;
+    const imgHTML = `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="" loading="lazy" decoding="async">`;
     if (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function') {
       return bungkusAvatarBingkai(imgHTML, st.bingkai, 30);
     }

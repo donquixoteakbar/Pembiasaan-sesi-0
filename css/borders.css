@@ -1,1 +1,340 @@
-/* ==========================================\n   BINGKAI AVATAR ANIMASI v2 — EDISI SUPER RINGAN & MULUS (GPU-ACCELERATED)\n   10 desain dengan mekanik gerak murni transform: rotate & opacity (tanpa box-shadow berat / filter blur):\n   - Sakura Haru    : kelopak bunga berjatuhan\n   - Sayap Peri     : sayap berkedip + rotasi halus\n   - Mutiara Rosa   : mutiara mengorbit pelan\n   - Bulan Lavender : bulan berayun + bintang berkelip\n   - Petir Badai    : kilat menyambar + putaran ring tajam\n   - Api Naga       : lidah api & bara memuncak\n   - Baja Perang    : cincin baja ganda berlawanan arah\n   - Matahari Emas  : sinar matahari berputar\n   - Mahkota Raja   : permata kerajaan mengorbit\n   - Mahkota Ratu   : permata ratu mengorbit berlawanan\n   ========================================== */\n\n.avb {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: calc(var(--avb-size, 48px) + 10px);\n  height: calc(var(--avb-size, 48px) + 10px);\n  border-radius: 50%;\n  flex-shrink: 0;\n  will-change: transform;\n}\n\n.avb-ring {\n  position: absolute;\n  inset: 0;\n  border-radius: 50%;\n  z-index: 1;\n  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));\n  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));\n  will-change: transform;\n}\n\n.avb-glow {\n  position: absolute;\n  inset: -3px;\n  border-radius: 50%;\n  z-index: 0;\n  pointer-events: none;\n  opacity: 0.3;\n  will-change: opacity;\n}\n\n.avb-inner {\n  position: relative;\n  z-index: 2;\n  width: var(--avb-size, 48px);\n  height: var(--avb-size, 48px);\n  border-radius: 50%;\n  overflow: hidden;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  background: #f1f5f9;\n}\n\n.avb-inner > img {\n  width: 100%;\n  height: 100%;\n  border-radius: 50%;\n  object-fit: cover;\n  display: block;\n}\n\n.avb-deco {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  z-index: 3;\n  width: 0;\n  height: 0;\n  pointer-events: none;\n  will-change: transform, opacity;\n}\n\n.avb-deco > svg {\n  display: block;\n  transform: translate(-50%, -50%);\n}\n\n/* ============ PUSTAKA GERAKAN (GPU-ACCELERATED KEYFRAMES) ============ */\n\n@keyframes avb-spin { to { transform: rotate(1turn); } }\n@keyframes avb-spin-rev { to { transform: rotate(-1turn); } }\n\n@keyframes avb-orbit {\n  from { transform: rotate(0turn) translate(var(--avb-r, 30px)) rotate(0turn); }\n  to   { transform: rotate(1turn) translate(var(--avb-r, 30px)) rotate(-1turn); }\n}\n\n@keyframes avb-jatuh {\n  0%   { transform: translateY(calc(var(--avb-r) * -1.2)) rotate(-20deg); opacity: 0; }\n  15%  { opacity: 1; }\n  85%  { opacity: 1; }\n  100% { transform: translate(var(--sway, 6px), calc(var(--avb-r) * 1.2)) rotate(180deg); opacity: 0; }\n}\n\n@keyframes avb-kibas-kiri {\n  0%, 100% { transform: rotate(14deg) scaleX(1); opacity: 0.9; }\n  50%      { transform: rotate(-4deg) scaleX(0.6); opacity: 1; }\n}\n@keyframes avb-kibas-kanan {\n  0%, 100% { transform: rotate(-14deg) scaleX(-1); opacity: 0.9; }\n  50%      { transform: rotate(4deg) scaleX(-0.6); opacity: 1; }\n}\n\n@keyframes avb-kilau {\n  0%, 100% { opacity: 0.3; }\n  50%      { opacity: 1; }\n}\n\n@keyframes avb-kedip {\n  0%, 100% { opacity: 0.2; transform: scale(0.8); }\n  50%      { opacity: 1; transform: scale(1.1); }\n}\n\n@keyframes avb-ambang {\n  0%, 100% { transform: translate(0, calc(var(--avb-r) * -1.02)); }\n  50%      { transform: translate(0, calc(var(--avb-r) * -1.18)); }\n}\n\n@keyframes avb-kilat {\n  0%, 60%, 100% { opacity: 0; transform: scale(0.5); }\n  65%           { opacity: 1; transform: scale(1.2) rotate(10deg); }\n  75%           { opacity: 0.9; transform: scale(1) rotate(-6deg); }\n  85%           { opacity: 0; }\n}\n\n@keyframes avb-muncul {\n  0%   { transform: translateY(calc(var(--avb-r) * 1.02)) scale(0.6); opacity: 0; }\n  30%  { opacity: 1; }\n  80%  { opacity: 0.8; }\n  100% { transform: translateY(calc(var(--avb-r) * -1.15)) scale(1); opacity: 0; }\n}\n\n@keyframes avb-lidah {\n  0%, 100% { transform: translate(0, calc(var(--avb-r) * 1.02)) scaleY(0.85) scaleX(1.04); }\n  50%      { transform: translate(0, calc(var(--avb-r) * 1.02)) scaleY(1.15) scaleX(0.96); }\n}\n\n@keyframes avb-nyala {\n  0%, 100% { opacity: 0.3; }\n  50%      { opacity: 0.85; }\n}\n\n/* ============ 10 DESAIN BINGKAI ============ */\n\n/* 1. SAKURA HARU */\n.avb-sakura_haru .avb-ring {\n  background: conic-gradient(from 0deg, #fbcfe8, #f9a8d4, #fce7f3, #f472b6, #fbcfe8);\n}\n.avb-sakura_haru .avb-ring::after {\n  content: \"\";\n  position: absolute;\n  inset: 1px;\n  border-radius: 50%;\n  border: 2px dashed rgba(236, 72, 153, 0.75);\n  animation: avb-spin-rev 10s linear infinite;\n}\n.avb-sakura_haru .avb-deco { animation: avb-jatuh 4s linear infinite; }\n.avb-sakura_haru .avb-d1 { margin-left: calc(var(--avb-r) * -0.9); animation-duration: 3.5s; --sway: calc(var(--avb-r) * 0.4);\n }\n.avb-sakura_haru .avb-d2 { margin-left: calc(var(--avb-r) * -0.3); animation-delay: 1s; animation-duration: 4.2s; --sway: calc(var(--avb-r) * -0.4);\n }\n.avb-sakura_haru .avb-d3 { margin-left: calc(var(--avb-r) * 0.3); animation-delay: 1.8s; animation-duration: 3.8s; --sway: calc(var(--avb-r) * 0.45);\n }\n.avb-sakura_haru .avb-d4 { margin-left: calc(var(--avb-r) * 0.9); animation-delay: 2.6s; animation-duration: 4.5s; --sway: calc(var(--avb-r) * -0.45);\n }\n\n/* 2. SAYAP PERI */\n.avb-peri_ungu .avb-ring {\n  background: conic-gradient(from 90deg, #ddd6fe, #a78bfa, #f3e8ff, #8b5cf6, #ddd6fe);\n}\n.avb-peri_ungu .avb-glow {\n  background: #a78bfa;\n  animation: avb-nyala 2.8s ease-in-out infinite;\n}\n.avb-peri_ungu .avb-d1 { margin-left: calc(var(--avb-r) * -1.4); animation: avb-kibas-kiri 1.6s ease-in-out infinite; }\n.avb-peri_ungu .avb-d2 { margin-left: calc(var(--avb-r) * 1.4); animation: avb-kibas-kanan 1.6s ease-in-out infinite 0.5s; }\n.avb-peri_ungu .avb-d3 { margin-left: calc(var(--avb-r) * -0.85); margin-top: calc(var(--avb-r) * -0.85); animation: avb-kedip 2.2s ease-in-out infinite 0.3s; }\n.avb-peri_ungu .avb-d4 { margin-left: calc(var(--avb-r) * 0.85); margin-top: calc(var(--avb-r) * 0.75); animation: avb-kedip 2.6s ease-in-out infinite 1.2s; }\n\n/* 3. MUTIARA ROSA */\n.avb-mutiara_rosa .avb-ring {\n  background: conic-gradient(from 0deg, #fda4af, #f9a8d4, #fecdd3, #fbbf24, #fda4af);\n  animation: avb-spin 16s linear infinite;\n}\n.avb-mutiara_rosa .avb-ring::after {\n  content: \"\";\n  position: absolute;\n  inset: 1px;\n  border-radius: 50%;\n  border: 2px dotted rgba(255, 255, 255, 0.9);\n  animation: avb-spin-rev 8s linear infinite;\n}\n.avb-mutiara_rosa .avb-d1 { animation: avb-orbit 5s linear infinite; }\n.avb-mutiara_rosa .avb-d2 { animation: avb-orbit 5s linear infinite reverse; }\n.avb-mutiara_rosa .avb-d3 { animation: avb-orbit 7s linear infinite 1.5s; }\n.avb-mutiara_rosa .avb-d4 { margin-top: calc(var(--avb-r) * -1.05); animation: avb-kedip 2.4s ease-in-out infinite; }\n\n/* 4. BULAN LAVENDER */\n.avb-bulan_lavender .avb-ring {\n  background: conic-gradient(from 0deg, #c7d2fe, #a5b4fc, #e9d5ff, #c4b5fd, #c7d2fe);\n  animation: avb-spin-rev 18s linear infinite;\n}\n.avb-bulan_lavender .avb-d1 { animation: avb-ambang 3.5s ease-in-out infinite; }\n.avb-bulan_lavender .avb-d2 { margin-left: calc(var(--avb-r) * -0.8); margin-top: calc(var(--avb-r) * 0.6); animation: avb-kedip 2.2s ease-in-out infinite; }\n.avb-bulan_lavender .avb-d3 { margin-left: calc(var(--avb-r) * 0.8); margin-top: calc(var(--avb-r) * -0.5); animation: avb-kedip 2.8s ease-in-out infinite 1s; }\n\n/* 5. PETIR BADAI */\n.avb-petir_storm .avb-ring {\n  background: repeating-conic-gradient(from 0deg, #38bdf8 0deg 12deg, #0c4a6e 12deg 24deg, #e0f2fe 24deg 30deg, #1d4ed8 30deg 45deg);\n  animation: avb-spin 2s linear infinite;\n}\n.avb-petir_storm .avb-d1 { margin-left: calc(var(--avb-r) * 0.6); margin-top: calc(var(--avb-r) * -0.6); animation: avb-kilat 2.5s steps(1, end) infinite; }\n.avb-petir_storm .avb-d2 { margin-left: calc(var(--avb-r) * -0.6); margin-top: calc(var(--avb-r) * 0.6); animation: avb-kilat 2.5s steps(1, end) infinite 1.25s; }\n.avb-petir_storm .avb-d3 { animation: avb-orbit 2.5s linear infinite; }\n\n/* 6. API NAGA */\n.avb-api_naga .avb-ring {\n  background: conic-gradient(from 0deg, #f97316, #ef4444, #fbbf24, #dc2626, #f97316);\n  animation: avb-spin 6s linear infinite;\n}\n.avb-api_naga .avb-d1 { animation: avb-lidah 1.2s ease-in-out infinite; }\n.avb-api_naga .avb-d2 { margin-left: calc(var(--avb-r) * -0.6); animation: avb-muncul 3s linear infinite; }\n.avb-api_naga .avb-d3 { margin-left: calc(var(--avb-r) * -0.2); animation: avb-muncul 3s linear infinite 0.75s; }\n.avb-api_naga .avb-d4 { margin-left: calc(var(--avb-r) * 0.2); animation: avb-muncul 3s linear infinite 1.5s; }\n.avb-api_naga .avb-d5 { margin-left: calc(var(--avb-r) * 0.6); animation: avb-muncul 3s linear infinite 2.25s; }\n\n/* 7. BAJA PERANG */\n.avb-baja_perang .avb-ring {\n  background: repeating-conic-gradient(from 0deg, #fbbf24 0deg 20deg, #78350f 20deg 40deg, #fde68a 40deg 45deg, #292524 45deg 60deg);\n  animation: avb-spin 7s linear infinite;\n}\n.avb-baja_perang .avb-ring::after {\n  content: \"\";\n  position: absolute;\n  inset: 1px;\n  border-radius: 50%;\n  border: 2px dotted #fcd34d;\n  animation: avb-spin-rev 4s linear infinite;\n}\n.avb-baja_perang .avb-d1 { animation: avb-orbit 2s linear infinite; }\n.avb-baja_perang .avb-d2 { animation: avb-orbit 3s linear infinite reverse; }\n\n/* 8. MATAHARI EMAS */\n.avb-matahari_emas .avb-ring {\n  background: repeating-conic-gradient(from 0deg, #f59e0b 0deg 22.5deg, #fde047 22.5deg 45deg);\n  animation: avb-spin 8s linear infinite;\n}\n.avb-matahari_emas .avb-d1 { animation: avb-ambang 3.2s ease-in-out infinite; }\n.avb-matahari_emas .avb-d2 { animation: avb-orbit 3.2s linear infinite; }\n.avb-matahari_emas .avb-d3 { animation: avb-orbit 4s linear infinite reverse; }\n\n/* 9. MAHKOTA RAJA */\n.avb-raja_karisma .avb-ring {\n  background: conic-gradient(from 0deg, #292524, #b45309, #fbbf24, #78350f, #292524);\n  animation: avb-spin 12s linear infinite;\n}\n.avb-raja_karisma .avb-d1 { animation: avb-ambang 3.6s ease-in-out infinite; }\n.avb-raja_karisma .avb-d2 { animation: avb-orbit 5.5s linear infinite, avb-kilau 2s ease-in-out infinite; }\n.avb-raja_karisma .avb-d3 { animation: avb-orbit 5.5s linear infinite reverse, avb-kilau 2.5s ease-in-out infinite 0.5s; }\n\n/* 10. MAHKOTA RATU */\n.avb-ratu_anggun .avb-ring {\n  background: conic-gradient(from 0deg, #fce7f3, #f9a8d4, #e879f9, #fda4af, #fce7f3);\n  animation: avb-spin-rev 12s linear infinite;\n}\n.avb-ratu_anggun .avb-ring::after {\n  content: \"\";\n  position: absolute;\n  inset: 1px;\n  border-radius: 50%;\n  border: 2px dotted rgba(255, 255, 255, 0.9);\n  animation: avb-spin 8s linear infinite;\n}\n.avb-ratu_anggun .avb-d1 { animation: avb-ambang 3.5s ease-in-out infinite; }\n.avb-ratu_anggun .avb-d2 { animation: avb-orbit 6s linear infinite reverse, avb-kilau 2.2s ease-in-out infinite; }\n\n/* ============ PENYESUAIAN KONTEKS ============ */\n\n.student-name .avb .avb-deco,\n.student-name .avb .avb-glow { display: none; }\n\n.avb-pick { background: var(--th-surah, #f0fdf4); border: 1.5px solid var(--line, #e2e8f0); border-radius: 14px; padding: 10px 6px 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; }\n.avb-pick:active { transform: scale(0.97); }\n.avb-pick-nama { font-size: 10.5px; font-weight: 800; color: var(--ink, #0f172a); line-height: 1.15; text-align: center; }\n.avb-pick-kat  { font-size: 9px;  font-weight: 700; color: var(--muted, #64748b); }\n\n@media (prefers-reduced-motion: reduce) {\n  .avb-ring, .avb-deco, .avb-glow { animation: none !important; }\n}\n
+/* ==========================================
+   BINGKAI AVATAR ANIMASI v2 — EDISI RINGAN 60FPS (GPU-ACCELERATED)
+   Memperbaiki format newline yang sempat rusak & mengoptimasi seluruh animasi
+   agar murni memakai conic-gradient + transform / opacity (tanpa box-shadow/filter berat).
+   10 desain:
+   - Sakura Haru    : kelopak bunga berjatuhan
+   - Sayap Peri     : sayap berkedip + cahaya lembut
+   - Mutiara Rosa   : mutiara mengorbit pelan
+   - Bulan Lavender : bulan mengambang + bintang berkelip
+   - Petir Badai    : kilat menyambar + putaran ring tajam
+   - Api Naga       : lidah api & bara memuncak
+   - Baja Perang    : cincin baja ganda berlawanan arah
+   - Matahari Emas  : sinar matahari berputar
+   - Mahkota Raja   : permata kerajaan mengorbit
+   - Mahkota Ratu   : permata ratu mengorbit berlawanan
+   ========================================== */
+
+.avb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--avb-size, 48px) + 10px);
+  height: calc(var(--avb-size, 48px) + 10px);
+  border-radius: 50%;
+  flex-shrink: 0;
+  contain: layout style;
+}
+
+.avb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: 1;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.avb-glow {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  transform: translateZ(0);
+}
+
+.avb-inner {
+  position: relative;
+  z-index: 2;
+  width: var(--avb-size, 48px);
+  height: var(--avb-size, 48px);
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+}
+
+.avb-inner > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.avb-deco {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+.avb-deco > svg {
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
+/* ============ PUSTAKA GERAKAN (GPU-ONLY: TRANSFORM & OPACITY) ============ */
+
+@keyframes avb-spin {
+  to { transform: rotate(1turn) translateZ(0); }
+}
+
+@keyframes avb-spin-rev {
+  to { transform: rotate(-1turn) translateZ(0); }
+}
+
+@keyframes avb-orbit {
+  from { transform: rotate(0turn) translateX(var(--avb-r, 30px)) rotate(0turn) translateZ(0); }
+  to   { transform: rotate(1turn) translateX(var(--avb-r, 30px)) rotate(-1turn) translateZ(0); }
+}
+
+@keyframes avb-orbit-rev {
+  from { transform: rotate(1turn) translateX(var(--avb-r, 30px)) rotate(-1turn) translateZ(0); }
+  to   { transform: rotate(0turn) translateX(var(--avb-r, 30px)) rotate(0turn) translateZ(0); }
+}
+
+@keyframes avb-jatuh {
+  0%   { transform: translate3d(0, calc(var(--avb-r) * -1.2), 0) rotate(-20deg); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translate3d(var(--sway, 6px), calc(var(--avb-r) * 1.2), 0) rotate(180deg); opacity: 0; }
+}
+
+@keyframes avb-kibas-kiri {
+  0%, 100% { transform: rotate(14deg) scaleX(1) translateZ(0); opacity: 0.92; }
+  50%      { transform: rotate(-4deg) scaleX(0.6) translateZ(0); opacity: 1; }
+}
+
+@keyframes avb-kibas-kanan {
+  0%, 100% { transform: rotate(-14deg) scaleX(-1) translateZ(0); opacity: 0.92; }
+  50%      { transform: rotate(4deg) scaleX(-0.6) translateZ(0); opacity: 1; }
+}
+
+@keyframes avb-kilau {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 1; }
+}
+
+@keyframes avb-kedip {
+  0%, 100% { opacity: 0.22; transform: scale(0.82) translateZ(0); }
+  50%      { opacity: 1; transform: scale(1.1) translateZ(0); }
+}
+
+@keyframes avb-ambang {
+  0%, 100% { transform: translate3d(0, calc(var(--avb-r) * -1.02), 0); }
+  50%      { transform: translate3d(0, calc(var(--avb-r) * -1.16), 0); }
+}
+
+@keyframes avb-kilat {
+  0%, 60%, 100% { opacity: 0; transform: scale(0.5) translateZ(0); }
+  65%           { opacity: 1; transform: scale(1.18) rotate(10deg) translateZ(0); }
+  75%           { opacity: 0.9; transform: scale(1) rotate(-6deg) translateZ(0); }
+  85%           { opacity: 0; }
+}
+
+@keyframes avb-muncul {
+  0%   { transform: translate3d(0, calc(var(--avb-r) * 1.02), 0) scale(0.6); opacity: 0; }
+  30%  { opacity: 1; }
+  80%  { opacity: 0.85; }
+  100% { transform: translate3d(0, calc(var(--avb-r) * -1.15), 0) scale(1); opacity: 0; }
+}
+
+@keyframes avb-lidah {
+  0%, 100% { transform: translate3d(0, calc(var(--avb-r) * 1.02), 0) scale3d(1.04, 0.86, 1); }
+  50%      { transform: translate3d(0, calc(var(--avb-r) * 1.02), 0) scale3d(0.96, 1.14, 1); }
+}
+
+@keyframes avb-nyala {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 0.65; }
+}
+
+/* ============ 10 DESAIN BINGKAI ============ */
+
+/* 1. SAKURA HARU */
+.avb-sakura_haru .avb-ring {
+  background: conic-gradient(from 0deg, #fbcfe8, #f9a8d4, #fce7f3, #f472b6, #fbcfe8);
+  animation: avb-spin 12s linear infinite;
+}
+.avb-sakura_haru .avb-ring::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dashed rgba(236, 72, 153, 0.72);
+}
+.avb-sakura_haru .avb-deco { animation: avb-jatuh 4s linear infinite; }
+.avb-sakura_haru .avb-d1 { margin-left: calc(var(--avb-r) * -0.9); animation-duration: 3.5s; --sway: calc(var(--avb-r) * 0.4); }
+.avb-sakura_haru .avb-d2 { margin-left: calc(var(--avb-r) * -0.3); animation-delay: 1s; animation-duration: 4.2s; --sway: calc(var(--avb-r) * -0.4); }
+.avb-sakura_haru .avb-d3 { margin-left: calc(var(--avb-r) * 0.3); animation-delay: 1.8s; animation-duration: 3.8s; --sway: calc(var(--avb-r) * 0.45); }
+.avb-sakura_haru .avb-d4 { margin-left: calc(var(--avb-r) * 0.9); animation-delay: 2.6s; animation-duration: 4.5s; --sway: calc(var(--avb-r) * -0.45); }
+
+/* 2. SAYAP PERI */
+.avb-peri_ungu .avb-ring {
+  background: conic-gradient(from 90deg, #ddd6fe, #a78bfa, #f3e8ff, #8b5cf6, #ddd6fe);
+  animation: avb-spin 14s linear infinite;
+}
+.avb-peri_ungu .avb-glow {
+  background: #a78bfa;
+  animation: avb-nyala 2.8s ease-in-out infinite;
+}
+.avb-peri_ungu .avb-d1 { margin-left: calc(var(--avb-r) * -1.4); animation: avb-kibas-kiri 1.6s ease-in-out infinite; }
+.avb-peri_ungu .avb-d2 { margin-left: calc(var(--avb-r) * 1.4); animation: avb-kibas-kanan 1.6s ease-in-out infinite 0.5s; }
+.avb-peri_ungu .avb-d3 { margin-left: calc(var(--avb-r) * -0.85); margin-top: calc(var(--avb-r) * -0.85); animation: avb-kedip 2.2s ease-in-out infinite 0.3s; }
+.avb-peri_ungu .avb-d4 { margin-left: calc(var(--avb-r) * 0.85); margin-top: calc(var(--avb-r) * 0.75); animation: avb-kedip 2.6s ease-in-out infinite 1.2s; }
+
+/* 3. MUTIARA ROSA */
+.avb-mutiara_rosa .avb-ring {
+  background: conic-gradient(from 0deg, #fda4af, #f9a8d4, #fecdd3, #fbbf24, #fda4af);
+  animation: avb-spin 12s linear infinite;
+}
+.avb-mutiara_rosa .avb-ring::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dotted rgba(255, 255, 255, 0.9);
+}
+.avb-mutiara_rosa .avb-d1 { animation: avb-orbit 5s linear infinite; }
+.avb-mutiara_rosa .avb-d2 { animation: avb-orbit-rev 5s linear infinite; }
+.avb-mutiara_rosa .avb-d3 { animation: avb-orbit 7s linear infinite 1.5s; }
+.avb-mutiara_rosa .avb-d4 { margin-top: calc(var(--avb-r) * -1.05); animation: avb-kedip 2.4s ease-in-out infinite; }
+
+/* 4. BULAN LAVENDER */
+.avb-bulan_lavender .avb-ring {
+  background: conic-gradient(from 0deg, #c7d2fe, #a5b4fc, #e9d5ff, #c4b5fd, #c7d2fe);
+  animation: avb-spin-rev 16s linear infinite;
+}
+.avb-bulan_lavender .avb-d1 { animation: avb-ambang 3.5s ease-in-out infinite; }
+.avb-bulan_lavender .avb-d2 { margin-left: calc(var(--avb-r) * -0.8); margin-top: calc(var(--avb-r) * 0.6); animation: avb-kedip 2.2s ease-in-out infinite; }
+.avb-bulan_lavender .avb-d3 { margin-left: calc(var(--avb-r) * 0.8); margin-top: calc(var(--avb-r) * -0.5); animation: avb-kedip 2.8s ease-in-out infinite 1s; }
+
+/* 5. PETIR BADAI */
+.avb-petir_storm .avb-ring {
+  background: repeating-conic-gradient(from 0deg, #38bdf8 0deg 12deg, #0c4a6e 12deg 24deg, #e0f2fe 24deg 30deg, #1d4ed8 30deg 45deg);
+  animation: avb-spin 2.4s linear infinite;
+}
+.avb-petir_storm .avb-d1 { margin-left: calc(var(--avb-r) * 0.6); margin-top: calc(var(--avb-r) * -0.6); animation: avb-kilat 2.5s steps(1, end) infinite; }
+.avb-petir_storm .avb-d2 { margin-left: calc(var(--avb-r) * -0.6); margin-top: calc(var(--avb-r) * 0.6); animation: avb-kilat 2.5s steps(1, end) infinite 1.25s; }
+.avb-petir_storm .avb-d3 { animation: avb-orbit 2.8s linear infinite; }
+
+/* 6. API NAGA */
+.avb-api_naga .avb-ring {
+  background: conic-gradient(from 0deg, #f97316, #ef4444, #fbbf24, #dc2626, #f97316);
+  animation: avb-spin 6s linear infinite;
+}
+.avb-api_naga .avb-d1 { animation: avb-lidah 1.2s ease-in-out infinite; }
+.avb-api_naga .avb-d2 { margin-left: calc(var(--avb-r) * -0.6); animation: avb-muncul 3s linear infinite; }
+.avb-api_naga .avb-d3 { margin-left: calc(var(--avb-r) * -0.2); animation: avb-muncul 3s linear infinite 0.75s; }
+.avb-api_naga .avb-d4 { margin-left: calc(var(--avb-r) * 0.2); animation: avb-muncul 3s linear infinite 1.5s; }
+.avb-api_naga .avb-d5 { margin-left: calc(var(--avb-r) * 0.6); animation: avb-muncul 3s linear infinite 2.25s; }
+
+/* 7. BAJA PERANG */
+.avb-baja_perang .avb-ring {
+  background: repeating-conic-gradient(from 0deg, #fbbf24 0deg 20deg, #78350f 20deg 40deg, #fde68a 40deg 45deg, #292524 45deg 60deg);
+  animation: avb-spin 7s linear infinite;
+}
+.avb-baja_perang .avb-ring::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dotted #fcd34d;
+}
+.avb-baja_perang .avb-d1 { animation: avb-orbit 2.4s linear infinite; }
+.avb-baja_perang .avb-d2 { animation: avb-orbit-rev 3.2s linear infinite; }
+
+/* 8. MATAHARI EMAS */
+.avb-matahari_emas .avb-ring {
+  background: repeating-conic-gradient(from 0deg, #f59e0b 0deg 22.5deg, #fde047 22.5deg 45deg);
+  animation: avb-spin 8s linear infinite;
+}
+.avb-matahari_emas .avb-d1 { animation: avb-ambang 3.2s ease-in-out infinite; }
+.avb-matahari_emas .avb-d2 { animation: avb-orbit 3.2s linear infinite; }
+.avb-matahari_emas .avb-d3 { animation: avb-orbit-rev 4s linear infinite; }
+
+/* 9. MAHKOTA RAJA */
+.avb-raja_karisma .avb-ring {
+  background: conic-gradient(from 0deg, #292524, #b45309, #fbbf24, #78350f, #292524);
+  animation: avb-spin 11s linear infinite;
+}
+.avb-raja_karisma .avb-d1 { animation: avb-ambang 3.6s ease-in-out infinite; }
+.avb-raja_karisma .avb-d2 { animation: avb-orbit 5.5s linear infinite, avb-kilau 2s ease-in-out infinite; }
+.avb-raja_karisma .avb-d3 { animation: avb-orbit-rev 5.5s linear infinite, avb-kilau 2.5s ease-in-out infinite 0.5s; }
+
+/* 10. MAHKOTA RATU */
+.avb-ratu_anggun .avb-ring {
+  background: conic-gradient(from 0deg, #fce7f3, #f9a8d4, #e879f9, #fda4af, #fce7f3);
+  animation: avb-spin-rev 11s linear infinite;
+}
+.avb-ratu_anggun .avb-ring::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dotted rgba(255, 255, 255, 0.9);
+}
+.avb-ratu_anggun .avb-d1 { animation: avb-ambang 3.5s ease-in-out infinite; }
+.avb-ratu_anggun .avb-d2 { animation: avb-orbit-rev 6s linear infinite, avb-kilau 2.2s ease-in-out infinite; }
+
+/* ============ PENYESUAIAN KONTEKS ============ */
+
+/* Di dalam sel tabel daftar murid, sembunyikan dekorasi/glow ekstra agar tetap 60fps & bersih */
+.student-name .avb .avb-deco,
+.student-name .avb .avb-glow {
+  display: none;
+}
+
+.avb-pick {
+  background: var(--th-surah, #f0fdf4);
+  border: 1.5px solid var(--line, #e2e8f0);
+  border-radius: 14px;
+  padding: 10px 6px 8px 6px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease;
+}
+
+.avb-pick:active {
+  transform: scale(0.97);
+}
+
+.avb-pick-nama {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink, #0f172a);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.avb-pick-kat {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avb-ring,
+  .avb-deco,
+  .avb-glow {
+    animation: none !important;
+  }
+}

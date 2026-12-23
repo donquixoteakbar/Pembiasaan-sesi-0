@@ -202,16 +202,25 @@ function bukaPemilihAvatar(targetType, targetId = null, onDoneCallback = null, g
 }
 
 // ---------- UNGGAH FOTO SENDIRI DARI PEMILIH AVATAR ----------
-// Memproses 1 file menjadi 2 versi: 512px (tabel & profil) dan 1024px (zoom besar, tidak pecah).
-// Potongan gambar di-crop tengah (cover) agar tidak gepeng.
-function prosesFileFotoDuaUkuran(file, kecilSize = 512, besarSize = 1024) {
+// Kompres ringan ~320x320px WebP (fallback JPEG) via <canvas>, crop tengah (cover).
+// Data URL yang sama dipakai ulang di tabel, profil, dan modal zoom (hemat storage & egress).
+function _encodeCanvasRingan(canvas, qualityWebp = 0.78, qualityJpeg = 0.76) {
+  try {
+    const webp = canvas.toDataURL('image/webp', qualityWebp);
+    if (webp && webp.indexOf('data:image/webp') === 0) return webp;
+  } catch (e) {}
+  return canvas.toDataURL('image/jpeg', qualityJpeg);
+}
+
+function prosesFileFotoDuaUkuran(file, kecilSize = 320, besarSize = 320) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = function(ev) {
       const img = new Image();
       img.onload = () => {
-        const potong = (size) => {
+        const potong = (targetSize) => {
           const sisi = Math.min(img.width, img.height);
+          const size = Math.max(64, Math.min(targetSize, sisi || targetSize));
           const sx = (img.width - sisi) / 2;
           const sy = (img.height - sisi) / 2;
           const c = document.createElement('canvas');
@@ -220,9 +229,11 @@ function prosesFileFotoDuaUkuran(file, kecilSize = 512, besarSize = 1024) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, size, size);
           ctx.drawImage(img, sx, sy, sisi, sisi, 0, 0, size, size);
-          return c.toDataURL('image/jpeg', size > kecilSize ? 0.88 : 0.85);
+          return _encodeCanvasRingan(c, size > 320 ? 0.80 : 0.78, size > 320 ? 0.78 : 0.76);
         };
-        resolve({ kecil: potong(kecilSize), besar: potong(besarSize) });
+        const kecil = potong(kecilSize);
+        const besar = (besarSize > kecilSize) ? potong(besarSize) : kecil;
+        resolve({ kecil, besar });
       };
       img.onerror = () => reject(new Error('Gambar tidak dapat dibaca.'));
       img.src = ev.target.result;

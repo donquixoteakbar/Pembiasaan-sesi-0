@@ -1,4 +1,4 @@
-# AI_GUIDE.md — Panduan Kerja 3 AI (Jurnal Hafalan Al-Qur'an Pro)
+# AI_GUIDE.md — Panduan Kerja 4 AI (Jurnal Hafalan Al-Qur'an Pro)
 
 Repositori: `donquixoteakbar/Pembiasaan-sesi-0`
 Live Web: `https://donquixoteakbar.github.io/Pembiasaan-sesi-0/`
@@ -15,7 +15,7 @@ Setiap AI yang mengerjakan pembaruan aplikasi ini **WAJIB** mematuhi standar ber
 2. **`find-skills` (Cek Skill/Alat Relevan Sebelum Mulai):**
    - Sebelum mengubah kode, periksa daftar skill/alat yang tersedia di lingkungan kerja dan gunakan skill yang relevan untuk menjaga kualitas kode, keamanan, desain, maupun alur integrasi.
 
-## 1. Pembagian Tugas 3 AI (Alur Estafet)
+## 1. Pembagian Tugas 4 AI (Alur Estafet)
 - **Gemini (Arsitek & Auditor):** Desain fitur, audit bug/keamanan/syntax, cek live HTTP status, dan menulis prompt kerja.
 - **chat.z.ai (Backend & Logic):** `js/storage.js`, `js/auth-portals.js`, `js/app.js`, `js/table-simak.js`, `js/v29-addon.js`, `js/v292-addon.js`, Cloudflare Worker/D1, PWA (`sw.js`, `manifest.json`), migrasi data/semester, bump versi (`APP_VERSION`, `?v=`, `CACHE_NAME`, `CHANGELOG_DATA`).
 - **Google AI Studio (Frontend & UI):** Tampilan responsif HP/tablet/laptop, layout ramah keluarga di `lihat.html` & `wali.html`, CSS/UX, aksesibilitas.
