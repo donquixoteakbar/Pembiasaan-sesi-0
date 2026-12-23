@@ -845,7 +845,7 @@ function hideLoading() {
       const src = sumberAvatarMurid(st, murid, cms);
       let html;
       if (src) {
-        html = `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" alt="Foto ${esc(murid.name)}" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
+        html = `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" loading="lazy" decoding="async" alt="Foto ${esc(murid.name)}" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
       } else {
         html = `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
       }
