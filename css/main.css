@@ -1040,6 +1040,10 @@ input, textarea, select, [contenteditable="true"], .selectable-text {
 }
 
 @media (max-width: 420px) {
+  :root {
+    --cell-w: 42px;
+    --cell-h: 42px;
+  }
   .jurnal-table th.num-head,
   .jurnal-table td.num-cell {
     width: 26px;
@@ -1051,15 +1055,15 @@ input, textarea, select, [contenteditable="true"], .selectable-text {
   .jurnal-table th.name-head,
   .jurnal-table td.name-cell {
     left: 26px;
-    width: 128px;
-    min-width: 128px;
-    max-width: 128px;
+    width: 126px;
+    min-width: 126px;
+    max-width: 126px;
     padding: 3px 5px;
   }
   .jurnal-table th.mark-head,
   .jurnal-table td.pct-cell {
-    min-width: 50px;
-    font-size: 11.5px;
+    min-width: 48px;
+    font-size: 11px;
   }
   .student-name {
     font-size: 12px;
