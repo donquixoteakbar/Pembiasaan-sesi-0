@@ -181,7 +181,7 @@
       bannerLength: 14,
       messages: [
         "JURNAL HAFALAN",
-        "MI DARUL FALAH",
+        "MI PLUS DAFA",
         null, // dinamis ucapan waktu
         "TARGET HAFALAN",
         "TERUS SEMANGAT"
