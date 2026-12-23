@@ -10,6 +10,7 @@
     { "id": "pemandangan-realistis", "label": "Pemandangan & Awan Di Belakang Gunung (v2)", "folder": "pemandangan-realistis", "type": "theme" },
     { "id": "taman-sakura", "label": "Taman Sakura & Kelopak Melayang", "folder": "taman-sakura", "type": "theme" },
     { "id": "under-sea", "label": "Terumbu Karang Tropis (Under Sea)", "folder": "under-sea", "type": "theme" },
+    { "id": "waterfall", "label": "Air Terjun Hutan Tropis (Realistis)", "folder": "waterfall", "type": "theme" },
     { "id": "off", "label": "Nonaktif", "type": "builtin" }
   ]
 }

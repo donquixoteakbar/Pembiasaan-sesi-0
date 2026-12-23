@@ -11,6 +11,8 @@
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent !important;
   -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hdr-anim-airterjun *,
@@ -18,35 +20,7 @@
   -webkit-tap-highlight-color: transparent !important;
 }
 
-/* Bantalan kontras tipis di sisi kiri agar teks putih Pembiasaan Sesi 0 tetap tajam */
-.hdr-anim-airterjun::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      96deg,
-      rgba(10, 22, 12, 0.56) 0%,
-      rgba(14, 28, 16, 0.32) 34%,
-      rgba(14, 28, 16, 0.06) 58%,
-      rgba(0, 0, 0, 0.0) 82%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(10, 20, 12, 0.24) 0%,
-      rgba(0, 0, 0, 0.0) 40%,
-      rgba(8, 18, 10, 0.28) 100%
-    );
-  transition: opacity 0.28s ease;
-}
-
-.hdr-anim-airterjun.hdr-no-cushion::before {
-  opacity: 0;
-}
-
-/* Lapisan suhu pencahayaan berdasarkan waktu */
+/* Lapisan suhu pencahayaan berdasarkan waktu (hanya mode terang; tanpa lapisan gelap) */
 .hdr-anim-airterjun::after {
   content: "";
   position: absolute;
@@ -69,17 +43,6 @@
   mix-blend-mode: screen;
 }
 
-.hdr-anim-airterjun.hdr-light-senja::after {
-  opacity: 1;
-  background: linear-gradient(128deg, rgba(255, 146, 82, 0.36) 0%, rgba(196, 92, 98, 0.18) 54%, rgba(22, 34, 58, 0.38) 100%);
-  mix-blend-mode: multiply;
-}
-
-.hdr-anim-airterjun.hdr-light-malam::after {
-  opacity: 1;
-  background: linear-gradient(180deg, rgba(6, 18, 28, 0.64) 0%, rgba(10, 32, 36, 0.52) 60%, rgba(4, 14, 18, 0.72) 100%);
-}
-
 /* Canvas animasi utama */
 .hdr-waterfall-canvas {
   position: absolute;
@@ -91,6 +54,7 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Preload img tersembunyi untuk fallback aman di file:// & Android WebView */
@@ -101,12 +65,16 @@
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hdr-waterfall-assets img {
   width: 1px;
   height: 1px;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
 }
 

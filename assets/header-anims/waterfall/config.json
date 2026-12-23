@@ -1,5 +1,5 @@
 {
-  "id": "air-terjun-hutan",
+  "id": "waterfall",
   "label": "Air Terjun Hutan Tropis (Realistis Full)",
   "desc": "Air terjun dua tingkat fotorealistis mengalir atas ke bawah, pusaran kolam & jeram depan, kabut naik, sinar matahari menembus kanopi, pohon & pakis bergerak tertiup angin tanpa ghosting, serta daun kecil gugur sesekali.",
   "type": "waterfall-canvas",
@@ -10,7 +10,7 @@
   "style": "anim.css",
   "preview": "preview.html",
   "textTheme": "light",
-  "bgSize": [1493, 640],
+  "bgSize": [2986, 1280],
   "assets": [
     "bg.jpg"
   ],
