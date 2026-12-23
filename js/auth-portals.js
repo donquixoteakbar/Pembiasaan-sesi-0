@@ -204,13 +204,13 @@ function bukaPemilihAvatar(targetType, targetId = null, onDoneCallback = null, g
 // ---------- UNGGAH FOTO SENDIRI DARI PEMILIH AVATAR ----------
 // Memproses 1 file menjadi 2 versi: 512px (tabel & profil) dan 1024px (zoom besar, tidak pecah).
 // Potongan gambar di-crop tengah (cover) agar tidak gepeng.
-function prosesFileFotoDuaUkuran(file, kecilSize = 320, besarSize = 640) {
+function prosesFileFotoDuaUkuran(file, kecilSize = 512, besarSize = 1024) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = function(ev) {
       const img = new Image();
       img.onload = () => {
-        const potong = (size, quality) => {
+        const potong = (size) => {
           const sisi = Math.min(img.width, img.height);
           const sx = (img.width - sisi) / 2;
           const sy = (img.height - sisi) / 2;
@@ -220,9 +220,9 @@ function prosesFileFotoDuaUkuran(file, kecilSize = 320, besarSize = 640) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, size, size);
           ctx.drawImage(img, sx, sy, sisi, sisi, 0, 0, size, size);
-          return c.toDataURL('image/jpeg', quality);
+          return c.toDataURL('image/jpeg', size > kecilSize ? 0.88 : 0.85);
         };
-        resolve({ kecil: potong(kecilSize, 0.78), besar: potong(besarSize, 0.82) });
+        resolve({ kecil: potong(kecilSize), besar: potong(besarSize) });
       };
       img.onerror = () => reject(new Error('Gambar tidak dapat dibaca.'));
       img.src = ev.target.result;
