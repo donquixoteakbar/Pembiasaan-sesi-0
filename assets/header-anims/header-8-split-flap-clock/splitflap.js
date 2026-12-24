@@ -202,8 +202,10 @@
       stage.style.setProperty("--sf-u", (w / 100).toFixed(3) + "px");
     }
     updateScaleUnit();
+    let scaleObserver = null;
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(updateScaleUnit).observe(stage);
+      scaleObserver = new ResizeObserver(updateScaleUnit);
+      scaleObserver.observe(stage);
     } else {
       window.addEventListener("resize", updateScaleUnit);
     }
@@ -308,6 +310,7 @@
       const target = formatBanner(text, opts.bannerLength);
       bannerUnits.forEach(function (u, i) {
         setTimeout(function () {
+          if (destroyed) return;
           u.flipTo(target[i], {
             dur: 320,
             cascade: (useWaveCascade && opts.cascadeOnMessage) ? (2 + (i % 3)) : 0,
@@ -331,19 +334,22 @@
     }
 
     // Sentuh/ketuk header: animasi flip-wave pesan tanpa blink kotak biru
-    rootEl.addEventListener("pointerdown", function () {
+    let destroyed = false;
+    function onPressDown() {
       rootEl.classList.add("is-pressed");
-    });
+    }
     function releasePress() {
       rootEl.classList.remove("is-pressed");
     }
+    function onPressFlip() {
+      nextMessage(true);
+    }
+    rootEl.addEventListener("pointerdown", onPressDown);
     rootEl.addEventListener("pointerup", releasePress);
     rootEl.addEventListener("pointercancel", releasePress);
     rootEl.addEventListener("pointerleave", releasePress);
 
-    rootEl.addEventListener("click", function () {
-      nextMessage(true);
-    });
+    rootEl.addEventListener("click", onPressFlip);
 
     // Inisialisasi langsung waktu asli
     syncClock(true);
@@ -378,7 +384,26 @@
         lastClockKey = "";
         syncClock(false);
       },
-      destroy: function () { clearInterval(timer); }
+      destroy: function () {
+        destroyed = true;
+        clearInterval(timer);
+        if (scaleObserver) {
+          scaleObserver.disconnect();
+          scaleObserver = null;
+        } else {
+          window.removeEventListener("resize", updateScaleUnit);
+        }
+        rootEl.removeEventListener("pointerdown", onPressDown);
+        rootEl.removeEventListener("pointerup", releasePress);
+        rootEl.removeEventListener("pointercancel", releasePress);
+        rootEl.removeEventListener("pointerleave", releasePress);
+        rootEl.removeEventListener("click", onPressFlip);
+        bannerUnits.forEach(function (u) { u.setImmediate(u.getValue()); });
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (e) {}
+          audioCtx = null;
+        }
+      }
     };
   }
 

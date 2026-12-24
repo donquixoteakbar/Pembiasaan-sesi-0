@@ -7,6 +7,8 @@
   background-size: cover;
   background-position: center top;
   isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .hdr-sakura-layer {
   position: absolute;
