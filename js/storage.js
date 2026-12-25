@@ -322,16 +322,140 @@ async function hydrateLocalMediaFromState(targetState = state) {
 // Worker yang terpasang menerima perintah lewat field "action" di body POST,
 // bukan lewat path REST (/upsert, /get, /list, /peers). Semua panggilan cloud
 // difusatkan lewat jembatan ini agar protokol worker tidak boleh tercampur.
+//
+// v2.9.11 PERBAIKAN "KIRIM KE CLOUD MACET":
+//   1. AbortController + timeout 22 detik pada SEMUA fetch → toast/loading tidak
+//      pernah menggantung selamanya; error timeout selalu tampil.
+//   2. Payload state > ~900 KB dikompresi gzip (CompressionStream) + base64
+//      sehingga arsipSemester ~677 KB & customMediaSync ~112 KB tidak lagi
+//      menabrak batas baris D1/Worker (~1 MB). Data lokal TIDAK dihapus;
+//      dekompresi otomatis dilakukan saat load (app utama, wali.html, lihat.html).
+//   3. Media (foto/TTD/logo) hanya di-re-encode saat benar-benar berubah
+//      (penanda mediaSyncKotor + flag media_synced_once_*) — sinkronisasi teks
+//      biasa tidak memproses ulang media.
+//   4. Semua error HTTP (413/429/500/503, kuota Worker 1027) diterjemahkan
+//      menjadi pesan Indonesia yang jelas.
 // ==========================================
+const CLOUD_FETCH_TIMEOUT_MS = 22000;
+var mediaSyncKotor = true; // true = media perlu di-re-encode ke customMediaSync pada sinkron berikutnya
+const ARSIP_GZ_FIELD = 'arsipSemesterGz';
+
+function _b64KeBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function _bytesKeB64(bytes) {
+  let bin = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(bin);
+}
+
+// Gzip teks → base64 (dipakai untuk payload state besar)
+async function kompresTeksGzip(teks) {
+  if (typeof CompressionStream === 'undefined') throw new Error('no-cs');
+  const cs = new CompressionStream('gzip');
+  const buf = await new Response(new Blob([teks]).stream().pipeThrough(cs)).arrayBuffer();
+  return _bytesKeB64(new Uint8Array(buf));
+}
+
+// base64 gzip → teks asli
+async function dekompresTeksGzip(b64) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Browser ini belum mendukung dekompresi — perbarui Chrome/WebView aplikasi.');
+  }
+  const ds = new DecompressionStream('gzip');
+  const buf = await new Response(new Blob([_b64KeBytes(b64)]).stream().pipeThrough(ds)).arrayBuffer();
+  return new TextDecoder().decode(buf);
+}
+
+// Siapkan state untuk dikirim. Strategi v2.9.11 aman untuk SEMUA klien:
+// bila JSON state > ~900 KB ( mendekati batas baris D1/Worker ), HANYA field arsipSemester
+// (biasanya ~677 KB) yang dikompresi gzip → dipindah ke field arsipSemesterGz, sementara
+// state.arsipSemester dikosongkan menjadi []. Kode lama (wali/lihat/dasbor) tetap membaca
+// history & capaian normal; kode baru membuka arsip otomatis lewat bacaStateDariServer().
+async function siapkanStateUntukKirim(stateObj) {
+  try {
+    const teks = JSON.stringify(stateObj);
+    if (!teks || teks.length <= 900000 || typeof CompressionStream === 'undefined') return stateObj;
+    const arsip = stateObj.arsipSemester;
+    if (!Array.isArray(arsip) || arsip.length === 0) return stateObj;
+    const teksArsip = JSON.stringify(arsip);
+    if (teksArsip.length < 100000) return stateObj; // arsip kecil: tidak perlu
+    const b64 = await kompresTeksGzip(teksArsip);
+    if (!b64 || b64.length >= teksArsip.length) return stateObj;
+    const keluar = Object.assign({}, stateObj);
+    keluar.arsipSemester = [];
+    keluar[ARSIP_GZ_FIELD] = { __gz: 1, alg: 'gzip', data: b64 };
+    console.info('[Cloud] arsipSemester (' + Math.round(teksArsip.length / 1024) + ' KB) dikompresi gzip → ' + Math.round(b64.length / 1024) + ' KB di field ' + ARSIP_GZ_FIELD + ' (data lokal tetap utuh).');
+    return keluar;
+  } catch (e) {
+    return stateObj; // gagal kompresi → kirim polos seperti sebelumnya
+  }
+}
+
+// Baca state dari server: buka kembali arsipSemesterGz (field terkompresi) dan,
+// sebagai pengaman ekstra, wrapper state utuh {__gz:1,...} bila ada.
+async function bacaStateDariServer(stateObj) {
+  let out = stateObj;
+  if (out && out.__gz === 1 && typeof out.data === 'string') {
+    out = JSON.parse(await dekompresTeksGzip(out.data));
+  }
+  if (out && out[ARSIP_GZ_FIELD] && out[ARSIP_GZ_FIELD].__gz === 1 && typeof out[ARSIP_GZ_FIELD].data === 'string') {
+    const arsip = JSON.parse(await dekompresTeksGzip(out[ARSIP_GZ_FIELD].data));
+    const kembali = Object.assign({}, out);
+    if (Array.isArray(arsip) && arsip.length) kembali.arsipSemester = arsip;
+    delete kembali[ARSIP_GZ_FIELD];
+    return kembali;
+  }
+  return out;
+}
+
 async function cloudWorkerCall(bodyObj) {
-  const res = await fetch(getCloudBaseUrl(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyObj)
-  });
-  let data = null;
-  try { data = await res.json(); } catch (e) { data = null; }
+  // Kompresi otomatis payload state besar (save / backup / versi) sebelum dikirim
+  const body = Object.assign({}, bodyObj);
+  if (body.state && typeof body.state === 'object') {
+    body.state = await siapkanStateUntukKirim(body.state);
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CLOUD_FETCH_TIMEOUT_MS);
+  let res, data = null;
+  try {
+    res = await fetch(getCloudBaseUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+    try { data = await res.json(); } catch (e) { data = null; }
+  } catch (err) {
+    clearTimeout(timer);
+    if (err && (err.name === 'AbortError' || err instanceof DOMException && err.name === 'AbortError')) {
+      throw new Error('Koneksi lambat: server Cloud tidak merespons dalam ' + Math.round(CLOUD_FETCH_TIMEOUT_MS / 1000) + ' detik (timeout). Coba lagi atau periksa internet.');
+    }
+    throw new Error('Tidak dapat terhubung ke server Cloud. Periksa koneksi internet Anda.');
+  }
+  clearTimeout(timer);
   return { res, data };
+}
+
+// Pesan error HTTP yang ramah & informatif (termasuk payload/kuota)
+function pesanErrorWorker(res, data, aksi) {
+  const aksiTxt = aksi || 'memproses data';
+  if (data && data.error) return data.error;
+  const st = res ? res.status : 0;
+  if (st === 413) return 'Data terlalu besar untuk server (HTTP 413 Payload Too Large). Perkecil ukuran foto/logo lalu coba lagi.';
+  if (st === 401 || st === 403) return 'Akses ditolak server (HTTP ' + st + ') — periksa Kode Lembaga / PIN.';
+  if (st === 429) return 'Server Cloud sedang mencapai batas (HTTP 429). Kemungkinan kuota harian Worker habis — coba beberapa menit lagi.';
+  if (st >= 500) return 'Kesalahan server Cloud (HTTP ' + st + ') saat ' + aksiTxt + '. Kemungkinan ukuran data melebihi batas D1 atau kuota Worker (error 1027).';
+  if (st === 0) return 'Tidak ada respons dari server Cloud. Periksa koneksi internet.';
+  return 'Gagal ' + aksiTxt + ' (HTTP ' + st + ').';
 }
 
 // Setara POST /upsert — record: {sync_id, kode_lembaga, allow_peer, payload}
@@ -348,20 +472,27 @@ async function cloudUpsertRow(record) {
     state: p
   });
   if (!res.ok || !data || data.ok === false) {
-    throw new Error((data && data.error) ? data.error : `Gagal mengirim data ke server (HTTP ${res.status}).`);
+    throw new Error(pesanErrorWorker(res, data, 'mengirim data ke server'));
   }
   return data;
 }
 
 // Setara GET /get?sync_id=... → {sync_id, payload, updated_at} atau null jika belum ada
+// v2.9.11: payload besar terkompresi ({__gz:1,...}) dibuka otomatis di sini.
 async function cloudGetRow(syncId) {
   const clean = String(syncId || '').trim().toUpperCase();
   if (!clean) return null;
   const { res, data } = await cloudWorkerCall({ action: 'load', syncId: clean });
   if (!res.ok || !data || data.ok === false) return null;
+  let payload = null;
+  try {
+    payload = await bacaStateDariServer(data.state || null);
+  } catch (e) {
+    throw new Error('Gagal membuka data terkompresi dari Cloud: ' + ((e && e.message) || 'format tidak dikenal'));
+  }
   return {
     sync_id: data.syncId || clean,
-    payload: data.state || null,
+    payload: payload,
     updated_at: data.updatedAt || ''
   };
 }
@@ -442,16 +573,22 @@ async function cloudPimpinanLogin(kodeLembaga, pin) {
   if (!res.ok || !data || data.ok === false) {
     throw new Error((data && data.error) ? data.error : `Gagal masuk dasbor pimpinan (HTTP ${res.status}).`);
   }
-  const classes = (Array.isArray(data.classes) ? data.classes : [])
-    .filter(c => c && adalahBarisJurnal(c.syncId, c.state))
-    .map(c => {
-      const st = c.state || {};
-      st.syncId = c.syncId || st.syncId || '';
-      if (!st.kelas) st.kelas = c.kelas || '';
-      if (!st.guru) st.guru = c.guru || '';
-      if (!st.updatedAt && c.updatedAt) st.updatedAt = c.updatedAt;
-      return st;
-    });
+  const classes = [];
+  for (const c of (Array.isArray(data.classes) ? data.classes : [])) {
+    if (!c || !adalahBarisJurnal(c.syncId, c.state)) continue;
+    let st = {};
+    try {
+      st = (await bacaStateDariServer(c.state)) || {};
+    } catch (err) {
+      console.warn('[Cloud] Lewati kelas ' + (c.kelas || c.syncId || '?') + ': ' + ((err && err.message) || err));
+      continue;
+    }
+    st.syncId = c.syncId || st.syncId || '';
+    if (!st.kelas) st.kelas = c.kelas || '';
+    if (!st.guru) st.guru = c.guru || '';
+    if (!st.updatedAt && c.updatedAt) st.updatedAt = c.updatedAt;
+    classes.push(st);
+  }
   const acc = data.account || {};
   return { account: acc, classes };
 }
@@ -538,6 +675,7 @@ async function simpanMetadataLembaga(kodeLembaga, metaObj) {
 // ==========================================
 async function saveMedia(key, dataUrl) {
   localMedia[key] = dataUrl;
+  mediaSyncKotor = true; // v2.9.11: tandai media berubah agar di-re-encode saat sinkron berikutnya
   await JurnalDB.set('app_media_v21', localMedia);
 }
 
@@ -678,72 +816,113 @@ async function saveState(skipCloud = false) {
   if (isPeerReadOnlyMode) return;
   state.updatedAt = Date.now();
   state.deviceId = DEVICE_ID;
-  await syncMediaToStatePayload();
+  // v2.9.11: media hanya diproses ulang saat berubah — menghindari re-encode
+  // foto di setiap simpanan teks & menjaga customMediaSync stabil (hash stabil).
+  if (mediaSyncKotor || !state.customMediaSync) {
+    await syncMediaToStatePayload();
+  }
   await JurnalDB.set('app_state_v21', state);
   if (!skipCloud) {
     clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(() => {
-      kirimKeOnlineOtomatis();
+      kirimKeOnlineOtomatis(false); // auto: senyap, tanpa toast
     }, 1100);
   }
 }
 
-async function kirimKeOnlineOtomatis() {
-  if (isPeerReadOnlyMode || !state.syncId) return;
+// v2.9.11: kirim data ke Cloud dengan umpan balik toast lengkap.
+// Tanpa argumen (tombol "Kirim ke Cloud", pulihkan versi) → mode manual: tampil
+// toast ⏳ mengirim → ✅/❌ hasil. saveState() selalu memanggil dengan false (auto,
+// hanya dot status, tanpa toast spam).
+async function kirimKeOnlineOtomatis(manual = true) {
+  if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+    if (manual) showToast('👁️ Mode Pantau (Read-Only): sinkronisasi dinonaktifkan.', 'error');
+    return;
+  }
+  if (!state.syncId) {
+    if (manual) showToast('Kode Jurnal belum ada — lengkapi dulu identitas kelas.', 'error');
+    return;
+  }
   if (!isCloudConfigured()) {
     lastSyncErrorMsg = 'URL Worker Cloudflare belum diisi di js/config.js (Mode Offline Aktif)';
     updateSyncDot('error');
+    if (manual) showToast('⚠️ ' + lastSyncErrorMsg, 'error');
+    return;
+  }
+  if (window._cloudSyncBerjalan) {
+    if (manual) setTimeout(() => showToast('⏳ Sinkronisasi sebelumnya masih berjalan, mohon tunggu sebentar...', 'normal'), 350);
     return;
   }
 
+  window._cloudSyncBerjalan = true;
   updateSyncDot('syncing');
-  await syncMediaToStatePayload();
-
-  // --- Sinkronisasi Pintar (v2.5) ---
-  // Hitung hash isi data (mengabaikan updatedAt/deviceId). Bila hash sama dengan
-  // kiriman terakhir yang sukses, data tidak perlu dikirim ulang ke server.
-  if (typeof hitungHashState === 'function') {
-    if (window._lastCloudHash === undefined) {
-      try { window._lastCloudHash = (await JurnalDB.get('cloud_hash_terakhir')) || null; } catch (e) { window._lastCloudHash = null; }
-    }
-    const hashKini = hitungHashState(state);
-    if (hashKini && hashKini === window._lastCloudHash) {
-      updateSyncDot('online');
-      const now0 = new Date();
-      lastSyncTimeStr = `${String(now0.getHours()).padStart(2, '0')}:${String(now0.getMinutes()).padStart(2, '0')}`;
-      // Backup harian tetap dicek walau data tidak berubah
-      if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
-      return;
-    }
-    window._hashTertunda = hashKini;
-  }
-
-  const recordFull = {
-    sync_id: state.syncId,
-    kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
-    allow_peer: !!state.allowPeerView,
-    payload: state,
-    updated_at: new Date().toISOString()
-  };
+  if (manual) showToast('⏳ Mengirim data ke cloud...', 'normal');
 
   try {
+    // --- Media Pintar (mediaSyncedOnce) ---
+    // Media (foto/TTD/logo) hanya di-re-encode bila: media baru berubah (mediaSyncKotor),
+    // salinan customMediaSync belum ada, atau media belum pernah terkirim ke Cloud.
+    // Sinkronisasi teks biasa TIDAK memproses ulang media → payload stabil & hemat kuota.
+    let mediaSyncedOnce = null;
+    try { mediaSyncedOnce = await JurnalDB.get('media_synced_once_' + state.syncId); } catch (e) { mediaSyncedOnce = null; }
+    if (mediaSyncKotor || !state.customMediaSync || !mediaSyncedOnce) {
+      await syncMediaToStatePayload();
+    }
+
+    // --- Sinkronisasi Pintar (v2.5) ---
+    // Hitung hash isi data (mengabaikan updatedAt/deviceId). Bila hash sama dengan
+    // kiriman terakhir yang sukses, data tidak perlu dikirim ulang ke server.
+    if (typeof hitungHashState === 'function') {
+      if (window._lastCloudHash === undefined) {
+        try { window._lastCloudHash = (await JurnalDB.get('cloud_hash_terakhir')) || null; } catch (e) { window._lastCloudHash = null; }
+      }
+      const hashKini = hitungHashState(state);
+      if (hashKini && hashKini === window._lastCloudHash) {
+        mediaSyncKotor = false;
+        updateSyncDot('online');
+        const now0 = new Date();
+        lastSyncTimeStr = `${String(now0.getHours()).padStart(2, '0')}:${String(now0.getMinutes()).padStart(2, '0')}`;
+        if (manual) showToast('✅ Data sudah sinkron dengan Cloud (tidak ada perubahan baru).', 'online');
+        // Backup harian tetap dicek walau data tidak berubah
+        if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
+        return;
+      }
+      window._hashTertunda = hashKini;
+    }
+
+    const ukuranKB = Math.max(1, Math.round(JSON.stringify(state).length / 1024));
+    const recordFull = {
+      sync_id: state.syncId,
+      kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
+      allow_peer: !!state.allowPeerView,
+      payload: state,
+      updated_at: new Date().toISOString()
+    };
+
     await cloudUpsertRow(recordFull);
+
     // Catat hash kiriman sukses agar kirim ulang tidak perlu dilakukan bila data tetap
     if (window._hashTertunda) {
       window._lastCloudHash = window._hashTertunda;
       JurnalDB.set('cloud_hash_terakhir', window._hashTertunda).catch(() => {});
       window._hashTertunda = null;
     }
+    mediaSyncKotor = false;
+    JurnalDB.set('media_synced_once_' + state.syncId, true).catch(() => {});
     updateSyncDot('online');
     lastSyncErrorMsg = '';
     const now = new Date();
     lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (manual) showToast('✅ Data terkirim ke Cloud (≈' + ukuranKB + ' KB).', 'online');
     // v2.5: snapshot versi otomatis (tiap ±6 jam ada perubahan) & backup harian
     if (typeof mungkinSimpanVersi === 'function') mungkinSimpanVersi();
     if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
   } catch (e) {
     lastSyncErrorMsg = e && e.message ? e.message : 'Koneksi terputus / Worker tidak merespons';
     updateSyncDot('error');
+    if (manual) showToast('❌ Gagal kirim ke Cloud: ' + lastSyncErrorMsg, 'error');
+  } finally {
+    window._cloudSyncBerjalan = false;
   }
 }
 
@@ -760,6 +939,7 @@ async function tarikDataCloudBySyncId(syncId) {
 
 async function cekUpdateDariServer(silent = false) {
   if (!state.syncId) return;
+  if (!silent) showLoading('Menarik data terbaru dari Cloud...');
   updateSyncDot('syncing');
   try {
     const row = await tarikDataCloudBySyncId(state.syncId);
@@ -793,7 +973,9 @@ async function cekUpdateDariServer(silent = false) {
   } catch (e) {
     lastSyncErrorMsg = e && e.message ? e.message : 'Offline';
     updateSyncDot('error');
-    if (!silent) showToast('Gagal memeriksa pembaruan: ' + lastSyncErrorMsg, 'error');
+    if (!silent) showToast('Gagal menarik data: ' + lastSyncErrorMsg, 'error');
+  } finally {
+    if (!silent) hideLoading();
   }
 }
 
@@ -1375,6 +1557,7 @@ async function konfirmasiRestoreJSON() {
     if (pending.importedMedia) {
       localMedia = { ...localMedia, ...pending.importedMedia };
       if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
+      mediaSyncKotor = true; // v2.9.11: media pulihan dianggap berubah → re-encode pada sinkron berikutnya
       await JurnalDB.set('app_media_v21', localMedia);
     }
     await hydrateLocalMediaFromState(state);
