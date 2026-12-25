@@ -1594,6 +1594,10 @@ async function konfirmasiRestoreJSON() {
     if (window.V295Semester && typeof window.V295Semester.migrasi === 'function') {
       window.V295Semester.migrasi(state);
     }
+    // v3.0.0: sinkronkan otomatis extraSetoran ke surah target yang cocok (aturan cakupan penuh)
+    if (typeof window.syncExtraToSurahs === 'function') {
+      window.syncExtraToSurahs(state);
+    }
 
     if (pending.importedMedia) {
       localMedia = { ...localMedia, ...pending.importedMedia };

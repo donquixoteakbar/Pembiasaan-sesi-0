@@ -3,13 +3,29 @@
 // ==========================================
 const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev';
 
-const APP_VERSION = '2.9.10';
-const APP_RELEASE_DATETIME = '22 Desember 2026 • Pukul 22:20 WIB';
+// Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
+// (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
+const APP_VERSION = '3.0.0';
+const APP_RELEASE_DATETIME = '25 Desember 2026 • Pukul 22:16 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 2.9.10 (Rilis Terbaru)',
+    ver: 'Versi 3.0.0 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🔄 SINKRONISASI OTOMATIS extraSetoran → TABEL SURAH UTAMA (UNIVERSAL): saat surah baru ditambahkan, rentang ayat diubah, surah dipindah antar semester, data lama dimuat/direstore, atau setoran ekstra dicatat, hafalan murid di extraSetoran dicocokkan otomatis berdasarkan nomor surah (surahNum) atau nama yang dinormalisasi (abaikan spasi, strip, apostrof & variasi ejaan)',
+      '📐 ATURAN CAKUPAN PENUH & AMAN TANPA TIMPA: beberapa entri extraSetoran untuk surah yang sama digabung interval ayatnya (mendukung format seperti "1-10", "5", maupun "1-selesai"), dan hanya mengisi kolom tabel jika SELURUH rentang ayat kolom tercakup penuh; nilai manual guru tidak pernah ditimpa, serta proses bersifat idempoten tanpa duplikasi riwayat',
+      '🚀 HITUNG ULANG BADGE EKSTRA UNIK PER ROOM: badge ekstra kini menghitung jumlah surah unik di extraSetoran yang belum masuk ke target room aktif — saat surah ditambahkan ke tabel dan tersinkron, angka badge otomatis turun sesuai sisa surah luar target',
+      '☰ MENU ROOM PINDAH KE DALAM MENU LIPAT: baris tombol "Room: Sem 1 | Sem 2 | Semua" kini berada di dalam menu buka-tutup agar area tabel penilaian di layar HP jauh lebih lega, dengan indikator ringkas room aktif tampil langsung di tombol menu (mis. "Ketuk untuk melihat menu • Sem 2")'
+    ],
+    simplified: [
+      'Aturan versi resmi dicatat di js/config.js (MAJOR.MINOR.PATCH maks. 9 per digit PATCH/MINOR → 2.9.10 dinormalisasi menjadi 3.0.0)',
+      'Seluruh cache-busting (?v=3.0.0) & cache service worker (jurnal-hafalan-v3.0.0) disinkronkan di index.html, wali.html, lihat.html, js/header-anims.js & sw.js'
+    ]
+  },
+  {
+    ver: 'Versi 2.9.10',
+    date: '22 Desember 2026 • Pukul 22:20 WIB',
     added: [
       '👑 ATURAN KETAT BINGKAI, MAHKOTA & EMAS PER ROOM: murid hanya mendapat bingkai animasi, mahkota, dan warna emas pada room tempat ia tuntas 100% tanpa pembulatan; di Sem 2 yang belum tuntas, tombol Bingkai otomatis terkunci (🔒 Bingkai) dan dibuka kembali saat 100% tercapai; di room Semua (Sem 1 | Sem 2), status Mumtaz hanya aktif bila KEDUA semester tuntas 100%; pindah room langsung menyinkronkan tabel & Profil Rapor Murid',
       '☰ MENU RINGKAS BUKA-TUTUP DI ATAS TABEL: panel tanggal, pencarian & urutan kini default tertutup agar ruang penilaian HP jauh lebih lega — ketuk "Ketuk untuk melihat menu" untuk membuka dan "Ketuk untuk menyembunyikan" untuk menutup (pilihan tersimpan otomatis)',

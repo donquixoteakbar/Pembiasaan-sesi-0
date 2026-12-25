@@ -28,11 +28,12 @@ function renderKartuSetoranEkstra(st, dis = false) {
     </tr>
   `).join('');
 
+  const jmlUnik = (typeof hitungJumlahEkstra === 'function') ? hitungJumlahEkstra(st) : list.length;
   return `
     <div class="card" style="border-color:#f59e0b;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
         <b style="font-size:12px; color:#b45309;">🚀 Setoran Ekstra (Luar Target Semester)</b>
-        ${list.length > 0 ? `<span class="chip-ekstra">${list.length} catatan</span>` : ''}
+        ${list.length > 0 ? `<span class="chip-ekstra">${jmlUnik > 0 ? `${jmlUnik} surah ekstra` : 'Tersinkron'} • ${list.length} catatan</span>` : ''}
       </div>
       <p style="font-size:10.5px; color:var(--muted); margin:0 0 8px 0;">
         Tempat mencatat hafalan murid yang <b>melebihi target semester</b> (misal: berlatih di rumah bersama orang tua). Tidak mengubah persen target kelas.

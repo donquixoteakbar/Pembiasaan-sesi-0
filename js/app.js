@@ -23,6 +23,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     // v2.9.5: migrasi struktur semester (metaSemester / arsipSemester / carryOverSemester)
     // aman & idempoten — data lama otomatis berlabel "Semester 1" tanpa menghapus apa pun
     if (window.V295Semester) window.V295Semester.migrasi(state);
+    // v3.0.0: sinkronkan otomatis extraSetoran ke target surah yang cocok (idempoten, tanpa timpa nilai manual)
+    if (typeof window.syncExtraToSurahs === 'function') window.syncExtraToSurahs(state);
 
     terapkanTemaDanUkuran();
     initToolbarMenuCollapsible();
@@ -50,18 +52,52 @@ window.addEventListener('DOMContentLoaded', async () => {
 // --- Toolbar Menu Buka-Tutup (v2.9.10: default tertutup, simpan di localStorage) ---
 const TOOLBAR_OPEN_KEY = 'jhp_toolbar_open';
 
+function ambilLabelRoomRingkas() {
+  try {
+    const arcs = (typeof state !== 'undefined' && state && Array.isArray(state.arsipSemester)) ? state.arsipSemester : [];
+    if (!arcs.length) return '';
+    const mode = (window.V295Semester && typeof window.V295Semester.modeTabelGuru === 'function')
+      ? window.V295Semester.modeTabelGuru()
+      : 'aktif';
+    if (mode === 'arsip') return 'Sem 1';
+    if (mode === 'semua') return 'Semua';
+    return 'Sem 2';
+  } catch (e) {
+    return '';
+  }
+}
+
 function terapkanStatusToolbarMenu(isOpen) {
   const strip = document.getElementById('toolbarStrip');
   const btn = document.getElementById('btnToggleToolbarMenu');
   const lbl = document.getElementById('toolbarToggleText');
+  const badge = document.getElementById('toolbarRoomBadge');
   if (!strip || !btn) return;
   const open = !!isOpen;
   strip.classList.toggle('is-open', open);
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (lbl) {
-    lbl.textContent = open ? 'Ketuk untuk menyembunyikan' : 'Ketuk untuk melihat menu';
+  const roomLbl = ambilLabelRoomRingkas();
+  const baseText = open ? 'Ketuk untuk menyembunyikan' : 'Ketuk untuk melihat menu';
+  const fullText = roomLbl ? `${baseText} • ${roomLbl}` : baseText;
+  if (lbl) lbl.textContent = fullText;
+  if (badge) {
+    if (roomLbl) {
+      badge.textContent = roomLbl;
+      badge.classList.remove('hidden');
+    } else {
+      badge.textContent = '';
+      badge.classList.add('hidden');
+    }
   }
+  btn.setAttribute('aria-label', fullText);
 }
+
+function perbaruiLabelToolbarMenu() {
+  const strip = document.getElementById('toolbarStrip');
+  if (!strip) return;
+  terapkanStatusToolbarMenu(strip.classList.contains('is-open'));
+}
+window.perbaruiLabelToolbarMenu = perbaruiLabelToolbarMenu;
 
 function toggleToolbarMenu() {
   const strip = document.getElementById('toolbarStrip');

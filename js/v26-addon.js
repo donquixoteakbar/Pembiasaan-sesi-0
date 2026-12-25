@@ -140,7 +140,19 @@ function hapusChipProgresPrefetch(chip, selesai) {
 // C. SETORAN EKSTRA — LUAR TARGET SEMESTER (PERMINTAAN 2)
 // ==========================================
 function hitungJumlahEkstra(st) {
-  return (st && Array.isArray(st.extraSetoran)) ? st.extraSetoran.length : 0;
+  if (!st || !Array.isArray(st.extraSetoran) || !st.extraSetoran.length) return 0;
+  if (typeof window.hitungSurahEkstraBelumMasuk === 'function') {
+    return window.hitungSurahEkstraBelumMasuk(st);
+  }
+  const unik = new Set();
+  st.extraSetoran.forEach(ex => {
+    if (!ex) return;
+    const key = ex.surahNum
+      ? ('n:' + Number(ex.surahNum))
+      : ('s:' + String(ex.surahName || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+    if (key && key !== 's:') unik.add(key);
+  });
+  return unik.size;
 }
 
 const EKSTRA_LABEL = { good: '✓ Lancar', mid: 'B Baik', bad: '-b Belum lancar' };
@@ -178,11 +190,12 @@ function renderKartuSetoranEkstra(st, dis = false) {
     </div>
   `).join('');
 
+  const jmlUnik = hitungJumlahEkstra(st);
   return `
     <div class="card" style="border-color:#f59e0b;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
         <b style="font-size:12px; color:#b45309;">🚀 Setoran Ekstra (Luar Target Semester)</b>
-        ${list.length > 0 ? `<span class="chip-ekstra">${list.length} catatan</span>` : ''}
+        ${list.length > 0 ? `<span class="chip-ekstra">${jmlUnik > 0 ? `${jmlUnik} surah ekstra` : 'Tersinkron'} • ${list.length} catatan</span>` : ''}
       </div>
       <p style="font-size:10.5px; color:var(--muted); margin:0 0 8px 0;">
         Tempat mencatat hafalan murid yang <b>melebihi target semester</b> (misal: berlatih di rumah bersama orang tua). Tidak mengubah persen target kelas.
@@ -262,13 +275,15 @@ async function simpanSetoranEkstra(stId) {
     catatan: inpCatatan ? inpCatatan.value.trim() : ''
   });
 
+  const syncRes = (typeof window.syncExtraToSurahs === 'function') ? window.syncExtraToSurahs(state) : null;
   await saveState(false);
   tutupModal();
   renderTabel();
   bukaProfilLengkapMurid(stId);
 
   if (typeof triggerConfetti === 'function') triggerConfetti();
-  showToast(`🚀 MasyaAllah! Setoran ekstra ${meta.name} tercatat!`, 'online');
+  const extraInfo = syncRes && syncRes.promoted > 0 ? ` (${syncRes.promoted} sel tabel tersinkron)` : '';
+  showToast(`🚀 MasyaAllah! Setoran ekstra ${meta.name} tercatat!${extraInfo}`, 'online');
 }
 
 async function hapusSetoranEkstra(stId, idx) {

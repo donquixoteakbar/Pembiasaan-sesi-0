@@ -991,6 +991,7 @@
       (state.arsipSemester || []).forEach(a => {
         if (a && a !== arc && a.history) salinNilaiSurahAntarHistory(a.history, state.history, surah.id);
       });
+      syncExtraToSurahs(state);
       if (typeof showToast === 'function') showToast('🔀 ' + (surah.name || 'Surah') + ' dipindahkan ke Sem 2.', 'online');
     } else {
       const idx = state.surahs.findIndex(s => String(s.id) === String(surahId));
@@ -1094,10 +1095,350 @@
       return;
     }
     state.surahs.push({ id: 'surah_' + Date.now(), name: nama, ranges: ranges });
+    const syncRes = syncExtraToSurahs(state);
     if (typeof saveState === 'function') saveState(false);
     if (typeof renderTabel === 'function') renderTabel();
-    if (typeof showToast === 'function') showToast('➕ ' + nama + ' (' + ranges.length + ' blok) ditambahkan.', 'online');
+    const extraInfo = syncRes && syncRes.promoted > 0 ? ` • ${syncRes.promoted} nilai ekstra tersinkron otomatis.` : '';
+    if (typeof showToast === 'function') showToast('➕ ' + nama + ' (' + ranges.length + ' blok) ditambahkan.' + extraInfo, 'online');
     tambahSurahSemBaru();
+  }
+
+  // ---------- 7b2. SINKRONISASI OTOMATIS UNIVERSAL extraSetoran -> state.surahs (v3.0.0) ----------
+  const EKSTRA_STATUS_RANK = { good: 3, mid: 2, bad: 1 };
+
+  function normalisasiNamaSurahUniversal(raw) {
+    return String(raw || '')
+      .toLowerCase()
+      .trim()
+      .replace(/^(qs\.?|surah|surat)\s+/i, '')
+      .replace(/['’`ʻʼ"“”\-_\s.()]+/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  function daftarMetaSurahUniversal() {
+    if (typeof SURAH_META !== 'undefined' && Array.isArray(SURAH_META)) return SURAH_META;
+    if (typeof window !== 'undefined' && Array.isArray(window.SURAH_META)) return window.SURAH_META;
+    return [];
+  }
+
+  function varianNamaSurahFonetik(norm) {
+    if (!norm) return '';
+    return norm
+      .replace(/^asyy/, 'asy')
+      .replace(/ts/g, 's')
+      .replace(/dz/g, 'z')
+      .replace(/dh/g, 'd')
+      .replace(/th/g, 't')
+      .replace(/gho/g, 'gha')
+      .replace(/qori/g, 'qari')
+      .replace(/kautsar/g, 'kausar')
+      .replace(/syam$/, 'syams')
+      .replace(/aa/g, 'a')
+      .replace(/ii/g, 'i')
+      .replace(/uu/g, 'u');
+  }
+
+  function resolveSurahMetaUniversal(surahObjOrName) {
+    const list = daftarMetaSurahUniversal();
+    if (!surahObjOrName) return null;
+    let rawNum = 0;
+    let rawName = '';
+    if (typeof surahObjOrName === 'object') {
+      rawNum = Number(surahObjOrName.surahNum || surahObjOrName.n || 0);
+      rawName = String(surahObjOrName.surahName || surahObjOrName.name || '');
+    } else {
+      rawName = String(surahObjOrName || '');
+    }
+    if (Number.isFinite(rawNum) && rawNum >= 1 && rawNum <= 114) {
+      const byNum = list.find(m => Number(m.n) === rawNum);
+      if (byNum) return byNum;
+      return { n: rawNum, name: rawName, ayat: 0 };
+    }
+    const norm = normalisasiNamaSurahUniversal(rawName);
+    if (!norm) return null;
+    const exact = list.find(m => normalisasiNamaSurahUniversal(m.name) === norm);
+    if (exact) return exact;
+    const fon = varianNamaSurahFonetik(norm);
+    const fuzzy = list.find(m => varianNamaSurahFonetik(normalisasiNamaSurahUniversal(m.name)) === fon);
+    return fuzzy || null;
+  }
+
+  function canonicalSurahKeyUniversal(surahObjOrName) {
+    const meta = resolveSurahMetaUniversal(surahObjOrName);
+    if (meta && Number(meta.n) >= 1 && Number(meta.n) <= 114) {
+      return 'n:' + Number(meta.n);
+    }
+    const rawName = (surahObjOrName && typeof surahObjOrName === 'object')
+      ? (surahObjOrName.surahName || surahObjOrName.name || '')
+      : surahObjOrName;
+    const norm = normalisasiNamaSurahUniversal(rawName);
+    if (!norm) return '';
+    return 's:' + varianNamaSurahFonetik(norm);
+  }
+
+  function surahExtraCocokUniversal(extraEntry, surahTarget) {
+    if (!extraEntry || !surahTarget) return false;
+    const kExtra = canonicalSurahKeyUniversal(extraEntry);
+    const kTarget = canonicalSurahKeyUniversal(surahTarget);
+    if (!kExtra || !kTarget) return false;
+    return kExtra === kTarget;
+  }
+
+  function parseRentangAyatUniversal(rangeStr, totalAyat) {
+    const maxAyat = (Number.isFinite(Number(totalAyat)) && Number(totalAyat) > 0) ? Math.floor(Number(totalAyat)) : 0;
+    const cleaned = String(rangeStr || '')
+      .toLowerCase()
+      .replace(/ayat/gi, ' ')
+      .replace(/[–—~]/g, '-')
+      .replace(/\s*(s\/d|s\.d\.?|sd|sampai|hingga|to)\s*/gi, '-')
+      .trim();
+    if (!cleaned) return [];
+
+    const parts = cleaned.split(/[,;]+/).map(p => p.trim()).filter(Boolean);
+    const intervals = [];
+
+    parts.forEach(part => {
+      if (/^(selesai|semua|full|lengkap|tamat|khatam|tuntas|akhir|all)$/.test(part)) {
+        if (maxAyat > 0) intervals.push([1, maxAyat]);
+        return;
+      }
+      const mEndWord = part.match(/^(\d+)\s*-\s*(selesai|akhir|tamat|full|habis|semua)?$/);
+      if (mEndWord) {
+        const s = Number(mEndWord[1]);
+        if (Number.isFinite(s) && s >= 1 && maxAyat > 0) {
+          intervals.push([Math.min(s, maxAyat), maxAyat]);
+        }
+        return;
+      }
+      const mRange = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (mRange) {
+        let s = Number(mRange[1]);
+        let e = Number(mRange[2]);
+        if (!Number.isFinite(s) || !Number.isFinite(e) || s < 1 || e < 1) return;
+        if (s > e) { const t = s; s = e; e = t; }
+        if (maxAyat > 0) {
+          s = Math.min(s, maxAyat);
+          e = Math.min(e, maxAyat);
+        }
+        intervals.push([s, e]);
+        return;
+      }
+      const mSingle = part.match(/^(\d+)$/);
+      if (mSingle) {
+        let s = Number(mSingle[1]);
+        if (!Number.isFinite(s) || s < 1) return;
+        if (maxAyat > 0) s = Math.min(s, maxAyat);
+        intervals.push([s, s]);
+      }
+    });
+
+    return intervals;
+  }
+
+  function gabungIntervalAyat(intervals) {
+    if (!Array.isArray(intervals) || !intervals.length) return [];
+    const sorted = intervals
+      .filter(iv => Array.isArray(iv) && iv.length === 2 && Number(iv[0]) >= 1 && Number(iv[1]) >= Number(iv[0]))
+      .map(iv => [Math.floor(Number(iv[0])), Math.floor(Number(iv[1]))])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (!sorted.length) return [];
+    const merged = [sorted[0].slice()];
+    for (let i = 1; i < sorted.length; i++) {
+      const cur = merged[merged.length - 1];
+      const next = sorted[i];
+      if (next[0] <= cur[1] + 1) {
+        cur[1] = Math.max(cur[1], next[1]);
+      } else {
+        merged.push(next.slice());
+      }
+    }
+    return merged;
+  }
+
+  function intervalMencakupPenuh(mergedIntervals, colStart, colEnd) {
+    if (!Array.isArray(mergedIntervals) || !mergedIntervals.length) return false;
+    const s = Math.floor(Number(colStart));
+    const e = Math.floor(Number(colEnd));
+    if (!Number.isFinite(s) || !Number.isFinite(e) || s < 1 || e < s) return false;
+    return mergedIntervals.some(iv => iv[0] <= s && iv[1] >= e);
+  }
+
+  function pilihEntriEkstraTerbaik(entries) {
+    let best = null;
+    entries.forEach(en => {
+      if (!en || !EKSTRA_STATUS_RANK[en.status]) return;
+      if (!best) { best = en; return; }
+      const rNew = EKSTRA_STATUS_RANK[en.status] || 0;
+      const rBest = EKSTRA_STATUS_RANK[best.status] || 0;
+      if (rNew > rBest) {
+        best = en;
+      } else if (rNew === rBest) {
+        const tNew = String(en.tgl || '');
+        const tBest = String(best.tgl || '');
+        if (tNew > tBest) best = en;
+      }
+    });
+    return best;
+  }
+
+  function syncExtraToSurahs(targetState) {
+    const st = targetState || (typeof state !== 'undefined' ? state : null);
+    if (!st || !Array.isArray(st.students) || !Array.isArray(st.surahs) || !st.surahs.length) {
+      return { changed: false, promoted: 0, details: [] };
+    }
+    if (!st.history || typeof st.history !== 'object') st.history = {};
+    if (!st._extraSyncLog || typeof st._extraSyncLog !== 'object') st._extraSyncLog = {};
+
+    // Kumpulkan semua kunci nilai manual yang sudah ada di history aktif & arsip
+    const existingKeys = new Set();
+    const scanHistoryKeys = (hist) => {
+      if (!hist || typeof hist !== 'object') return;
+      Object.keys(hist).forEach(tgl => {
+        const m = hist[tgl] && hist[tgl].marks;
+        if (!m || typeof m !== 'object') return;
+        Object.keys(m).forEach(k => {
+          if (m[k]) existingKeys.add(k);
+        });
+      });
+    };
+    scanHistoryKeys(st.history);
+    (Array.isArray(st.arsipSemester) ? st.arsipSemester : []).forEach(a => {
+      if (a && a.history) scanHistoryKeys(a.history);
+    });
+
+    const surahInfos = st.surahs.map(surah => {
+      const meta = resolveSurahMetaUniversal(surah);
+      const totalAyat = meta && Number(meta.ayat) > 0 ? Number(meta.ayat) : 0;
+      const canonicalKey = canonicalSurahKeyUniversal(surah);
+      const cols = (Array.isArray(surah.ranges) ? surah.ranges : []).map((rangeStr, rIdx) => {
+        const parsed = parseRentangAyatUniversal(rangeStr, totalAyat);
+        return {
+          rIdx,
+          rangeStr: String(rangeStr || ''),
+          rangeNorm: String(rangeStr || '').trim().toLowerCase().replace(/\s+/g, ''),
+          intervals: gabungIntervalAyat(parsed)
+        };
+      });
+      return { surah, meta, totalAyat, canonicalKey, cols };
+    }).filter(info => info.canonicalKey && info.cols.length > 0);
+
+    if (!surahInfos.length) {
+      return { changed: false, promoted: 0, details: [] };
+    }
+
+    let promoted = 0;
+    const details = [];
+
+    st.students.forEach(student => {
+      if (!student || !Array.isArray(student.extraSetoran) || !student.extraSetoran.length) return;
+
+      // Kelompokkan entri extraSetoran milik murid berdasarkan canonicalKey surah
+      const bySurah = {};
+      student.extraSetoran.forEach(ex => {
+        if (!ex || !EKSTRA_STATUS_RANK[ex.status]) return;
+        const k = canonicalSurahKeyUniversal(ex);
+        if (!k) return;
+        if (!bySurah[k]) bySurah[k] = [];
+        bySurah[k].push(ex);
+      });
+
+      surahInfos.forEach(info => {
+        const entries = bySurah[info.canonicalKey];
+        if (!entries || !entries.length) return;
+
+        // Parse interval ayat per entri extraSetoran & gabungkan seluruh interval
+        const parsedEntries = entries.map(ex => ({
+          entry: ex,
+          intervals: gabungIntervalAyat(parseRentangAyatUniversal(ex.rangeStr, info.totalAyat))
+        })).filter(pe => pe.intervals.length > 0);
+        if (!parsedEntries.length) return;
+
+        const allIntervals = [];
+        parsedEntries.forEach(pe => {
+          pe.intervals.forEach(iv => allIntervals.push(iv));
+        });
+        const mergedAll = gabungIntervalAyat(allIntervals);
+        if (!mergedAll.length) return;
+
+        info.cols.forEach(col => {
+          if (!col.intervals.length) return;
+          const markKey = student.id + '_' + info.surah.id + '_' + col.rIdx;
+          const logKey = markKey + '_' + col.rangeNorm;
+
+          // Jangan pernah menimpa nilai manual guru atau sel yang sudah pernah dipromosikan lalu diubah/dihapus guru
+          if (existingKeys.has(markKey) || st._extraSyncLog[logKey]) return;
+
+          // Aturan cakupan penuh: SEMUA ayat pada kolom [colStart, colEnd] harus tercakup oleh gabungan interval extraSetoran
+          const fullCovered = col.intervals.every(civ => intervalMencakupPenuh(mergedAll, civ[0], civ[1]));
+          if (!fullCovered) return;
+
+          // Kumpulkan entri extraSetoran yang menutupi (overlap) kolom ini
+          const coveringEntries = parsedEntries
+            .filter(pe => col.intervals.some(civ => pe.intervals.some(eiv => eiv[0] <= civ[1] && eiv[1] >= civ[0])))
+            .map(pe => pe.entry);
+          const best = pilihEntriEkstraTerbaik(coveringEntries);
+          if (!best) return;
+
+          const tglValid = /^\d{4}-\d{2}-\d{2}$/.test(String(best.tgl || ''))
+            ? String(best.tgl)
+            : v95HariIni();
+          if (!st.history[tglValid] || typeof st.history[tglValid] !== 'object') {
+            st.history[tglValid] = { marks: {}, attendance: {}, touched: true };
+          }
+          if (!st.history[tglValid].marks || typeof st.history[tglValid].marks !== 'object') {
+            st.history[tglValid].marks = {};
+          }
+          st.history[tglValid].marks[markKey] = best.status;
+          st.history[tglValid].touched = true;
+          st._extraSyncLog[logKey] = tglValid;
+          existingKeys.add(markKey);
+          promoted++;
+          details.push({
+            studentId: student.id,
+            surahId: info.surah.id,
+            surahName: info.surah.name,
+            rIdx: col.rIdx,
+            rangeStr: col.rangeStr,
+            status: best.status,
+            tgl: tglValid
+          });
+        });
+      });
+    });
+
+    return { changed: promoted > 0, promoted, details };
+  }
+
+  function hitungSurahEkstraBelumMasuk(student, targetSurahsOpt) {
+    if (!student || !Array.isArray(student.extraSetoran) || !student.extraSetoran.length) return 0;
+    let targetSurahs = targetSurahsOpt;
+    if (!Array.isArray(targetSurahs)) {
+      if (typeof state !== 'undefined' && state) {
+        const arcs = Array.isArray(state.arsipSemester) ? state.arsipSemester : [];
+        const mode = modeTabelGuru();
+        if (mode === 'arsip' && arcs.length) {
+          targetSurahs = Array.isArray(arcs[0].surahs) ? arcs[0].surahs : [];
+        } else if (mode === 'semua' && arcs.length) {
+          targetSurahs = [...(arcs[0].surahs || []), ...(state.surahs || [])];
+        } else {
+          targetSurahs = Array.isArray(state.surahs) ? state.surahs : [];
+        }
+      } else {
+        targetSurahs = [];
+      }
+    }
+    const targetKeys = new Set();
+    targetSurahs.forEach(s => {
+      const k = canonicalSurahKeyUniversal(s);
+      if (k) targetKeys.add(k);
+    });
+    const extraUnik = new Set();
+    student.extraSetoran.forEach(ex => {
+      if (!ex) return;
+      const k = canonicalSurahKeyUniversal(ex);
+      if (k && !targetKeys.has(k)) extraUnik.add(k);
+    });
+    return extraUnik.size;
   }
 
   // ---------- 7c. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (v2.9.7) ----------
@@ -1111,6 +1452,7 @@
 
   function setModeTabelGuru(mode) {
     try { sessionStorage.setItem('v295_guru_tabel', mode); } catch (e) {}
+    if (typeof window.perbaruiLabelToolbarMenu === 'function') window.perbaruiLabelToolbarMenu();
     if (typeof renderTabel === 'function') renderTabel();
     // Sinkronkan modal Profil Rapor Murid bila sedang terbuka agar aturan bingkai/mahkota/emas ikut berubah seketika
     try {
@@ -1202,19 +1544,28 @@
 
   function pasangBarTabelGuru() {
     if (typeof state === 'undefined' || !state) return;
+    const panelInner = document.querySelector('#toolbarCollapsiblePanel .toolbar-collapsible-inner');
     const host = document.getElementById('mainApp');
     const ws = document.getElementById('workspace');
-    if (!host || !ws) return;
+    if (!panelInner && (!host || !ws)) return;
     const jmlArsip = (state.arsipSemester || []).length;
     let bar = document.getElementById('v295GuruSemBar');
     if (jmlArsip === 0) {
       if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+      if (typeof window.perbaruiLabelToolbarMenu === 'function') window.perbaruiLabelToolbarMenu();
       return;
     }
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'v295GuruSemBar';
       bar.className = 'v295-guru-sem-bar no-print';
+    }
+    // v3.0.0: pindahkan bar Room ke dalam menu lipat agar ruang tabel di HP lebih lega
+    if (panelInner) {
+      if (bar.parentNode !== panelInner || panelInner.firstElementChild !== bar) {
+        panelInner.insertBefore(bar, panelInner.firstChild);
+      }
+    } else if (host && ws && bar.parentNode !== host) {
       host.insertBefore(bar, ws);
     }
     const mode = modeTabelGuru();
@@ -1235,6 +1586,7 @@
       b.addEventListener('click', function () { setModeTabelGuru(t.key); });
       bar.appendChild(b);
     });
+    if (typeof window.perbaruiLabelToolbarMenu === 'function') window.perbaruiLabelToolbarMenu();
   }
 
   let _sudahNotifDedup = false;
@@ -1250,6 +1602,12 @@
           _sudahNotifDedup = true;
           showToast('🧹 ' + dedup.removed.length + ' surah ganda dibersihkan dari Sem 2 (nilai Sem 1 aman).', 'online');
         }
+      }
+    } catch (e) {}
+    try {
+      const syncRes = syncExtraToSurahs(state);
+      if (syncRes && syncRes.changed && typeof saveState === 'function') {
+        saveState(true);
       }
     } catch (e) {}
     try { pasangBarTabelGuru(); } catch (e) { /* halaman tanpa workspace */ }
@@ -1854,9 +2212,17 @@
     hookRenderTabel: hookRenderTabel,
     modeTabelGuru: modeTabelGuru,
     hitungStatusTuntasRoomMurid: hitungStatusTuntasRoomMurid,
+    normalisasiNamaSurahUniversal: normalisasiNamaSurahUniversal,
+    parseRentangAyatUniversal: parseRentangAyatUniversal,
+    gabungIntervalAyat: gabungIntervalAyat,
+    intervalMencakupPenuh: intervalMencakupPenuh,
+    syncExtraToSurahs: syncExtraToSurahs,
+    hitungSurahEkstraBelumMasuk: hitungSurahEkstraBelumMasuk,
     esc: v95esc
   };
   window.hitungStatusTuntasRoomMurid = hitungStatusTuntasRoomMurid;
+  window.syncExtraToSurahs = syncExtraToSurahs;
+  window.hitungSurahEkstraBelumMasuk = hitungSurahEkstraBelumMasuk;
 
   // Fungsi global yang dipanggil dari onclick (panel guru & wizard)
   window.bukaManajemenSemester = panel;

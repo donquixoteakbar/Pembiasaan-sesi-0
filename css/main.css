@@ -2131,10 +2131,31 @@ body.fullscreen-mode .ro-banner {
   padding: 6px 9px;
 }
 
+.toolbar-room-badge {
+  display: none;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #cffafe;
+  color: #155e75;
+  border: 1px solid #67e8f9;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.toolbar-room-badge.hidden {
+  display: none !important;
+}
+
 @media (max-width: 480px) {
-  /* Layar sempit: tombol menu cukup ikon ☰, label teks disembunyikan agar tidak terpotong */
-  .toolbar-top-flow .toolbar-toggle-label span + span {
+  /* Layar sempit: sembunyikan teks panjang menu, tetap tampilkan ikon ☰ + badge room ringkas */
+  .toolbar-top-flow .toolbar-toggle-label #toolbarToggleText {
     display: none;
+  }
+  .toolbar-top-flow .toolbar-room-badge:not(.hidden) {
+    display: inline-flex;
   }
 }
 
@@ -2147,10 +2168,17 @@ body.fullscreen-mode .ro-banner {
   background: var(--th-surah);
 }
 
-/* --- 2. Tab Room (Sem 1 / Sem 2 / Semua): aksen biru-cyan senada header tabel --- */
+/* --- 2. Tab Room (Sem 1 / Sem 2 / Semua): di dalam menu lipat, aksen biru-cyan --- */
 .v295-guru-sem-bar {
   gap: 6px;
   padding: 6px 8px;
+}
+
+#toolbarCollapsiblePanel .v295-guru-sem-bar {
+  margin: 0 0 6px 0;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
 }
 
 .v295-guru-sem-bar .v295-btn-mode {

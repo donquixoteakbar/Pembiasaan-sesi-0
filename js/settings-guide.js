@@ -417,10 +417,12 @@ async function tambahSurahManual() {
     name,
     ranges
   });
+  const syncRes = (typeof window.syncExtraToSurahs === 'function') ? window.syncExtraToSurahs(state) : null;
   renderTabel();
   await saveState(false);
   bukaSetelanSurah();
-  showToast(`✅ Surah ${name} ditambahkan!`);
+  const extraInfo = syncRes && syncRes.promoted > 0 ? ` (${syncRes.promoted} nilai ekstra tersinkron)` : '';
+  showToast(`✅ Surah ${name} ditambahkan!${extraInfo}`);
 }
 
 function editBlokSurah(surahId) {
@@ -457,10 +459,12 @@ async function simpanEditSurah(surahId) {
   if (s.pulihan && !/^Surat Pulihan\s*\(/.test(namaBaru)) {
     delete s.pulihan;
   }
+  const syncRes = (typeof window.syncExtraToSurahs === 'function') ? window.syncExtraToSurahs(state) : null;
   renderTabel();
   await saveState(false);
   bukaSetelanSurah();
-  showToast(`✅ Surah "${namaBaru}" berhasil diperbarui.`, 'online');
+  const extraInfo = syncRes && syncRes.promoted > 0 ? ` (${syncRes.promoted} nilai ekstra tersinkron)` : '';
+  showToast(`✅ Surah "${namaBaru}" berhasil diperbarui.${extraInfo}`, 'online');
 }
 
 async function geserSurah(idx, dir) {
@@ -575,13 +579,15 @@ async function terapkanPresetUmmi(juzNum, mode) {
     state.surahs = [...(state.surahs || []), ...bersih];
   }
 
+  const syncRes = (typeof window.syncExtraToSurahs === 'function') ? window.syncExtraToSurahs(state) : null;
   renderTabel();
   await saveState(false);
   bukaSetelanSurah();
+  const extraInfo = syncRes && syncRes.promoted > 0 ? ` • ${syncRes.promoted} nilai ekstra tersinkron` : '';
   if (dilewati.length > 0) {
-    showToast(`✅ ${bersih.length} surah dimuat (${dilewati.length} dilewati agar tidak duplikat).`, 'online');
+    showToast(`✅ ${bersih.length} surah dimuat (${dilewati.length} dilewati agar tidak duplikat).${extraInfo}`, 'online');
   } else {
-    showToast(`✅ ${bersih.length} surah Juz ${juzNum} berhasil dimuat!`);
+    showToast(`✅ ${bersih.length} surah Juz ${juzNum} berhasil dimuat!${extraInfo}`);
   }
 }
 
