@@ -219,8 +219,8 @@
   animation: avb-spin-rev 16s linear infinite;
 }
 .avb-bulan_lavender .avb-d1 { animation: avb-ambang 3.5s ease-in-out infinite; }
-.avb-bulan_lavender .avb-d2 { margin-left: calc(var(--avb-r) * -0.8); margin-top: calc(var(--avb-r) * 0.6); animation: avb-kedip 2.2s ease-in-out infinite; }
-.avb-bulan_lavender .avb-d3 { margin-left: calc(var(--avb-r) * 0.8); margin-top: calc(var(--avb-r) * -0.5); animation: avb-kedip 2.8s ease-in-out infinite 1s; }
+.avb-bulan_lavender .avb-d2 { margin-left: calc(var(--avb-r) * -1.12); margin-top: calc(var(--avb-r) * 0.58); animation: avb-kedip 2.2s ease-in-out infinite; }
+.avb-bulan_lavender .avb-d3 { margin-left: calc(var(--avb-r) * 1.12); margin-top: calc(var(--avb-r) * -0.52); animation: avb-kedip 2.8s ease-in-out infinite 1s; }
 
 /* 5. PETIR BADAI */
 .avb-petir_storm .avb-ring {
@@ -273,7 +273,6 @@
 }
 .avb-raja_karisma .avb-d1 { animation: avb-ambang 3.6s ease-in-out infinite; }
 .avb-raja_karisma .avb-d2 { animation: avb-orbit 5.5s linear infinite, avb-kilau 2s ease-in-out infinite; }
-.avb-raja_karisma .avb-d3 { animation: avb-orbit-rev 5.5s linear infinite, avb-kilau 2.5s ease-in-out infinite 0.5s; }
 
 /* 10. MAHKOTA RATU */
 .avb-ratu_anggun .avb-ring {

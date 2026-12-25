@@ -5,13 +5,39 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.0';
-const APP_RELEASE_DATETIME = '25 Desember 2026 • Pukul 22:16 WIB';
+const APP_VERSION = '3.0.1';
+const APP_RELEASE_DATETIME = '26 Desember 2026 • Pukul 00:39 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.0 (Rilis Terbaru)',
+    ver: 'Versi 3.0.1 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '⬇️ FITUR UNDUH TANDA TANGAN (PNG) — GURU: menambahkan tombol "⬇️ Unduh" di bagian "1. Tanda Tangan Guru Pembimbing" pada modal Tanda Tangan Laporan Resmi (sejajar rapi dengan Gambar di Layar, Unggah Foto TTD, dan tombol Hapus)',
+      '⬇️ FITUR UNDUH TANDA TANGAN (PNG) — KEPSEK / MUDIR: menambahkan tombol "⬇️ Unduh" di bagian "2. Tanda Tangan Kepala Sekolah / Mudir" pada modal Tanda Tangan Laporan Resmi (menggunakan ttdKepsek lokal atau cache lembaga)',
+      '💾 UNDUH PNG TRANSPARAN & KOMPATIBEL ANDROID / WEBVIEW: menambahkan helper sanitasiNamaFileTTD(), dataUrlKeBlobPNG(), dan unduhGambarTTD() dengan nama file jelas (TTD_Guru_<nama_atau_kelas>.png & TTD_Kepsek_<nama_atau_kelas>.png), mempertahankan transparansi asli PNG (decode base64 langsung tanpa re-encode; konversi kanvas transparan untuk format lain), serta memakai Blob URL + fallback data URL langsung untuk Chrome Android & WebView',
+      '🔒 STATUS NONAKTIF AMAN TOMBOL UNDUH TTD: bila tanda tangan guru/kepala sekolah belum tersedia, tombol Unduh tampil redup (aria-disabled="true", kursor not-allowed) dan menampilkan toast peringatan singkat saat diketuk',
+      '🖼️ PERAPIAN ORNAMEN BINGKAI BULAN LAVENDER: menghapus bintang putih ke-3 (avb-d4) yang sebelumnya tepat di tengah wajah foto profil, serta menggeser dua bintang samping (avb-d2 & avb-d3) ke luar keliling ring (-1.12r / +1.12r)',
+      '👑 PERAPIAN ORNAMEN BINGKAI MAHKOTA RATU: menghapus kedua permata pink (gem_pink) yang menutupi tengah foto profil, menyisakan tiara di atas dan 1 permata rosa mengorbit rapi di tepi luar ring (avb-d2)',
+      '👑 PERAPIAN ORNAMEN BINGKAI MAHKOTA RAJA: menghapus kedua diamond merah (gem_ruby) yang menutupi tengah foto profil (termasuk aturan CSS .avb-d3 yang tidak lagi terpakai), menyisakan mahkota emas di atas dan 1 permata safir mengorbit rapi di tepi luar ring (avb-d2)',
+      '✨ BINGKAI LAIN TETAP UTUH: 7 bingkai lainnya (Sakura Haru, Sayap Peri, Mutiara Rosa, Petir Badai, Api Naga, Baja Perang, Matahari Emas) tidak diubah sama sekali',
+      '⛶ AUTO FULLSCREEN SAAT MASUK / KEMBALI KE TABEL PENILAIAN: menambahkan helper global aktifkanFullscreenOtomatis() dengan pengecekan !document.fullscreenElement (serta webkit/ms prefix fallback) yang dibungkus try/catch agar aman di browser/WebView; otomatis dipanggil pada masukKeAplikasi() dan fokusKeTabel()',
+      '🗓️ SEMBUNYIKAN STRIP "Hari Libur (Guru) | Rekap ..." DARI ATAS TABEL: menyembunyikan .v292-strip di dalam #sheet saat tampilan layar normal (.sheet:not(.exporting) .v292-strip) agar ruang penilaian murid lebih lega, sementara tampilan ekspor JPG/PDF (.sheet.exporting) tetap menyertakan strip tersebut',
+      '☰ PINDAHKAN STRIP HARI LIBUR & REKAP KE MENU LIPAT: menampilkan salinan interaktif #v292StripRekapMenu di dalam panel menu tersembunyi (#toolbarCollapsiblePanel .toolbar-collapsible-inner); mengetuk strip ini langsung membuka Kalender & Hari Libur sehingga fitur dan data tetap utuh',
+      '🧭 HAPUS TAB "Kalender" DARI NAVIGASI BAWAH: menghapus tombol tab Kalender dari bilah .bottom-nav karena akses kalender/pilih tanggal sudah tersedia lewat tombol tanggal "📅 Hari Ini (...)" di atas tabel',
+      '⚖️ NAVIGASI BAWAH 4 TAB SIMETRIS: merapikan bilah bawah untuk 4 tombol tersisa (Tabel, Simak, Bagikan, Setelan) dengan flex: 1 1 0, min-width: 0, tinggi minimal 48px, jarak antar tombol seimbang, dan label proporsional',
+      '📏 KOMPAKSI BARIS KONTROL TANGGAL & MENU ATAS: memperkecil padding .toolbar-strip (4px 6px), jarak antar tombol (.toolbar-top-flow gap 4px), tinggi/lebar tombol ◀ dan ▶ (34×34px), serta tinggi tombol "Hari Ini (...)" (34px, font 11.5px) agar area penilaian murid lebih lega',
+      '🛠️ PERBAIKAN TUMPANG TINDIH TOMBOL "≡ Sem 2 ▼": menambahkan kelas .toolbar-toggle-ico dengan flex-shrink: 0, overflow: visible, gap 5px, serta ukuran badge room lebih ramping (padding 1px 6px, font 10px) agar ikon ☰, pill room, dan panah ▾ selalu sejajar rapi tanpa terpotong atau tertindih di layar HP sempit 360–420px'
+    ],
+    simplified: [
+      'Versi aplikasi dinaikkan dari 3.0.0 menjadi 3.0.1 (aturan desimal MAJOR.MINOR.PATCH) dengan waktu rilis lengkap: 26 Desember 2026 • Pukul 00:39 WIB',
+      'Seluruh riwayat versi sebelumnya (Versi 3.0.0, 2.9.10, dan versi lebih lama) dipertahankan utuh di modal Riwayat Versi Aplikasi',
+      'Sinkronisasi cache-busting ?v=3.0.1 di index.html, wali.html, lihat.html, manifest.json, js/header-anims.js (ASSET_VER = 3.0.1), #welcomeVerLabel (3.0.1), dan Service Worker sw.js (CACHE_NAME = jurnal-hafalan-v3.0.1)'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.0',
+    date: '25 Desember 2026 • Pukul 22:16 WIB',
     added: [
       '🔄 SINKRONISASI OTOMATIS extraSetoran → TABEL SURAH UTAMA (UNIVERSAL): saat surah baru ditambahkan, rentang ayat diubah, surah dipindah antar semester, data lama dimuat/direstore, atau setoran ekstra dicatat, hafalan murid di extraSetoran dicocokkan otomatis berdasarkan nomor surah (surahNum) atau nama yang dinormalisasi (abaikan spasi, strip, apostrof & variasi ejaan)',
       '📐 ATURAN CAKUPAN PENUH & AMAN TANPA TIMPA: beberapa entri extraSetoran untuk surah yang sama digabung interval ayatnya (mendukung format seperti "1-10", "5", maupun "1-selesai"), dan hanya mengisi kolom tabel jika SELURUH rentang ayat kolom tercakup penuh; nilai manual guru tidak pernah ditimpa, serta proses bersifat idempoten tanpa duplikasi riwayat',

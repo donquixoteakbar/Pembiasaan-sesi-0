@@ -721,7 +721,7 @@ input, textarea, select, [contenteditable="true"], .selectable-text {
 .toolbar-strip {
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  padding: 5px 8px;
+  padding: 4px 6px;
   flex-shrink: 0;
   overflow-x: hidden;
 }
@@ -2112,37 +2112,92 @@ body.fullscreen-mode .ro-banner {
 /* TOOLBAR TANGGAL SATU ALUR & NAVIGASI BAWAH KOMPAK         */
 /* ========================================================= */
 
-/* --- 1. Baris atas toolbar: ◀ Hari Ini ▶ + tombol menu (selalu terlihat, satu alur) --- */
+/* --- 1. Baris atas toolbar: ◀ Hari Ini ▶ + tombol menu (ringkas, tanpa tumpang tindih di 360–420px) --- */
 .toolbar-top-flow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
 }
 
 .toolbar-top-flow .date-switcher {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  gap: 4px;
+}
+
+.toolbar-top-flow .btn-date-nav {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toolbar-top-flow .btn-date-label {
+  height: 34px;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  line-height: 1.1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .toolbar-top-flow .toolbar-toggle-btn {
   width: auto;
   flex: 0 0 auto;
-  min-height: 40px;
-  padding: 6px 9px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  gap: 5px;
+  font-size: 11.5px;
+}
+
+.toolbar-top-flow .toolbar-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.toolbar-toggle-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.toolbar-top-flow .toolbar-toggle-chevron {
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .toolbar-room-badge {
   display: none;
   align-items: center;
-  padding: 2px 7px;
+  justify-content: center;
+  padding: 1px 6px;
   border-radius: 99px;
   background: #cffafe;
   color: #155e75;
   border: 1px solid #67e8f9;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .toolbar-room-badge.hidden {
@@ -2150,13 +2205,38 @@ body.fullscreen-mode .ro-banner {
 }
 
 @media (max-width: 480px) {
-  /* Layar sempit: sembunyikan teks panjang menu, tetap tampilkan ikon ☰ + badge room ringkas */
+  /* Layar sempit: sembunyikan teks panjang menu, tampilkan ikon ☰ + pill room ringkas yang rapi */
   .toolbar-top-flow .toolbar-toggle-label #toolbarToggleText {
     display: none;
   }
   .toolbar-top-flow .toolbar-room-badge:not(.hidden) {
     display: inline-flex;
   }
+}
+
+/* v3.0.1: Strip Hari Libur & Rekap disembunyikan dari layar utama tabel (tetap ada di menu ☰ & ekspor JPG/PDF) */
+.sheet:not(.exporting) .v292-strip {
+  display: none !important;
+}
+
+.v292-strip-menu {
+  width: 100%;
+  margin: 0 !important;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 5px 7px;
+  line-height: 1.35;
+}
+
+.v292-strip-menu:active {
+  transform: scale(0.99);
+  background: var(--th-surah);
 }
 
 .btn-date-nav {
@@ -2292,16 +2372,22 @@ td.pct-cell .pct-text {
 }
 
 .bottom-nav {
-  padding: 4px 4px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px;
   padding-bottom: max(4px, env(safe-area-inset-bottom));
   box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
 }
 
 .nav-item {
-  min-height: 50px;
-  padding: 4px 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 4px;
   transition: background 0.15s, color 0.15s;
 }
 
-.nav-ico { font-size: 16px; }
-.nav-lbl { font-size: 9.5px; letter-spacing: 0.2px; }
+.nav-ico { font-size: 17px; }
+.nav-lbl { font-size: 10px; letter-spacing: 0.2px; }

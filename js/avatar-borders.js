@@ -78,13 +78,13 @@ const AVB_DECO_MAP = {
   sakura_haru:    ['petal', 'petal', 'petal', 'petal'],
   peri_ungu:      ['wing', 'wing', 'spark', 'spark'],
   mutiara_rosa:   ['pearl', 'pearl', 'pearl', 'gem_pink'],
-  bulan_lavender: ['moon', 'star4', 'star4', 'star4'],
+  bulan_lavender: ['moon', 'star4', 'star4'],
   petir_storm:    ['bolt', 'bolt', 'spark'],
   api_naga:       ['flame', 'ember', 'ember', 'ember', 'ember'],
   baja_perang:    ['spark', 'spark'],
   matahari_emas:  ['sun', 'spark', 'spark'],
-  raja_karisma:   ['crown', 'gem_ruby', 'gem_safir', 'gem_ruby'],
-  ratu_anggun:    ['tiara', 'gem_pink', 'gem_rosa', 'gem_pink']
+  raja_karisma:   ['crown', 'gem_safir'],
+  ratu_anggun:    ['tiara', 'gem_rosa']
 };
 
 function cariBingkai(borderId) {

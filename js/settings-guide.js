@@ -779,17 +779,19 @@ async function simpanLabelLegenda() {
 // 5. SETELAN TANDA TANGAN DIGITAL & FOTO TTD TRANSPARAN
 // ==========================================
 function bukaSetelanTandaTangan() {
+  const ttdGuruActive = localMedia.ttdGuru || '';
   const ttdKepsekActive = localMedia.ttdKepsek || (lembagaMetaCache && lembagaMetaCache.ttdKepsek) || '';
   showModal('✍️ Tanda Tangan Laporan Resmi', `
     <div class="card">
       <b style="font-size:13px; color:var(--green); display:block; margin-bottom:6px;">1. Tanda Tangan Guru Pembimbing</b>
       <div style="text-align:center; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; min-height:60px;">
-        ${localMedia.ttdGuru ? `<img src="${localMedia.ttdGuru}" style="max-height:56px;" alt="TTD Guru">` : '<small style="color:#94a3b8;">Belum ada tanda tangan guru</small>'}
+        ${ttdGuruActive ? `<img src="${ttdGuruActive}" style="max-height:56px;" alt="TTD Guru">` : '<small style="color:#94a3b8;">Belum ada tanda tangan guru</small>'}
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="btn-small" style="flex:1;" onclick="bukaKanvasTTD('ttdGuru', 'Tanda Tangan Guru')">✍️ Gambar di Layar</button>
-        <button type="button" class="btn-small alt" style="flex:1;" onclick="document.getElementById('inpTtdGuruFile').click()">🖼️ Unggah Foto TTD</button>
-        ${localMedia.ttdGuru ? `<button type="button" class="btn-small danger" onclick="hapusTTD('ttdGuru')">🗑️</button>` : ''}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn-small" style="flex:1 1 115px; min-height:40px;" onclick="bukaKanvasTTD('ttdGuru', 'Tanda Tangan Guru')">✍️ Gambar di Layar</button>
+        <button type="button" class="btn-small alt" style="flex:1 1 115px; min-height:40px;" onclick="document.getElementById('inpTtdGuruFile').click()">🖼️ Unggah Foto TTD</button>
+        <button type="button" class="btn-small alt" style="min-height:40px; padding:0 10px;${ttdGuruActive ? '' : ' opacity:0.52; cursor:not-allowed;'}" aria-disabled="${ttdGuruActive ? 'false' : 'true'}" title="Unduh Tanda Tangan Guru (PNG)" onclick="unduhGambarTTD('ttdGuru')">⬇️ Unduh</button>
+        ${ttdGuruActive ? `<button type="button" class="btn-small danger" style="min-height:40px; padding:0 10px;" title="Hapus TTD Guru" onclick="hapusTTD('ttdGuru')">🗑️</button>` : ''}
         <input type="file" id="inpTtdGuruFile" accept="image/*" class="hidden" onchange="prosesGambarTandaTangan(event, 'ttdGuru', bukaSetelanTandaTangan)">
       </div>
     </div>
@@ -799,18 +801,135 @@ function bukaSetelanTandaTangan() {
       <div style="text-align:center; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; min-height:60px;">
         ${ttdKepsekActive ? `<img src="${ttdKepsekActive}" style="max-height:56px;" alt="TTD Kepsek">` : '<small style="color:#94a3b8;">Belum ada tanda tangan kepala sekolah</small>'}
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="btn-small" style="flex:1;" onclick="bukaKanvasTTD('ttdKepsek', 'Tanda Tangan Kepala Sekolah')">✍️ Gambar di Layar</button>
-        <button type="button" class="btn-small alt" style="flex:1;" onclick="document.getElementById('inpTtdKepsekFile').click()">🖼️ Unggah Foto TTD</button>
-        ${localMedia.ttdKepsek ? `<button type="button" class="btn-small danger" onclick="hapusTTD('ttdKepsek')">🗑️</button>` : ''}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn-small" style="flex:1 1 115px; min-height:40px;" onclick="bukaKanvasTTD('ttdKepsek', 'Tanda Tangan Kepala Sekolah')">✍️ Gambar di Layar</button>
+        <button type="button" class="btn-small alt" style="flex:1 1 115px; min-height:40px;" onclick="document.getElementById('inpTtdKepsekFile').click()">🖼️ Unggah Foto TTD</button>
+        <button type="button" class="btn-small alt" style="min-height:40px; padding:0 10px;${ttdKepsekActive ? '' : ' opacity:0.52; cursor:not-allowed;'}" aria-disabled="${ttdKepsekActive ? 'false' : 'true'}" title="Unduh Tanda Tangan Kepala Sekolah (PNG)" onclick="unduhGambarTTD('ttdKepsek')">⬇️ Unduh</button>
+        ${localMedia.ttdKepsek ? `<button type="button" class="btn-small danger" style="min-height:40px; padding:0 10px;" title="Hapus TTD Kepala Sekolah" onclick="hapusTTD('ttdKepsek')">🗑️</button>` : ''}
         <input type="file" id="inpTtdKepsekFile" accept="image/*" class="hidden" onchange="prosesGambarTandaTangan(event, 'ttdKepsek', bukaSetelanTandaTangan)">
       </div>
     </div>
     <p style="font-size:11px; color:var(--muted); margin:0;">
-      * Tanda tangan otomatis tersinkron ke Cloud &amp; tampil pada Laporan JPG/PDF maupun Piagam Mumtaz.
+      * Tanda tangan otomatis tersinkron ke Cloud &amp; tampil pada Laporan JPG/PDF maupun Piagam Mumtaz. Tombol Unduh menyimpan file PNG asli/transparan.
     </p>
   `, { onBack: () => bukaPengaturan() });
 }
+
+function sanitasiNamaFileTTD(teks, fallback) {
+  const bersih = String(teks || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return bersih || fallback;
+}
+
+function dataUrlKeBlobPNG(dataUrl) {
+  return new Promise((resolve, reject) => {
+    try {
+      const s = String(dataUrl || '');
+      if (/^data:image\/png;base64,/i.test(s)) {
+        const b64 = s.split(',')[1] || '';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        resolve(new Blob([bytes], { type: 'image/png' }));
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth || img.width || 340;
+          c.height = img.naturalHeight || img.height || 140;
+          const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0);
+          if (typeof c.toBlob === 'function') {
+            c.toBlob(blob => {
+              if (blob) resolve(blob);
+              else reject(new Error('Gagal mengonversi tanda tangan ke PNG.'));
+            }, 'image/png');
+          } else {
+            const pngUrl = c.toDataURL('image/png');
+            const b64 = pngUrl.split(',')[1] || '';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            resolve(new Blob([bytes], { type: 'image/png' }));
+          }
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = function () { reject(new Error('Gambar tanda tangan gagal dimuat.')); };
+      img.src = s;
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function unduhGambarTTD(mediaKey) {
+  const isGuru = mediaKey === 'ttdGuru';
+  const src = isGuru
+    ? (localMedia.ttdGuru || '')
+    : (localMedia.ttdKepsek || (lembagaMetaCache && lembagaMetaCache.ttdKepsek) || '');
+  if (!src) {
+    showToast(isGuru
+      ? '⚠️ Tanda tangan guru belum tersedia.'
+      : '⚠️ Tanda tangan kepala sekolah belum tersedia.');
+    return;
+  }
+
+  const labelRaw = isGuru
+    ? (state.guru || state.kelas || 'Guru')
+    : (state.kelas || state.sekolah || 'Kepsek');
+  const fileName = (isGuru ? 'TTD_Guru_' : 'TTD_Kepsek_') + sanitasiNamaFileTTD(labelRaw, isGuru ? 'Guru' : 'Kepsek') + '.png';
+
+  try {
+    const blob = await dataUrlKeBlobPNG(src);
+    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+      window.navigator.msSaveOrOpenBlob(blob, fileName);
+    } else if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+      }, 1500);
+    } else {
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+    }
+    showToast(`⬇️ Tanda tangan diunduh (${fileName}).`, 'online');
+  } catch (err) {
+    // Fallback langsung dari data URL (Chrome Android / WebView tertentu)
+    try {
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = fileName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+      showToast(`⬇️ Mengunduh tanda tangan (${fileName})...`, 'online');
+    } catch (e2) {
+      showToast('⚠️ Gagal mengunduh tanda tangan. Coba lagi.', 'error');
+    }
+  }
+}
+window.unduhGambarTTD = unduhGambarTTD;
 
 function bukaKanvasTTD(mediaKey, title) {
   showModal(`✍️ ${title}`, `

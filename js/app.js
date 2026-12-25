@@ -256,10 +256,26 @@ function initDraggableFocusExit() {
   }
 }
 
+function aktifkanFullscreenOtomatis() {
+  try {
+    const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    if (isNativeFs) return;
+    const el = document.documentElement;
+    if (!el) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (typeof req === 'function') {
+      const p = req.call(el);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  } catch (e) { /* abaikan bila browser/WebView menolak fullscreen otomatis */ }
+}
+window.aktifkanFullscreenOtomatis = aktifkanFullscreenOtomatis;
+
 function masukKeAplikasi() {
   document.getElementById('setupScreen').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
+  aktifkanFullscreenOtomatis();
 
   const roBanner = document.getElementById('readOnlyBanner');
   const roText = document.getElementById('readOnlyBannerText');
@@ -385,6 +401,7 @@ function geserTanggal(deltaDays) {
 
 function fokusKeTabel() {
   tutupModal();
+  aktifkanFullscreenOtomatis();
   const wrap = document.getElementById('workspace');
   if (wrap) wrap.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }

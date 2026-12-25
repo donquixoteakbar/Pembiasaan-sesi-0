@@ -215,11 +215,33 @@
     const pD = currentDate.split('-');
     const rekap = v292RekapBulan(parseInt(pD[0], 10), parseInt(pD[1], 10) - 1);
     const chipCls = st.status === 'libur' ? 'v292-chip-libur' : (st.status === 'jamkosong' ? 'v292-chip-jamkosong' : (st.jenis === 'ganti' ? 'v292-chip-ganti' : 'v292-chip-efektif'));
-
-    strip.innerHTML =
+    const stripHTML =
       '<span class="v292-chip ' + chipCls + '">' + escapeHTML(v292LabelStatus(st, currentDate)) + '</span>' +
       '<span style="color:#64748b;">|</span>' +
       '<span>Rekap ' + V292_BULAN_PDK[parseInt(pD[1], 10) - 1] + ' ' + pD[0] + ': <b>' + rekap.efektif + '</b> hari efektif &bull; <b>' + rekap.libur + '</b> libur &bull; <b>' + rekap.jamkosong + '</b> jam kosong</span>';
+
+    // Salinan di dalam #sheet hanya muncul saat ekspor JPG/PDF (.sheet.exporting)
+    strip.innerHTML = stripHTML;
+
+    // v3.0.1: tampilkan strip Hari Libur & Rekap di dalam panel menu tersembunyi (☰)
+    const panelInner = document.querySelector('#toolbarCollapsiblePanel .toolbar-collapsible-inner');
+    if (panelInner) {
+      let menuStrip = document.getElementById('v292StripRekapMenu');
+      if (!menuStrip) {
+        menuStrip = document.createElement('button');
+        menuStrip.id = 'v292StripRekapMenu';
+        menuStrip.type = 'button';
+        menuStrip.className = 'v292-strip v292-strip-menu no-print';
+        menuStrip.title = 'Ketuk untuk membuka Kalender & Hari Libur';
+        menuStrip.addEventListener('click', function () {
+          if (typeof bukaKalenderRekap === 'function') bukaKalenderRekap();
+        });
+        panelInner.appendChild(menuStrip);
+      } else if (menuStrip.parentNode !== panelInner) {
+        panelInner.appendChild(menuStrip);
+      }
+      menuStrip.innerHTML = stripHTML;
+    }
   }
 
   const _v292RenderTabelAsli = window.renderTabel;
