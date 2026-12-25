@@ -326,10 +326,12 @@ async function hydrateLocalMediaFromState(targetState = state) {
 // v2.9.11 PERBAIKAN "KIRIM KE CLOUD MACET":
 //   1. AbortController + timeout 22 detik pada SEMUA fetch → toast/loading tidak
 //      pernah menggantung selamanya; error timeout selalu tampil.
-//   2. Payload state > ~900 KB dikompresi gzip (CompressionStream) + base64
-//      sehingga arsipSemester ~677 KB & customMediaSync ~112 KB tidak lagi
-//      menabrak batas baris D1/Worker (~1 MB). Data lokal TIDAK dihapus;
-//      dekompresi otomatis dilakukan saat load (app utama, wali.html, lihat.html).
+//   2. Payload state besar > ~900 KB dikompresi gzip (CompressionStream):
+//      LEVEL-1 = field arsipSemester (~677 KB) dipindah ke arsipSemesterGz sehingga
+//      state tetap JSON polos (100% kompatibel dgn semua klien); LEVEL-2 (ekstrem)
+//      = seluruh state dibungkus {__gz} TAPI identitas (syncId/kodeLembaga/kelas/guru/
+//      sekolah/pin/allowPeerView/media) dipertahankan agar protokol Worker sama tetap valid.
+//      Data lokal TIDAK pernah dihapus; dekompresi otomatis saat load.
 //   3. Media (foto/TTD/logo) hanya di-re-encode saat benar-benar berubah
 //      (penanda mediaSyncKotor + flag media_synced_once_*) — sinkronisasi teks
 //      biasa tidak memproses ulang media.
@@ -374,11 +376,12 @@ async function dekompresTeksGzip(b64) {
   return new TextDecoder().decode(buf);
 }
 
-// Siapkan state untuk dikirim. Strategi v2.9.11 aman untuk SEMUA klien:
-// bila JSON state > ~900 KB ( mendekati batas baris D1/Worker ), HANYA field arsipSemester
-// (biasanya ~677 KB) yang dikompresi gzip → dipindah ke field arsipSemesterGz, sementara
-// state.arsipSemester dikosongkan menjadi []. Kode lama (wali/lihat/dasbor) tetap membaca
-// history & capaian normal; kode baru membuka arsip otomatis lewat bacaStateDariServer().
+// LEVEL-1: siapkan state untuk dikirim. Bila JSON state > ~900 KB (mendekati batas
+// baris D1/Worker), HANYA field arsipSemester (biasanya ~677 KB) yang dikompresi
+// gzip → dipindah ke field arsipSemesterGz, sementara state.arsipSemester dikosongkan
+// menjadi []. State yang terkirim tetap JSON polos berisi semua identitas, sehingga
+// kode lama (wali/lihat/dasbor) tetap membaca history & capaian normal; kode baru
+// membuka arsip otomatis lewat bacaStateDariServer().
 async function siapkanStateUntukKirim(stateObj) {
   try {
     const teks = JSON.stringify(stateObj);
@@ -396,6 +399,37 @@ async function siapkanStateUntukKirim(stateObj) {
     return keluar;
   } catch (e) {
     return stateObj; // gagal kompresi → kirim polos seperti sebelumnya
+  }
+}
+
+// LEVEL-2 (kasus ekstrem): bungkus SELURUH state menjadi {__gz:1,...},
+// tetapi pertahankan field identitas yang dibaca Worker (syncId, kodeLembaga,
+// kelas, guru, sekolah, pin, allowPeerView, media) supaya protokol Worker yang
+// sama tetap berjalan tanpa perlu di-deploy ulang.
+async function bungkusStatePenuhGzip(stateObj) {
+  try {
+    const teks = JSON.stringify(stateObj);
+    if (typeof CompressionStream === 'undefined') return stateObj;
+    const b64 = await kompresTeksGzip(teks);
+    if (!b64 || b64.length >= teks.length) return stateObj;
+    const bungkus = {
+      __gz: 1,
+      alg: 'gzip',
+      data: b64,
+      // identitas yang dibaca Worker saat action save:
+      syncId: stateObj.syncId || '',
+      kodeLembaga: stateObj.kodeLembaga || '',
+      kelas: stateObj.kelas || '',
+      guru: stateObj.guru || '',
+      sekolah: stateObj.sekolah || '',
+      pin: stateObj.pin || '',
+      allowPeerView: stateObj.allowPeerView,
+      media: stateObj.media || undefined
+    };
+    console.info('[Cloud] State utuh (' + Math.round(teks.length / 1024) + ' KB) dikompresi gzip → ' + Math.round(b64.length / 1024) + ' KB (field identitas dipertahankan untuk Worker).');
+    return bungkus;
+  } catch (e) {
+    return stateObj;
   }
 }
 
@@ -421,6 +455,13 @@ async function cloudWorkerCall(bodyObj) {
   const body = Object.assign({}, bodyObj);
   if (body.state && typeof body.state === 'object') {
     body.state = await siapkanStateUntukKirim(body.state);
+    // Level-2: bila SETELAH kompresi arsip payload masih melewati ~950 KB,
+    // bungkus seluruh state (identitas dipertahankan agar Worker tetap valid).
+    try {
+      if (JSON.stringify(body.state).length > 950000) {
+        body.state = await bungkusStatePenuhGzip(body.state);
+      }
+    } catch (e) { /* lanjut kirim apa adanya */ }
   }
 
   const ctrl = new AbortController();
@@ -478,7 +519,7 @@ async function cloudUpsertRow(record) {
 }
 
 // Setara GET /get?sync_id=... → {sync_id, payload, updated_at} atau null jika belum ada
-// v2.9.11: payload besar terkompresi ({__gz:1,...}) dibuka otomatis di sini.
+// v2.9.11: payload besar terkompresi dibuka otomatis di sini.
 async function cloudGetRow(syncId) {
   const clean = String(syncId || '').trim().toUpperCase();
   if (!clean) return null;
