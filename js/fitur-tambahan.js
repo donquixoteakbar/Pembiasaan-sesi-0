@@ -814,7 +814,8 @@ async function simpanVersiSekarang(silent = false) {
         nMurid: (state.students || []).length
       }
     };
-    await cloudWorkerCall({
+    // v2.9.11: hasil save kini DIVERIFIKASI (sebelumnya HTTP 500 diam-diam dianggap sukses)
+    const hasilVersi = await cloudWorkerCall({
       action: 'save',
       syncId: 'VERSI_' + sid + '_' + slot,
       kodeLembaga: (state.kodeLembaga || '').toUpperCase(),
@@ -822,6 +823,9 @@ async function simpanVersiSekarang(silent = false) {
       allowPeer: false,
       state: snapshot
     });
+    if (!hasilVersi.res.ok || !hasilVersi.data || hasilVersi.data.ok === false) {
+      throw new Error(pesanErrorWorker(hasilVersi.res, hasilVersi.data, 'menyimpan versi'));
+    }
     await JurnalDB.set('versi_slot_' + sid, { slot });
     await JurnalDB.set('versi_terakhir_' + sid, { at: Date.now(), slot });
     if (!silent) showToast('🗃️ Versi data #' + slot + ' tersimpan di Cloud.', 'online');
@@ -850,12 +854,16 @@ async function bukaRiwayatVersiCloud() {
   if (!isCloudConfigured()) { showToast('Mode offline: URL Worker belum terpasang.', 'error'); return; }
 
   showLoading('Memuat riwayat versi dari Cloud...');
-  const hasil = await Promise.all(
-    Array.from({ length: VERSI_JUMLAH_SLOT }, (_, i) =>
-      cloudGetRow('VERSI_' + sid + '_' + (i + 1)).catch(() => null)
-    )
-  );
-  hideLoading();
+  let hasil = [];
+  try {
+    hasil = await Promise.all(
+      Array.from({ length: VERSI_JUMLAH_SLOT }, (_, i) =>
+        cloudGetRow('VERSI_' + sid + '_' + (i + 1)).catch(() => null)
+      )
+    );
+  } finally {
+    hideLoading(); // v2.9.11: layar loading SELALU tertutup walau fetch gagal/timeout
+  }
 
   const st = await muatStatusVersi().catch(() => null);
   const rows = hasil.map((row, i) => ({ row, slot: i + 1 })).filter(r => r.row && r.row.payload);
@@ -957,7 +965,8 @@ async function backupHarianSekarang(manual = false) {
       ...state,
       backupMeta: { at: Date.now(), ver: APP_VERSION, tipe: 'harian' }
     };
-    await cloudWorkerCall({
+    // v2.9.11: hasil save kini DIVERIFIKASI + payload besar otomatis terkompresi (via cloudWorkerCall)
+    const hasilBackup = await cloudWorkerCall({
       action: 'save',
       syncId: 'BACKUP_' + sid + '_' + ymdPadat(today),
       kodeLembaga: (state.kodeLembaga || '').toUpperCase(),
@@ -965,6 +974,9 @@ async function backupHarianSekarang(manual = false) {
       allowPeer: false,
       state: snapshot
     });
+    if (!hasilBackup.res.ok || !hasilBackup.data || hasilBackup.data.ok === false) {
+      throw new Error(pesanErrorWorker(hasilBackup.res, hasilBackup.data, 'menyimpan backup'));
+    }
     await JurnalDB.set('backup_terakhir_' + sid, { ymd: today, at: Date.now() });
     if (manual) showToast('💾 Backup harian ke Cloud selesai!', 'online');
     return true;
