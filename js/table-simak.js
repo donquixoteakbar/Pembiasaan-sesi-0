@@ -210,6 +210,22 @@ async function undoLastAction() {
 const MARK_CYCLE = ['', 'good', 'mid', 'bad', 'note'];
 const MARK_SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
 
+// v2.9.11: statistik kehadiran semester (H/S/I/A) per murid.
+// Memakai mesin v295 (hari libur dikecualikan) bila tersedia; jika tidak, hitung manual.
+function hitungKehadiranSemesterMurid(stId) {
+  const att = { H: 0, S: 0, I: 0, A: 0 };
+  try {
+    if (window.V295Semester && typeof window.V295Semester.hitungKehadiranBersih === 'function') {
+      return window.V295Semester.hitungKehadiranBersih(state, stId) || att;
+    }
+  } catch (e) { /* fallback manual di bawah */ }
+  Object.keys((state && state.history) || {}).forEach(ymd => {
+    const c = ((state.history[ymd] || {}).attendance || {})[stId];
+    if (c && att[c] !== undefined) att[c]++;
+  });
+  return att;
+}
+
 function renderTabel() {
   const table = document.getElementById('dataTable');
   if (!table) return;
@@ -283,6 +299,7 @@ function renderTabel() {
       const isMumtaz = (totalCols > 0 && item.done === totalCols);
       const isSilver = (!isMumtaz && item.pct >= 75);
       const att = attMap[st.id] || 'H';
+      const attSem = hitungKehadiranSemesterMurid(st.id);
       const stPhoto = getStudentPhotoSrc(st);
       const displayName = st.nickname ? st.nickname : st.name;
       const crownIcon = isMumtaz ? '👑 ' : isSilver ? '🥈 ' : '';
@@ -310,9 +327,16 @@ function renderTabel() {
             <span style="overflow:hidden; text-overflow:ellipsis;">${crownIcon}${escapeHTML(displayName)}</span>
           </div>
           <span class="nama-ekspor hidden">${isMumtaz ? '👑 ' : ''}${escapeHTML(st.name)}</span>
-          <div class="subtext">
-            <span class="att-badge att-${att}">${att}</span>
-            <span>${item.done}/${totalCols} tuntas</span>
+          <div class="subtext subtext-stats" title="Tuntas & kehadiran semester">
+            <span class="stt-seg stt-done">${item.done}/${totalCols}</span>
+            <span class="stt-sep">•</span>
+            <span class="stt-seg stt-h">H${attSem.H}</span>
+            <span class="stt-sep">•</span>
+            <span class="stt-seg stt-s">S${attSem.S}</span>
+            <span class="stt-sep">•</span>
+            <span class="stt-seg stt-i">I${attSem.I}</span>
+            <span class="stt-sep">•</span>
+            <span class="stt-seg stt-a">A${attSem.A}</span>
           </div>
         </td>
       `;
@@ -332,7 +356,7 @@ function renderTabel() {
       });
 
       tbodyHTML += `
-        <td class="pct-cell">
+        <td class="pct-cell${item.pct >= 100 ? ' pct-full' : ''}" title="Capaian: ${item.pct}%">
           <div class="pct-bar" style="width:${item.pct}%;"></div>
           <b class="pct-text" style="color:${isMumtaz ? '#b45309' : 'var(--ink)'};">${item.pct}%</b>
         </td>
