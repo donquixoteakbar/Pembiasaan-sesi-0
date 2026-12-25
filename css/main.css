@@ -2106,3 +2106,174 @@ body.fullscreen-mode .ro-banner {
   border-color: #dc2626;
   color: #ffffff;
 }
+
+/* ========================================================= */
+/* v2.9.11: PERAPIAN TABEL PENILAIAN MOBILE-FIRST,           */
+/* TOOLBAR TANGGAL SATU ALUR & NAVIGASI BAWAH KOMPAK         */
+/* ========================================================= */
+
+/* --- 1. Baris atas toolbar: ◀ Hari Ini ▶ + tombol menu (selalu terlihat, satu alur) --- */
+.toolbar-top-flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbar-top-flow .date-switcher {
+  flex: 1;
+  min-width: 0;
+}
+
+.toolbar-top-flow .toolbar-toggle-btn {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 6px 9px;
+}
+
+@media (max-width: 480px) {
+  /* Layar sempit: tombol menu cukup ikon ☰, label teks disembunyikan agar tidak terpotong */
+  .toolbar-top-flow .toolbar-toggle-label span + span {
+    display: none;
+  }
+}
+
+.btn-date-nav {
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn-date-nav:active {
+  transform: scale(0.94);
+  background: var(--th-surah);
+}
+
+/* --- 2. Tab Room (Sem 1 / Sem 2 / Semua): aksen biru-cyan senada header tabel --- */
+.v295-guru-sem-bar {
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.v295-guru-sem-bar .v295-btn-mode {
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.v295-guru-sem-bar .v295-btn-mode.aktif {
+  border-color: #0891b2;
+  background: #cffafe;
+  color: #155e75;
+  box-shadow: 0 1px 4px rgba(8, 145, 178, 0.22);
+}
+
+/* --- 3. Header tabel biru-cyan cerah, kontras teks jelas --- */
+.jurnal-table thead th {
+  letter-spacing: 0.2px;
+}
+
+.jurnal-table thead tr:first-child th.surah {
+  height: 28px;
+  font-size: 11.5px;
+  font-weight: 900;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.jurnal-table thead tr:nth-child(2) th {
+  top: 28px;
+  height: 36px;
+  font-weight: 800;
+}
+
+/* --- 4. Sticky kolom kiri (No & Nama Murid): solid, tanpa celah transparan / teks bertumpuk --- */
+.jurnal-table th.num-head,
+.jurnal-table td.num-cell,
+.jurnal-table th.name-head,
+.jurnal-table td.name-cell {
+  background-clip: padding-box;
+}
+
+.jurnal-table td.name-cell {
+  overflow: hidden;
+}
+
+.jurnal-table th.name-head,
+.jurnal-table td.name-cell {
+  border-right: 2px solid #7dd3fc;
+  box-shadow: 3px 0 6px -2px rgba(2, 132, 199, 0.22);
+}
+
+/* --- 5. Sel nilai hafalan: chip membulat halus, touch target tetap sel 44px --- */
+td.cell .mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1.5px solid transparent;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: transform 0.12s;
+}
+
+td.cell.good .mark { color: #15803d; border-color: #6ee7a0; }
+td.cell.mid  .mark { color: #1d4ed8; border-color: #7db1ff; }
+td.cell.bad  .mark { color: #be123c; border-color: #f8a0b2; }
+td.cell.note .mark { color: #475569; border-color: #cbd5e1; }
+
+td.cell:active .mark { transform: scale(0.9); }
+
+/* --- 6. Statistik 1 baris di bawah nama murid: 17/17 • H0 • S0 • I0 • A0 --- */
+.subtext {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtext .stt-seg { font-weight: 800; }
+.subtext .stt-done { color: var(--th-surah-ink); }
+.subtext .stt-h { color: #15803d; }
+.subtext .stt-s { color: #a16207; }
+.subtext .stt-i { color: #0369a1; }
+.subtext .stt-a { color: #be123c; }
+.subtext .stt-sep { color: var(--muted); padding: 0 1px; }
+
+/* --- 7. Kolom Capaian: emas kontras saat 100%, angka tidak terpotong --- */
+td.pct-cell {
+  padding: 2px 4px;
+}
+
+td.pct-cell.pct-full {
+  background: #fffbeb;
+}
+
+td.pct-cell.pct-full .pct-bar {
+  background: rgba(245, 158, 11, 0.32);
+}
+
+td.pct-cell .pct-text {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* --- 8. Area tabel diberi ruang bawah + navigasi bawah kompak & tetap di bawah --- */
+.table-wrap {
+  padding-bottom: 10px;
+}
+
+.bottom-nav {
+  padding: 4px 4px;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.nav-item {
+  min-height: 50px;
+  padding: 4px 2px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-ico { font-size: 16px; }
+.nav-lbl { font-size: 9.5px; letter-spacing: 0.2px; }
