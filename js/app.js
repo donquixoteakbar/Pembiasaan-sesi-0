@@ -271,6 +271,38 @@ function aktifkanFullscreenOtomatis() {
 }
 window.aktifkanFullscreenOtomatis = aktifkanFullscreenOtomatis;
 
+// v3.0.2: saat berada di mode penilaian (Tabel / Simak), ketuk tombol/kontrol apa pun
+// otomatis memicu fullscreen bila belum fullscreen (aman try/catch, abaikan input/select/textarea
+// serta tombol keluar fullscreen agar tidak konflik dengan keyboard HP atau tombol keluar).
+function pasangAutoFullscreenModePenilaian() {
+  if (window._autoFsListenerInstalled) return;
+  window._autoFsListenerInstalled = true;
+  document.addEventListener('click', (evt) => {
+    try {
+      const target = evt && evt.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('input, select, textarea, [contenteditable="true"], #btnExitFullscreenFloat')) return;
+      const ctrl = target.closest('button, a, .cell, .cell-head, .name-cell, .nav-item, .simak-btn, [role="button"]');
+      if (!ctrl) return;
+      const mainApp = document.getElementById('mainApp');
+      if (!mainApp || mainApp.classList.contains('hidden')) return;
+      const ov = document.getElementById('modalOverlay');
+      const modalOpen = !!(ov && ov.classList.contains('show'));
+      if (modalOpen) {
+        const titleEl = document.getElementById('modalTitle');
+        const titleTxt = titleEl ? String(titleEl.textContent || '') : '';
+        if (titleTxt.indexOf('Mode Simak') === -1) return;
+      }
+      aktifkanFullscreenOtomatis();
+    } catch (e) { /* abaikan bila browser menolak */ }
+  }, true);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', pasangAutoFullscreenModePenilaian);
+} else {
+  pasangAutoFullscreenModePenilaian();
+}
+
 function masukKeAplikasi() {
   document.getElementById('setupScreen').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
@@ -535,15 +567,17 @@ function bukaProfilLengkapMurid(stId) {
 
     <div class="card">
       <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">📋 Kehadiran (${formatTanggalPendek(currentDate)})</b>
-      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+      <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px;">
         ${[
           { c: 'H', lbl: 'Hadir' },
           { c: 'S', lbl: 'Sakit' },
           { c: 'I', lbl: 'Izin' },
-          { c: 'A', lbl: 'Alpa' }
+          { c: 'A', lbl: 'Alpha' },
+          { c: 'D', lbl: 'Dispen' }
         ].map(item => `
-          <button type="button" class="btn-small ${att === item.c ? '' : 'alt'}" style="padding:7px 4px;"
-            onclick="ubahKehadiranMurid(${st.id}, '${item.c}')" ${dis}>${item.c} • ${item.lbl}</button>
+          <button type="button" class="btn-small ${att === item.c ? '' : 'alt'}" style="padding:8px 2px; min-height:40px; font-size:10px;"
+            title="${item.c === 'D' ? 'Dispensasi / Tidak Ikut TM' : item.lbl}"
+            onclick="ubahKehadiranMurid(${st.id}, '${item.c}')" ${dis}>${item.c}<br><span style="font-size:9px; font-weight:700;">${item.lbl}</span></button>
         `).join('')}
       </div>
     </div>

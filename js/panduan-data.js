@@ -1,5 +1,5 @@
 // ==========================================
-// ISI BUKU PANDUAN LENGKAP — JURNAL HAFALAN AL-QUR'AN PRO (v2.9.6)
+// ISI BUKU PANDUAN LENGKAP — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.2)
 // ==========================================
 // Dirancang dengan bahasa santai, hangat, sopan, dan sangat jelas
 // agar mudah diikuti ustadz/ustadzah segala usia (termasuk lansia).
@@ -28,7 +28,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Aplikasi ini bisa langsung dipasang di layar utama HP Android maupun iPhone seperti aplikasi biasa, dan ukurannya sangat ringan (tidak bikin memori HP penuh). Cara paling gampang di Android: buka link jurnal lewat browser <b>Google Chrome</b>, tunggu beberapa detik sampai muncul ajakan <b>Instal</b> atau ketuk tanda <b>titik tiga (⋮)</b> di pojok kanan atas Chrome.',
       'Dari menu titik tiga itu, pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>, lalu ikuti tombol konfirmasi sampai ikon <b>Jurnal Hafalan</b> muncul di layar HP. Untuk iPhone, buka lewat <b>Safari</b>, tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.',
-      'Tidak perlu heran kalau di menu Info Aplikasi Android tertulis <b>versi 1</b>. Itu hal yang sangat wajar karena itu hanya nomor bungkus pemasangan dari Chrome. Isi aplikasi di dalamnya tetap otomatis mengikuti pembaruan terbaru (seperti v2.9.6 dan seterusnya) tanpa perlu hapus-pasang ulang.',
+      'Tidak perlu heran kalau di menu Info Aplikasi Android tertulis <b>versi 1</b>. Itu hal yang sangat wajar karena itu hanya nomor bungkus pemasangan dari Chrome. Isi aplikasi di dalamnya tetap otomatis mengikuti pembaruan terbaru (seperti v3.0.2 dan seterusnya) tanpa perlu hapus-pasang ulang.',
       'Kalau tiba-tiba tampilan aplikasi terlihat mengecil jauh seperti layar komputer (semua tulisan dan nama murid jadi kecil sekali), itu artinya Chrome HP sedang berada di mode komputer. Cara memulihkannya: buka <b>Chrome → titik tiga (⋮) → matikan centang Situs desktop</b>. Jika masih kecil di aplikasi yang sudah terpasang, buka <b>Chrome → titik tiga (⋮) → Setelan → Setelan situs → Situs desktop</b> lalu matikan, kemudian tutup dan buka ulang aplikasinya.',
       'Kalau memakai tablet atau laptop, tampilannya otomatis ikut melebar menyesuaikan layar supaya tetap lega dan nyaman dibaca. Jadi satu link bisa dipakai bersama di HP, tablet, maupun laptop.'
     ]
@@ -72,21 +72,21 @@ const PANDUAN_BAB = [
     title: 'Mengenal Tabel Nilai, Sekat Surah & Sekat Semester',
     langkah: [
       'Di halaman utama (menu <b>Tabel</b> di pojok kiri bawah), seluruh nama murid tersusun ke bawah di sebelah kiri, sementara kolom blok ayat tersusun ke kanan. Nama murid tetap terkunci di kiri saat layar digeser ke samping, sehingga tidak mungkin salah baris saat memberi nilai.',
-      'Agar jari tidak mudah salah ketuk kolom, mulai versi <b>v2.9.6</b> setiap pergantian surah diberi <b>sekat antar-surah</b> berupa <b>garis vertikal tipis berwarna abu-abu</b> yang tegas (baik di bagian judul atas maupun di baris murid). Jadi batas akhir satu surah dengan awal surah berikutnya langsung kelihatan jelas.',
-      'Kalau kelas sudah pernah menutup minimal satu semester, di bagian atas tabel akan muncul <b>3 tombol pilihan semester</b>: (1) <b>🟢 Sem Aktif</b> untuk mengisi nilai semester yang sedang berjalan seperti biasa, (2) <b>📦 Arsip Sem</b> untuk melihat catatan semester sebelumnya (hanya bisa dilihat, tidak bisa diubah-ubah lagi), dan (3) <b>📚 Semua (Sem 1 | Sem 2)</b> untuk melihat perjalanan hafalan setahun penuh dalam satu tabel.',
-      'Pada tampilan gabungan <b>Semua (Sem 1 | Sem 2)</b>, perbedaan batasnya dibuat sangat mencolok: garis tipis abu-abu artinya <b>pindah surah</b>, sedangkan <b>sekat garis tebal berwarna emas</b> dengan tulisan <b>SEM 1 ▏SEM 2</b> artinya <b>pindah semester</b>. Di sini ustadz/ustadzah bisa langsung melihat dalam sekali pandang surah mana saja milik Semester 1, mana yang milik Semester 2, beserta persentase masing-masing semester dan total gabungannya.',
-      'Di atas tabel juga ada kotak <b>Cari nama murid</b>, pilihan urutan (misalnya urut absen atau urut capaian), dan tombol <b>tanggal aktif</b>. Pastikan tanggal di bagian atas sesuai dengan hari setoran sebelum mulai mengisi nilai.'
+      'Agar jari tidak mudah salah ketuk kolom, setiap pergantian surah diberi <b>sekat antar-surah</b> berupa <b>garis vertikal tipis berwarna abu-abu</b> yang tegas (baik di bagian judul atas maupun di baris murid). Jadi batas akhir satu surah dengan awal surah berikutnya langsung kelihatan jelas.',
+      'Kalau kelas sudah pernah menutup minimal satu semester, tombol pilihan <b>Room: Sem 1 | Sem 2 | Semua (Sem 1 | Sem 2)</b> tersedia rapi di dalam <b>menu lipat (≡)</b> di atas tabel supaya layar penilaian di HP tetap lega. Di tombol menu lipat juga tampil penanda singkat room yang sedang aktif (contoh: <b>Sem 2</b>).',
+      'Pada tampilan gabungan <b>Semua (Sem 1 | Sem 2)</b>, perbedaan batasnya dibuat sangat mencolok: garis tipis abu-abu artinya <b>pindah surah</b>, sedangkan <b>sekat garis tebal berwarna emas</b> dengan tulisan <b>SEM 1 ▏SEM 2</b> artinya <b>pindah semester</b>. Di ketiga room nilai dapat diketuk langsung dan tersimpan aman ke semester pemiliknya.',
+      'Di dalam <b>menu lipat (≡)</b> juga tersedia tombol tanggal aktif, kotak <b>Cari nama murid</b>, pilihan urutan, serta ringkasan <b>Hari Libur &amp; Rekap</b>. Pastikan tanggal aktif sesuai dengan hari setoran sebelum mulai mengisi nilai.'
     ]
   },
   {
     ico: '✍️',
-    title: 'Menilai Setoran Harian, Isi Cepat, Layar Penuh & Tombol Urungkan',
+    title: 'Menilai Setoran Harian, Isi Cepat, Auto Fullscreen & Tombol Urungkan',
     langkah: [
-      'Untuk memberi nilai setoran seorang murid, cukup ketuk kotak kosong pada baris nama murid dan kolom blok ayat yang baru disetorkan. Setiap ketukan (atau pilihan dari menu kotak) akan memberi tanda status: <b>Lancar (tuntas)</b>, <b>Baik (tuntas)</b>, <b>Perlu Ulang</b>, atau <b>Catatan</b>.',
-      'Perlu diingat: aplikasi hanya menghitung kotak yang berstatus <b>Lancar</b> atau <b>Baik</b> sebagai blok yang sudah tuntas. Kalau seluruh blok di target semester aktif sudah tuntas semua, baris murid tersebut otomatis berubah jadi <b>warna emas (Mumtaz 100%)</b> lengkap dengan mahkota 👑.',
+      'Untuk memberi nilai setoran seorang murid, cukup ketuk kotak kosong pada baris nama murid dan kolom blok ayat yang baru disetorkan. Urutan nilai pada setiap ketukan kini lebih ringkas tanpa simbol <b>X</b>: <b>kosong → ✓ (Lancar) → B (Baik) → -b (Belum lancar) → kosong</b>. Legenda keterangan nilai untuk laporan cetak juga hanya menampilkan <b>✓</b>, <b>B</b>, dan <b>-b</b>.',
+      'Perlu diingat: aplikasi hanya menghitung kotak yang berstatus <b>Lancar (✓)</b> atau <b>Baik (B)</b> sebagai blok yang sudah tuntas. Kalau seluruh blok di target semester aktif sudah tuntas semua, baris murid tersebut otomatis berubah jadi <b>warna emas (Mumtaz 100%)</b> lengkap dengan mahkota 👑 (dan tombol pilih <b>Bingkai</b> ikut terbuka untuk room tersebut).',
       'Kalau pada satu blok ayat banyak murid yang hasilnya sama (misalnya hampir sekelas sudah Lancar), gunakan fitur <b>Isi Cepat Satu Kolom</b> dengan mengetuk judul kolom ayat di bagian atas agar tidak perlu mengetuk satu per satu.',
-      'Saat layar HP terasa sempit ketika mengisi banyak kolom, aktifkan <b>Mode Layar Penuh</b> agar tabel lebih lega. Jika sudah selesai mengisi, ketuk lagi tombol yang sama untuk kembali ke tampilan normal.',
-      'Salah tekan nilai? Tidak perlu panik! Sekarang tombol <b>Urungkan (Undo)</b> sudah dirapikan supaya tidak menghalangi kotak nilai. Saat ada perubahan terbaru, tombol <b>Urungkan</b> muncul kecil di toolbar/tepi bawah selama beberapa detik saja (dan bisa langsung ditutup dengan tanda <b>×</b> bila tidak dibutuhkan). Ketuk tombol itu untuk membatalkan ketukan terakhir dengan aman.'
+      '<b>Auto Fullscreen di Mode Penilaian:</b> saat ustadz/ustadzah sudah berada di halaman <b>Tabel</b> atau <b>Mode Simak</b>, mengetuk tombol atau kotak penilaian otomatis mengaktifkan <b>Mode Layar Penuh</b> (jika browser/HP mengizinkan) agar area penilaian makin luas. Ketuk tombol silang mengambang (<b>✕</b>) kapan saja untuk keluar dari layar penuh.',
+      'Salah tekan nilai? Tidak perlu panik! Saat ada perubahan terbaru, tombol <b>Urungkan (Undo)</b> muncul kecil di toolbar atas (<b>↩️</b>) agar tidak menutupi kotak nilai. Ketuk tombol itu untuk membatalkan ketukan terakhir dengan aman.'
     ]
   },
   {
@@ -125,7 +125,8 @@ const PANDUAN_BAB = [
     langkah: [
       'Dalam satu kelas pasti ada murid yang semangatnya luar biasa dan hafalannya melesat melebihi target semester teman-temannya. Jangan sampai semangat mereka tertahan — gunakan fitur <b>Setoran Ekstra</b>.',
       'Ketuk tombol <b>Ekstra</b> di bagian atas tabel, atau buka <b>Profil Murid → Catat Setoran Ekstra</b>. Di sini guru bisa mencatat surah/blok tambahan yang berada di luar target wajib kelas saat ini.',
-      'Nilai ekstra akan diberi penanda khusus (ikon roket 🚀) di bawah nama murid dan tampil rapi di Peta Juz 30 serta laporan orang tua, <b>tanpa mengganggu perhitungan persentase wajib</b> bagi murid-murid lain di kelas.',
+      'Nilai ekstra akan diberi penanda khusus (ikon roket 🚀) di bawah nama murid dan tampil rapi di Peta Juz 30 serta laporan orang tua, <b>tanpa mengganggu perhitungan persentase wajib</b> bagi murid-murid lain di kelas. Angka pada badge ekstra dihitung unik per surah yang belum masuk target room aktif.',
+      '<b>Promosi Otomatis ke Tabel Utama (Universal):</b> jika guru menambahkan surah baru ke target kelas (berlaku untuk semua kelas &amp; semua surah), catatan murid yang sebelumnya tersimpan di <b>Setoran Ekstra</b> otomatis dicocokkan berdasarkan nomor atau nama surah. Apabila gabungan rentang ayat di Setoran Ekstra sudah mencakup penuh satu kolom blok ayat, nilainya otomatis terisi ke tabel utama tanpa pernah menimpa nilai manual guru.',
       'Catatan penting: jika yang terlanjur disetor adalah <b>surah wajib semester depan</b> (misalnya di kelas 3 surah <b>Al-Fajr</b> sudah disetor murid saat masih Semester 1), gunakan fitur <b>Pindahkan Surah ke Semester Berikutnya</b> di menu Manajemen Semester supaya nanti otomatis berpindah rapi ke kolom Semester 2.'
     ]
   },
@@ -142,10 +143,11 @@ const PANDUAN_BAB = [
     ico: '📅',
     title: 'Absensi, Hari Libur (Guru & Madrasah) & Jam Kosong',
     langkah: [
-      'Selain nilai hafalan, di bawah nama setiap murid ada tombol status kehadiran harian: <b>H</b> (Hadir), <b>S</b> (Sakit), <b>I</b> (Izin), dan <b>A</b> (Alpha). Ketuk huruf tersebut untuk mengganti status kehadiran murid pada tanggal aktif.',
-      'Sekarang jadwal kelas yang tidak selalu berjalan setiap hari (misalnya hanya Senin–Kamis atau sedang ada kegiatan madrasah) sudah bisa ditandai rapi agar perhitungan kehadiran tidak keliru. Buka menu <b>Kalender</b> di bagian bawah layar untuk melihat rekap tanggal.',
-      'Ada dua lapis penanda hari libur: <b>Hari Libur (Madrasah/Lembaga)</b> yang berlaku untuk seluruh kelas (diatur oleh pimpinan), dan <b>Hari Libur (Guru)</b> untuk libur atau izin khusus kelas ustadz/ustadzah sendiri. Jika sesi 0 tetap masuk sekolah tetapi terpakai kegiatan lain (seperti latihan upacara atau istighosah), tandai sebagai <b>Jam Kosong</b>.',
-      'Hari yang sudah ditandai sebagai <b>libur</b> tidak akan mengurangi persentase kehadiran murid dan tidak merusak hitungan keaktifan (streak). Di atas tabel juga tampil ringkasan cepat berapa hari efektif, hari libur, dan jam kosong di bulan tersebut.'
+      'Navigasi bawah kini memiliki <b>5 tab seimbang</b>: <b>Tabel</b>, <b>Simak</b>, <b>Absensi</b>, <b>Bagikan</b>, dan <b>Setelan</b>. Ketuk tab <b>Absensi</b> di tengah bilah bawah untuk mencatat kehadiran harian sesuai tanggal aktif.',
+      'Di halaman <b>Absensi Harian</b>, status awal setiap murid otomatis <b>H (Hadir)</b> sehingga guru cukup menandai murid yang tidak hadir atau dispensasi. Pilihan status lengkap meliputi: <b>H</b> (Hadir), <b>S</b> (Sakit), <b>I</b> (Izin), <b>A</b> (Tanpa Keterangan / Alpha), dan <b>D</b> (Dispensasi / Tidak Ikut TM — misalnya masuk sekolah tetapi sedang dipanggil kantor atau dihukum wali kelas).',
+      'Setiap murid juga memiliki kolom <b>catatan singkat opsional</b> per tanggal (misalnya alasan dispensasi atau izin). Semua perubahan langsung tersimpan dan otomatis memperbarui ringkasan <b>H • S • I • A</b> (serta <b>• D</b> bila ada) di bawah nama murid pada tabel utama, Sem 1, Sem 2, Semua, maupun laporan cetak.',
+      'Untuk membuka <b>Kalender Pertemuan</b>, ketuk tombol tanggal <b>Hari Ini (...)</b> di atas tabel atau tombol <b>Kalender</b> di halaman Absensi. Ringkasan <b>Hari Libur (Guru) &amp; Rekap</b> juga tersimpan rapi di dalam <b>menu lipat (≡)</b> di atas tabel.',
+      'Ada dua lapis penanda hari libur: <b>Hari Libur (Madrasah/Lembaga)</b> yang berlaku untuk seluruh kelas (diatur oleh pimpinan), dan <b>Hari Libur (Guru)</b> untuk libur atau izin khusus kelas ustadz/ustadzah sendiri. Jika sesi 0 tetap masuk sekolah tetapi terpakai kegiatan lain (seperti latihan upacara atau istighosah), tandai sebagai <b>Jam Kosong</b>. Hari libur tidak mengurangi persentase kehadiran murid dan tidak merusak streak.'
     ]
   },
   {
@@ -165,7 +167,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Saat pembagian rapor, laporan bulanan, atau rapat dengan kepala madrasah, ustadz/ustadzah tidak perlu menyusun tabel ulang di komputer. Buka menu <b>Bagikan → Cetak / Unduh Laporan</b>.',
       'Tersedia pilihan cetak dalam bentuk <b>gambar JPG</b> (paling praktis kalau mau langsung dikirim lewat WhatsApp) maupun <b>PDF / Cetak Kertas</b> untuk dicetak rapi di kertas A4.',
-      'Di bagian Setelan Identitas, guru dapat mengisi <b>nama kepala madrasah</b>, <b>nama wali kelas</b>, serta menambahkan <b>tanda tangan digital</b> sehingga hasil laporan langsung terlihat resmi dan siap pakai.',
+      'Di bagian Setelan Identitas / <b>Tanda Tangan Laporan Resmi</b>, guru dapat mengisi <b>nama kepala sekolah</b>, <b>nama guru pembimbing</b>, serta menambahkan tanda tangan digital. Kini tersedia juga tombol <b>⬇️ Unduh</b> untuk menyimpan tanda tangan <b>Guru Pembimbing</b> maupun <b>Kepala Sekolah / Mudir</b> dalam format <b>PNG</b> berlatar transparan langsung ke perangkat (kompatibel di Chrome Android &amp; WebView).',
       'Di setiap laporan cetak juga bisa disertakan <b>Kode QR</b> yang apabila dipindai oleh orang tua menggunakan kamera HP akan langsung membuka halaman pantau hafalan anak tersebut secara online.'
     ]
   },
@@ -177,8 +179,8 @@ const PANDUAN_BAB = [
       '<b>1. Atur Tahun Ajaran & Semester Aktif:</b> Ketik Tahun Ajaran (contoh: <b>2026/2027</b>), pilih <b>Semester 1 (Ganjil)</b> atau <b>Semester 2 (Genap)</b>, lalu ketuk <b>Simpan Semester Aktif</b>.',
       '<b>2. Pindahkan Surah ke Semester Berikutnya:</b> Misalkan di Semester 1 ini murid-murid semangat sekali sampai sudah setor surah <b>Al-Fajr</b> (padahal Al-Fajr seharusnya target Semester 2). Ketuk tombol <b>Pindahkan Surah…</b>, pilih <b>Al-Fajr</b>, lalu konfirmasi. Surah Al-Fajr akan keluar dari hitungan Semester 1 sehingga murid yang sudah tuntas sampai <b>Al-Balad</b> otomatis langsung <b>100% warna emas (Mumtaz 👑)</b>. Sementara nilai Al-Fajr yang sudah masuk <b>sama sekali tidak dihapus</b>, melainkan ditampung aman untuk Semester 2.',
       '<b>3. Tutup Semester & Mulai Semester Baru:</b> Jika semester sudah selesai, ketuk <b>Tutup Semester Ini…</b>. Sebelum apa pun berubah, aplikasi akan <b>mengunduh file cadangan .json otomatis</b> ke folder Download HP sebagai pengaman. Lalu Semester 1 disimpan sebagai arsip permanen (hanya bisa dilihat), sedangkan Semester 2 dibuka baru dengan seluruh <b>daftar murid, foto, avatar, dan bingkai otomatis terbawa</b>.',
-      '<b>4. Yang baru di v2.9.6:</b> Saat Semester 2 terbuka, surah Semester 1 tidak lagi menumpuk tercampur di tabel Semester 2, dan seluruh nilai surah yang tadi dipindahkan (seperti <b>Al-Fajr</b>) <b>langsung tampil di hari pertama Semester 2</b> sehingga ustadz/ustadzah tinggal lanjut menambah surah target Semester 2 berikutnya (misalnya sampai <b>Al-A\'la</b>).',
-      '<b>5. Melihat 3 Mode Tabel:</b> Kapan pun setelah menutup semester, ustadz/ustadzah bisa bebas berpindah dari bar di atas tabel: <b>🟢 Sem Aktif</b> (kerja harian Semester 2), <b>📦 Arsip Sem</b> (melihat siapa saja yang emas 100% di Semester 1), atau <b>📚 Semua (Sem 1 | Sem 2)</b> (melihat full 1 tahun dengan sekat garis tebal emas di tengah).'
+      '<b>4. Anti-Duplikat &amp; Hapus Surah di Pembagian Sem 1 / Sem 2:</b> satu surah tidak boleh ganda di Sem 1 dan Sem 2. Sistem otomatis membersihkan duplikat placeholder (misalnya rentang <b>Seg 1..Seg 9</b>) tanpa menghapus surah berrentang ayat asli maupun nilai murid. Di dalam modal <b>Pembagian Surah Sem 1 / Sem 2</b> juga tersedia tombol <b>🗑️ Hapus</b> pada setiap surah lengkap dengan konfirmasi aman.',
+      '<b>5. Melihat 3 Room Tabel dari Menu Lipat (≡):</b> kapan pun setelah menutup semester, buka <b>menu lipat (≡)</b> di atas tabel lalu pilih <b>Room</b>: <b>Sem 1</b>, <b>Sem 2</b>, atau <b>Semua (Sem 1 | Sem 2)</b>. Ketiga room bisa diedit langsung dan nilai emas/mahkota/bingkai dihitung ketat per room.'
     ]
   },
   {
@@ -209,6 +211,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Untuk kepala madrasah atau koordinator tahfidz yang perlu memantau banyak kelas sekaligus dalam satu sekolah, tersedia <b>Portal Pimpinan Lembaga</b> yang terpisah dari akun guru biasa.',
       'Di Portal Pimpinan, pimpinan dapat memantau ringkasan capaian semua kelas di bawah <b>Kode Lembaga</b> yang sama, mengatur <b>Hari Libur Madrasah</b> agar seragam untuk seluruh kelas, serta memberi izin saat ada pergantian guru/kenaikan kelas.',
+      'Saat mendaftar akun pimpinan baru, tersedia pilihan <b>Jabatan di Lembaga</b>: <b>Kepala Sekolah</b>, <b>Koordinator Ummi</b>, <b>Koordinator Tahfidz</b>, <b>Bendahara Ummi</b>, <b>Bendahara Tahfidz</b>, <b>sekertaris ummi</b>, <b>sekertaris tahfidz</b>, dan <b>Jabatan Lain</b> (jika memilih <b>Jabatan Lain</b>, muncul kolom opsional untuk menulis nama jabatan — bila dikosongkan otomatis tersimpan sebagai "Jabatan Lain").',
       'Jaga kerahasiaan <b>PIN Pimpinan</b> dengan baik — hanya berikan kepada pejabat sekolah yang berwenang. Ustadz/ustadzah pengajar biasa tetap cukup memakai Kode Jurnal dan PIN Guru kelasnya masing-masing.'
     ]
   },
@@ -218,8 +221,8 @@ const PANDUAN_BAB = [
     langkah: [
       '<b>Muncul pesan "Gagal terhubung ke server: Failed to fetch"?</b> Biasanya bukan aplikasinya yang rusak, melainkan jaringan paket data seluler sedang kurang stabil menuju server Cloud. Coba <b>pindah sementara ke Wi-Fi</b> lalu tekan masuk lagi. Jika memang sedang di luar dengan kuota seluler, nyalakan <b>DNS Pribadi</b> di Setelan HP dengan alamat <b>1dot1dot1dot1.cloudflare-dns.com</b>.',
       '<b>Tampilan di HP tiba-tiba kecil sekali seperti layar komputer?</b> Matikan centang <b>Situs desktop</b> di menu titik tiga (⋮) Google Chrome, lalu muat ulang atau buka ulang aplikasinya.',
-      '<b>Sudah ada pembaruan versi baru tapi tampilan belum berubah?</b> Tutup aplikasi dari daftar aplikasi terbuka (recent apps), pastikan terhubung internet, lalu buka kembali. Di menu <b>Setelan</b> bagian bawah selalu tertera nomor versi aktif (misalnya <b>v2.9.6</b>) untuk memastikan sudah memakai versi terbaru.',
-      '<b>Lupa PIN Guru?</b> Minta bantuan Kepala Madrasah/Pimpinan Lembaga untuk mengecek atau mengatur ulang melalui admin/pengelola, atau masuk kembali dari perangkat yang masih tersimpan sesi loginnya.',
+      '<b>Sudah ada pembaruan versi baru tapi tampilan belum berubah?</b> Tutup aplikasi dari daftar aplikasi terbuka (recent apps), pastikan terhubung internet, lalu buka kembali. Di menu <b>Setelan</b> bagian bawah selalu tertera nomor versi aktif (saat ini <b>v3.0.2</b>). Aplikasi memakai aturan <b>versi desimal MAJOR.MINOR.PATCH</b> (maksimal 9 pada digit PATCH dan MINOR: <b>x.x.9 → x.(x+1).0</b> dan <b>x.9.9 → (x+1).0.0</b>).',
+      '<b>Lupa PIN Guru?</b> Minta bantuan Kepala Sekolah/Pimpinan Lembaga untuk mengecek atau mengatur ulang melalui admin/pengelola, atau masuk kembali dari perangkat yang masih tersimpan sesi loginnya.',
       '<b>Tombol atau tulisan terasa terlalu kecil untuk mata?</b> Di dalam halaman <b>Buku Panduan</b> ini ada tombol <b>A-</b> dan <b>A+</b> di bagian atas untuk mengecilkan atau membesarkan ukuran huruf sesuai kenyamanan mata ustadz/ustadzah. Di halaman murid/orang tua, layar juga sudah bebas di-zoom menggunakan dua jari.'
     ]
   }

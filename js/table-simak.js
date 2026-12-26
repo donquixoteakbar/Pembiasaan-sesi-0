@@ -55,7 +55,7 @@ function normSurahNameSafe(nama) {
 
 function isValidAttValue(v) {
   const c = String(v || '').trim().toUpperCase();
-  return c === 'H' || c === 'S' || c === 'I' || c === 'A';
+  return c === 'H' || c === 'S' || c === 'I' || c === 'A' || c === 'D';
 }
 
 function getAllHistoryObjects(cls) {
@@ -207,16 +207,17 @@ async function undoLastAction() {
 // ==========================================
 // RENDER TABEL PENILAIAN UTAMA & GESTUR SENTUH
 // ==========================================
-const MARK_CYCLE = ['', 'good', 'mid', 'bad', 'note'];
-const MARK_SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
+const MARK_CYCLE = ['', 'good', 'mid', 'bad'];
+const MARK_SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '' };
 
-// v2.9.11: statistik kehadiran semester (H/S/I/A) per murid.
+// v3.0.2: statistik kehadiran semester (H/S/I/A/D) per murid.
 // Memakai mesin v295 (hari libur dikecualikan) bila tersedia; jika tidak, hitung manual.
 function hitungKehadiranSemesterMurid(stId) {
-  const att = { H: 0, S: 0, I: 0, A: 0 };
+  const att = { H: 0, S: 0, I: 0, A: 0, D: 0 };
   try {
     if (window.V295Semester && typeof window.V295Semester.hitungKehadiranBersih === 'function') {
-      return window.V295Semester.hitungKehadiranBersih(state, stId) || att;
+      const res = window.V295Semester.hitungKehadiranBersih(state, stId);
+      if (res) return { H: res.H || 0, S: res.S || 0, I: res.I || 0, A: res.A || 0, D: res.D || 0 };
     }
   } catch (e) { /* fallback manual di bawah */ }
   Object.keys((state && state.history) || {}).forEach(ymd => {
@@ -336,7 +337,7 @@ function renderTabel() {
             <span class="stt-sep">•</span>
             <span class="stt-seg stt-i">I${attSem.I}</span>
             <span class="stt-sep">•</span>
-            <span class="stt-seg stt-a">A${attSem.A}</span>
+            <span class="stt-seg stt-a">A${attSem.A}</span>${attSem.D > 0 ? `<span class="stt-sep">•</span><span class="stt-seg stt-d">D${attSem.D}</span>` : ''}
           </div>
         </td>
       `;
@@ -687,9 +688,10 @@ function bukaModeSimak(idx = 0) {
     <div class="card" style="padding:9px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:5px;">
         <span style="font-size:11px; font-weight:800;">Kehadiran:</span>
-        <div style="display:flex; gap:4px;">
-          ${['H','S','I','A'].map(c => `
-            <button type="button" class="btn-small ${att === c ? '' : 'alt'}" style="padding:4px 9px;"
+        <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+          ${['H','S','I','A','D'].map(c => `
+            <button type="button" class="btn-small ${att === c ? '' : 'alt'}" style="padding:5px 8px; min-width:34px; min-height:36px;"
+              title="${c === 'D' ? 'Dispensasi / Tidak Ikut TM' : c}"
               onclick="setAbsensiSimak(${idx}, '${c}')" ${isPeerReadOnlyMode ? 'disabled' : ''}>${c}</button>
           `).join('')}
         </div>
@@ -879,3 +881,186 @@ function pilihTanggalKalender(ymd) {
   tutupModal();
   showToast(`📅 Menampilkan catatan: ${formatTanggalIndo(currentDate)}`);
 }
+
+// ==========================================
+// TAB ABSENSI HARIAN (H / S / I / A / D + CATATAN) — v3.0.2
+// ==========================================
+let _absNoteSaveTimer = null;
+
+function hitungRingkasanAbsensiTanggal(dayRec) {
+  const sum = { H: 0, S: 0, I: 0, A: 0, D: 0 };
+  const attMap = (dayRec && dayRec.attendance) || {};
+  (state.students || []).forEach(st => {
+    const code = String(attMap[st.id] || 'H').toUpperCase();
+    if (sum[code] !== undefined) sum[code]++;
+    else sum.H++;
+  });
+  return sum;
+}
+
+function perbaruiChipRingkasanAbsensi(dayRec) {
+  const sum = hitungRingkasanAbsensiTanggal(dayRec);
+  ['H', 'S', 'I', 'A', 'D'].forEach(k => {
+    const el = document.getElementById('absChipVal_' + k);
+    if (el) el.textContent = String(sum[k]);
+  });
+}
+
+function bukaAbsensiHarian() {
+  const students = state.students || [];
+  const dayRec = ensureDayHistory(currentDate);
+  if (!dayRec.attendance || typeof dayRec.attendance !== 'object') dayRec.attendance = {};
+  if (!dayRec.attendanceNotes || typeof dayRec.attendanceNotes !== 'object') dayRec.attendanceNotes = {};
+  const attMap = dayRec.attendance;
+  const notesMap = dayRec.attendanceNotes;
+  const sum = hitungRingkasanAbsensiTanggal(dayRec);
+  const dis = (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) ? 'disabled' : '';
+  const ro = (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode);
+
+  const statusOpts = [
+    { c: 'H', lbl: 'Hadir', cls: 'active-h', title: 'Hadir' },
+    { c: 'S', lbl: 'Sakit', cls: 'active-s', title: 'Sakit' },
+    { c: 'I', lbl: 'Izin', cls: 'active-i', title: 'Izin' },
+    { c: 'A', lbl: 'Alpha', cls: 'active-a', title: 'Tanpa Keterangan (Alpha)' },
+    { c: 'D', lbl: 'Dispen', cls: 'active-d', title: 'Dispensasi / Tidak Ikut TM' }
+  ];
+
+  const listHTML = students.length === 0
+    ? `<div class="card" style="text-align:center; color:var(--muted); font-size:12.5px;">Belum ada daftar murid di kelas ini.</div>`
+    : students.map((st, idx) => {
+        const curCode = String(attMap[st.id] || 'H').toUpperCase();
+        const curNote = notesMap[st.id] || '';
+        const stPhoto = (typeof getStudentPhotoSrc === 'function') ? getStudentPhotoSrc(st) : '';
+        const avatarHTML = stPhoto
+          ? `<img src="${stPhoto}" class="student-avatar-sm" alt="" loading="lazy" decoding="async" style="flex-shrink:0;">`
+          : '';
+        const btns = statusOpts.map(o => `
+          <button type="button" class="abs-btn ${curCode === o.c ? o.cls : ''}"
+            data-abs-st="${st.id}" data-abs-code="${o.c}" title="${escapeHTML(o.title)}"
+            onclick="setAbsensiHarian(${st.id}, '${o.c}')" ${dis}>
+            ${o.c}<span>${o.lbl}</span>
+          </button>
+        `).join('');
+        return `
+          <div class="abs-card">
+            <div class="abs-card-head">
+              <span style="font-size:11px; font-weight:800; color:var(--muted); width:20px; flex-shrink:0;">${idx + 1}.</span>
+              ${avatarHTML}
+              <div class="abs-card-name">${escapeHTML(st.name || st.nickname || '-')}</div>
+            </div>
+            <div class="abs-btn-row">${btns}</div>
+            <input type="text" class="abs-note-input" maxlength="160"
+              value="${escapeHTML(curNote)}"
+              placeholder="Catatan singkat (opsional, mis. dipanggil kantor / izin acara)"
+              oninput="setCatatanAbsensiHarian(${st.id}, this.value)" ${dis}>
+          </div>
+        `;
+      }).join('');
+
+  showModal(`📝 Absensi Harian`, `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:10px;">
+      <button type="button" class="btn-small alt" style="min-height:40px; min-width:40px; font-size:14px;" onclick="geserTanggalAbsensi(-1)" title="Hari sebelumnya">◀</button>
+      <div style="text-align:center; flex:1; min-width:0;">
+        <b style="font-size:13.5px; color:var(--green); display:block;">${escapeHTML(formatTanggalIndo(currentDate))}</b>
+        <small style="font-size:10.5px; color:var(--muted);">Default otomatis: Hadir (H)</small>
+      </div>
+      <button type="button" class="btn-small alt" style="min-height:40px; min-width:40px; font-size:14px;" onclick="geserTanggalAbsensi(1)" title="Hari berikutnya">▶</button>
+    </div>
+
+    <div class="abs-summary-grid">
+      <div class="abs-chip h"><b id="absChipVal_H">${sum.H}</b>Hadir</div>
+      <div class="abs-chip s"><b id="absChipVal_S">${sum.S}</b>Sakit</div>
+      <div class="abs-chip i"><b id="absChipVal_I">${sum.I}</b>Izin</div>
+      <div class="abs-chip a"><b id="absChipVal_A">${sum.A}</b>Alpha</div>
+      <div class="abs-chip d"><b id="absChipVal_D">${sum.D}</b>Dispen</div>
+    </div>
+
+    <div class="card" style="padding:8px 10px; font-size:10.5px; line-height:1.5; background:#f8fafc; border-color:#cbd5e1; color:#334155;">
+      <b>Keterangan:</b> <b>H</b>=Hadir • <b>S</b>=Sakit • <b>I</b>=Izin • <b>A</b>=Tanpa Keterangan (Alpha) • <b>D</b>=Dispensasi / Tidak Ikut TM (masuk sekolah tapi tidak ikut TM, mis. dipanggil kantor / dihukum wali kelas).
+    </div>
+
+    ${!ro && students.length > 0 ? `
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <button type="button" class="btn-small alt" style="flex:1; min-height:40px;" onclick="tandaiSemuaHadirHariIni()">✅ Reset Semua Hadir (H)</button>
+        <button type="button" class="btn-small alt" style="min-height:40px;" onclick="bukaKalenderRekap()">📅 Kalender</button>
+      </div>
+    ` : ''}
+
+    ${listHTML}
+  `);
+}
+
+function geserTanggalAbsensi(deltaDays) {
+  const parts = String(currentDate || getTodayYMD()).split('-').map(Number);
+  const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+  dt.setDate(dt.getDate() + deltaDays);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  currentDate = `${y}-${m}-${d}`;
+  ensureDayHistory(currentDate);
+  perbaruiHeaderUI();
+  renderTabel();
+  bukaAbsensiHarian();
+}
+
+async function setAbsensiHarian(stId, code) {
+  if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+    showToast('👁️ Mode Pantau Rekan (Read-Only): Absensi tidak dapat diubah.');
+    return;
+  }
+  const cleanCode = String(code || 'H').toUpperCase();
+  if (!isValidAttValue(cleanCode)) return;
+  const dayRec = ensureDayHistory(currentDate);
+  if (!dayRec.attendance || typeof dayRec.attendance !== 'object') dayRec.attendance = {};
+  dayRec.attendance[stId] = cleanCode;
+  dayRec.touched = true;
+
+  // Perbarui tombol aktif & chip ringkasan secara instan tanpa reset scroll modal
+  const clsMap = { H: 'active-h', S: 'active-s', I: 'active-i', A: 'active-a', D: 'active-d' };
+  document.querySelectorAll(`.abs-btn[data-abs-st="${stId}"]`).forEach(btn => {
+    btn.classList.remove('active-h', 'active-s', 'active-i', 'active-a', 'active-d');
+    if (btn.getAttribute('data-abs-code') === cleanCode) {
+      btn.classList.add(clsMap[cleanCode]);
+    }
+  });
+  perbaruiChipRingkasanAbsensi(dayRec);
+  renderTabel();
+  await saveState(true);
+}
+
+function setCatatanAbsensiHarian(stId, val) {
+  if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) return;
+  const dayRec = ensureDayHistory(currentDate);
+  if (!dayRec.attendanceNotes || typeof dayRec.attendanceNotes !== 'object') dayRec.attendanceNotes = {};
+  const clean = String(val || '').trim();
+  if (clean) dayRec.attendanceNotes[stId] = clean;
+  else delete dayRec.attendanceNotes[stId];
+  dayRec.touched = true;
+
+  if (_absNoteSaveTimer) clearTimeout(_absNoteSaveTimer);
+  _absNoteSaveTimer = setTimeout(() => {
+    saveState(true);
+  }, 550);
+}
+
+async function tandaiSemuaHadirHariIni() {
+  if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) return;
+  if (!confirm('Tandai seluruh murid sebagai Hadir (H) pada ' + formatTanggalIndo(currentDate) + '?')) return;
+  const dayRec = ensureDayHistory(currentDate);
+  if (!dayRec.attendance || typeof dayRec.attendance !== 'object') dayRec.attendance = {};
+  (state.students || []).forEach(st => {
+    dayRec.attendance[st.id] = 'H';
+  });
+  dayRec.touched = true;
+  renderTabel();
+  await saveState(true);
+  bukaAbsensiHarian();
+  showToast('✅ Semua murid ditandai Hadir (H).');
+}
+
+window.bukaAbsensiHarian = bukaAbsensiHarian;
+window.geserTanggalAbsensi = geserTanggalAbsensi;
+window.setAbsensiHarian = setAbsensiHarian;
+window.setCatatanAbsensiHarian = setCatatanAbsensiHarian;
+window.tandaiSemuaHadirHariIni = tandaiSemuaHadirHariIni;

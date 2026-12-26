@@ -5,13 +5,35 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.1';
-const APP_RELEASE_DATETIME = '26 Desember 2026 • Pukul 00:39 WIB';
+const APP_VERSION = '3.0.2';
+const APP_RELEASE_DATETIME = '26 Desember 2026 • Pukul 19:33 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.1 (Rilis Terbaru)',
+    ver: 'Versi 3.0.2 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '⛶ AUTO FULLSCREEN OTOMATIS DI MODE PENILAIAN (Tabel & Simak): menambahkan listener klik global pasangAutoFullscreenModePenilaian() yang otomatis memicu aktifkanFullscreenOtomatis() saat guru menekan tombol/kontrol/sel di mode Tabel atau Mode Simak apabila belum fullscreen (aman try/catch, dengan fallback webkit/ms, dan mengecualikan input/select/textarea serta tombol keluar fullscreen agar tidak mengganggu keyboard HP)',
+      '🧹 HAPUS SIMBOL X (note) DARI PENILAIAN & LEGENDA: menghapus "note" dari siklus ketukan MARK_CYCLE (js/table-simak.js) dan v95CYCLE (js/v295-semester.js) sehingga urutan nilai menjadi kosong → ✓ (Lancar) → B (Baik) → -b (Belum lancar) → kosong; data lama yang masih memuat nilai "note" tetap aman tanpa crash maupun error render/ekspor',
+      '🏷️ HAPUS INPUT SIMBOL X DARI SETELAN KETERANGAN NILAI: menghapus kolom Simbol X (Absen/Tidak masuk) pada modal Tema Warna, Khat & Font → Label Keterangan Nilai (Untuk Laporan Cetak), menghapus elemen #legNoteText di legenda cetak index.html, serta memberi pengaman null-check di js/export-print.js',
+      '🧭 TAB BARU "Absensi" DI NAVIGASI BAWAH (5 TAB SIMETRIS): bilah navigasi bawah kini tersusun simetris 5 tab: Tabel | Simak | Absensi | Bagikan | Setelan dengan lebar rata, tinggi sentuh minimal 48px, dan label rapi tanpa terpotong di layar HP 360–420px',
+      '📝 HALAMAN ABSENSI HARIAN LENGKAP (H / S / I / A / D + CATATAN): mengikuti tanggal aktif (dengan tombol geser ◀ / ▶ dan akses Kalender), default status murid belum ditandai adalah H (Hadir), mendukung 5 status: H (Hadir), S (Sakit), I (Izin), A (Tanpa Keterangan/Alpha), dan D (Dispensasi / Tidak Ikut TM — masuk sekolah tapi tidak ikut TM, mis. dipanggil kantor/dihukum wali kelas), tombol Reset Semua Hadir (H), ringkasan chip live H/S/I/A/D, serta kolom catatan singkat opsional per murid per tanggal (tersimpan di state.history[ymd].attendanceNotes)',
+      '📊 SINKRONISASI STATUS D (DISPENSASI) DI SEMUA TEMPAT: memperbarui isValidAttValue(), hitungKehadiranSemesterMurid(), hitungKehadiranBersih(), v95KehadiranRingkas(), ringkasan subtext tabel utama/Sem 1/Sem 2/Semua, tombol kehadiran di Mode Simak, dan Profil Rapor Murid (js/app.js & js/v26-addon.js) untuk mendukung & menampilkan status D dengan warna kontras .stt-d (#6d28d9)',
+      '🛠️ PERBAIKAN DUPLIKAT AL-FAJR (PLACEHOLDER Seg 1..Seg 9): memperkuat normalisasi nama surah di v295-semester.js (surahCocok) dan menambahkan detektor isPlaceholderRanges(); deduplikasiSurahSemester() kini otomatis membersihkan surah duplikat placeholder (seperti Al-Fajr Seg 1..Seg 9 di Sem 1) bila sisi lain memiliki rentang ayat asli (1-5..27-30 di Sem 2), sambil menyalin nilai hanya untuk blok kosong tanpa menimpa data asli',
+      '🗑️ TOMBOL HAPUS SURAH DI MODAL PEMBAGIAN SEM 1 / SEM 2: menambahkan tombol "🗑️ Hapus" (dengan konfirmasi aman confirm()) di setiap baris surah Sem 1 dan Sem 2 pada modal Pembagian Surah Sem 1 / Sem 2 (v295HapusSurahSemester), dilengkapi label penanda "Placeholder" untuk surah berrentang generik Seg N',
+      '🏛️ PEMBARUAN OPSI "Jabatan di Lembaga" PENDAFTARAN PIMPINAN: mengganti daftar jabatan menjadi tepat 8 pilihan: Kepala Sekolah, Koordinator Ummi, Koordinator Tahfidz, Bendahara Ummi, Bendahara Tahfidz, sekertaris ummi, sekertaris tahfidz, dan Jabatan Lain; memilih Jabatan Lain menampilkan kolom teks opsional (kosong → tersimpan "Jabatan Lain", diisi → tersimpan sesuai teks), dengan tetap menjaga kompatibilitas akun lama "Kepala Madrasah / Mudir"',
+      '📘 AUDIT & PELENGKAPAN BUKU PANDUAN (js/panduan-data.js): memperbarui seluruh rujukan lama (v2.9.6 & tab Kalender bawah) menjadi v3.0.2 dan menambahkan penjelasan lengkap untuk promosi otomatis extraSetoran universal, Room di dalam menu lipat (≡), Unduh Tanda Tangan (PNG), Auto Fullscreen di Tabel/Simak, penghapusan simbol X/note, tab Absensi Harian (H/S/I/A/D + catatan), tombol Hapus & anti-duplikat Sem 1/Sem 2, opsi Jabatan di Lembaga pimpinan, dan aturan penomoran versi desimal'
+    ],
+    simplified: [
+      'Audit keamanan kode (.html, .js, .css): dipastikan tidak ada akun pimpinan dummy/hardcoded bawaan kode dan tidak ditambahkan tombol demo/pratinjau pimpinan; kodeLembaga/pinPimpinan asli milik pengguna tetap utuh',
+      'Versi aplikasi dinaikkan dari 3.0.1 menjadi 3.0.2 (aturan desimal MAJOR.MINOR.PATCH) dengan waktu rilis lengkap: 26 Desember 2026 • Pukul 19:33 WIB',
+      'Seluruh riwayat versi sebelumnya (Versi 3.0.1, 3.0.0, 2.9.10, dan versi lebih lama) dipertahankan utuh di modal Riwayat Versi Aplikasi',
+      'Sinkronisasi cache-busting ?v=3.0.2 di index.html, wali.html, lihat.html, js/header-anims.js (ASSET_VER = 3.0.2), #welcomeVerLabel (3.0.2), dan Service Worker sw.js (CACHE_NAME = jurnal-hafalan-v3.0.2)'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.1',
+    date: '26 Desember 2026 • Pukul 00:39 WIB',
     added: [
       '⬇️ FITUR UNDUH TANDA TANGAN (PNG) — GURU: menambahkan tombol "⬇️ Unduh" di bagian "1. Tanda Tangan Guru Pembimbing" pada modal Tanda Tangan Laporan Resmi (sejajar rapi dengan Gambar di Layar, Unggah Foto TTD, dan tombol Hapus)',
       '⬇️ FITUR UNDUH TANDA TANGAN (PNG) — KEPSEK / MUDIR: menambahkan tombol "⬇️ Unduh" di bagian "2. Tanda Tangan Kepala Sekolah / Mudir" pada modal Tanda Tangan Laporan Resmi (menggunakan ttdKepsek lokal atau cache lembaga)',

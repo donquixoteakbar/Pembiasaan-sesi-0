@@ -690,11 +690,10 @@ function bukaSetelanTampilan() {
 
     <div class="card">
       <b style="font-size:13px; color:var(--green); display:block; margin-bottom:8px;">🏷️ Label Keterangan Nilai (Untuk Laporan Cetak)</b>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px;">
         <div><label style="font-size:11px;">Simbol <b>✓</b></label><input type="text" id="legInGood" class="form-control" value="${escapeHTML(state.legend?.good || 'Lancar')}"></div>
         <div><label style="font-size:11px;">Simbol <b>B</b></label><input type="text" id="legInMid" class="form-control" value="${escapeHTML(state.legend?.mid || 'Baik')}"></div>
         <div><label style="font-size:11px;">Simbol <b>-b</b></label><input type="text" id="legInBad" class="form-control" value="${escapeHTML(state.legend?.bad || 'Belum lancar')}"></div>
-        <div><label style="font-size:11px;">Simbol <b>✕</b></label><input type="text" id="legInNote" class="form-control" value="${escapeHTML(state.legend?.note || 'Absen')}"></div>
       </div>
       <button type="button" class="btn" style="margin-bottom:0;" onclick="simpanLabelLegenda()">💾 Simpan Keterangan Nilai</button>
     </div>
@@ -768,8 +767,7 @@ async function simpanLabelLegenda() {
   state.legend = {
     good: (document.getElementById('legInGood').value || 'Lancar').trim(),
     mid: (document.getElementById('legInMid').value || 'Baik').trim(),
-    bad: (document.getElementById('legInBad').value || 'Belum lancar').trim(),
-    note: (document.getElementById('legInNote').value || 'Absen').trim()
+    bad: (document.getElementById('legInBad').value || 'Belum lancar').trim()
   };
   await saveState(false);
   showToast('✅ Keterangan nilai disimpan!');

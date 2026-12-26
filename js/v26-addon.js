@@ -394,15 +394,17 @@ function bukaProfilLengkapMurid(stId) {
 
     <div class="card">
       <b style="font-size:12px; color:var(--green); display:block; margin-bottom:6px;">📋 Kehadiran (${formatTanggalPendek(currentDate)})</b>
-      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+      <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px;">
         ${[
           { c: 'H', lbl: 'Hadir' },
           { c: 'S', lbl: 'Sakit' },
           { c: 'I', lbl: 'Izin' },
-          { c: 'A', lbl: 'Alpa' }
+          { c: 'A', lbl: 'Alpha' },
+          { c: 'D', lbl: 'Dispen' }
         ].map(item => `
-          <button type="button" class="btn-small ${att === item.c ? '' : 'alt'}" style="padding:7px 4px;"
-            onclick="ubahKehadiranMurid(${st.id}, '${item.c}')" ${dis}>${item.c} • ${item.lbl}</button>
+          <button type="button" class="btn-small ${att === item.c ? '' : 'alt'}" style="padding:8px 2px; min-height:40px; font-size:10px;"
+            title="${item.c === 'D' ? 'Dispensasi / Tidak Ikut TM' : item.lbl}"
+            onclick="ubahKehadiranMurid(${st.id}, '${item.c}')" ${dis}>${item.c}<br><span style="font-size:9px; font-weight:700;">${item.lbl}</span></button>
         `).join('')}
       </div>
     </div>

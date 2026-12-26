@@ -99,9 +99,18 @@
     return best;
   }
 
-  // ---------- 1b. PEMISAHAN KETAT SURAH & DEDUPLIKASI (v2.9.7) ----------
+  // ---------- 1b. PEMISAHAN KETAT SURAH & DEDUPLIKASI (v2.9.7 / v3.0.2) ----------
   function v95NormNama(nama) {
-    return String(nama || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    let s = String(nama || '').trim().toLowerCase();
+    s = s.replace(/^(qs\.?|surah|surat)\s+/i, '');
+    s = s.replace(/[^a-z0-9]/g, '');
+    if (s === 'asysyam') s = 'asysyams';
+    return s;
+  }
+
+  function isPlaceholderRanges(ranges) {
+    if (!Array.isArray(ranges) || ranges.length === 0) return false;
+    return ranges.every(r => /^seg(men)?\s*\d+$/i.test(String(r || '').trim()));
   }
 
   function surahCocok(a, b) {
@@ -141,10 +150,42 @@
     return set;
   }
 
-  // Hapus aman surah duplikat dari Semester Aktif (Sem 2) bila surah tsb sudah
-  // ada di Arsip Semester 1 (by id atau nama ternormalisasi).
-  // Surah pulihan otomatis ATAU surah yang memiliki nilai di state.history
-  // TIDAK PERNAH dihapus agar tidak ada nilai murid yang hilang/tersembunyi.
+  // Helper salin nilai dari surah duplikat placeholder ke surah asli HANYA untuk blok yang masih kosong
+  function salinMarkPlaceholderKeAsli(srcHist, dstHist, srcSurahId, dstSurahId) {
+    if (!srcHist || !dstHist || !srcSurahId || !dstSurahId || String(srcSurahId) === String(dstSurahId)) return;
+    const existingKeys = new Set();
+    Object.keys(dstHist).forEach(ymd => {
+      const m = (dstHist[ymd] && dstHist[ymd].marks) || {};
+      Object.keys(m).forEach(k => {
+        if (!m[k]) return;
+        const p = v95ParseMarkKey(k);
+        if (p && String(p.surahId) === String(dstSurahId)) {
+          existingKeys.add(p.studentId + '_' + p.rangeIdx);
+        }
+      });
+    });
+    Object.keys(srcHist).forEach(ymd => {
+      const m = (srcHist[ymd] && srcHist[ymd].marks) || {};
+      Object.keys(m).forEach(k => {
+        const val = m[k];
+        if (!val) return;
+        const p = v95ParseMarkKey(k);
+        if (!p || String(p.surahId) !== String(srcSurahId)) return;
+        const sig = p.studentId + '_' + p.rangeIdx;
+        if (existingKeys.has(sig)) return;
+        const newKey = p.studentId + '_' + dstSurahId + '_' + p.rangeIdx;
+        if (!dstHist[ymd]) dstHist[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: true };
+        if (!dstHist[ymd].marks) dstHist[ymd].marks = {};
+        dstHist[ymd].marks[newKey] = val;
+        existingKeys.add(sig);
+      });
+    });
+  }
+
+  // Hapus aman surah duplikat antar Semester 1 (arsip) dan Semester 2 (aktif).
+  // v3.0.2: bila satu sisi hanya punya placeholder "Seg 1..Seg N" (mis. Al-Fajr di Sem 1)
+  // dan sisi lainnya punya rentang ayat asli (mis. Al-Fajr 1-5..27-30 di Sem 2),
+  // maka sisi placeholder otomatis dibersihkan tanpa menyentuh/menimpa data asli!
   function deduplikasiSurahSemester(st) {
     if (!st || typeof st !== 'object') return { changed: false, removed: [] };
     if (!Array.isArray(st.arsipSemester) || st.arsipSemester.length === 0) {
@@ -157,25 +198,45 @@
     const arcSurahs = (arc && Array.isArray(arc.surahs)) ? arc.surahs : [];
     if (arcSurahs.length === 0) return { changed: false, removed: [] };
 
-    const activeMarkedIds = kumpulkanSurahIdBerNilai(st.history);
     const removed = [];
-    const filtered = st.surahs.filter(s2 => {
-      if (!s2) return false;
-      if (s2.pulihan || s2.recovered) return true;
-      if (s2.id && activeMarkedIds.has(String(s2.id))) return true;
-      const adaDiSem1 = arcSurahs.some(s1 => surahCocok(s1, s2));
-      if (adaDiSem1) {
-        removed.push(s2.name || String(s2.id || ''));
+    // Tahap 1: bersihkan placeholder "Seg 1..Seg N" di Sem 1 jika Sem 2 punya surah asli (bukan placeholder)
+    const filteredSem1 = arcSurahs.filter(s1 => {
+      if (!s1) return false;
+      const matchSem2Asli = st.surahs.find(s2 =>
+        s2 && surahCocok(s1, s2) && !isPlaceholderRanges(s2.ranges)
+      );
+      if (matchSem2Asli && isPlaceholderRanges(s1.ranges)) {
+        salinMarkPlaceholderKeAsli(arc.history || {}, st.history || {}, s1.id, matchSem2Asli.id);
+        removed.push((s1.name || String(s1.id || '')) + ' (placeholder Sem 1)');
         return false;
       }
       return true;
     });
-
-    if (removed.length > 0) {
-      st.surahs = filtered;
-      return { changed: true, removed: removed };
+    if (filteredSem1.length !== arcSurahs.length) {
+      arc.surahs = filteredSem1;
     }
-    return { changed: false, removed: [] };
+
+    // Tahap 2: bersihkan duplikat di Sem 2 (prioritaskan hapus placeholder bila Sem 1 punya rentang asli)
+    const activeMarkedIds = kumpulkanSurahIdBerNilai(st.history);
+    const filteredSem2 = st.surahs.filter(s2 => {
+      if (!s2) return false;
+      const matchSem1 = arc.surahs.find(s1 => s1 && surahCocok(s1, s2));
+      if (!matchSem1) return true;
+      if (isPlaceholderRanges(s2.ranges) && !isPlaceholderRanges(matchSem1.ranges)) {
+        salinMarkPlaceholderKeAsli(st.history || {}, arc.history || {}, s2.id, matchSem1.id);
+        removed.push((s2.name || String(s2.id || '')) + ' (placeholder Sem 2)');
+        return false;
+      }
+      if (s2.pulihan || s2.recovered) return true;
+      if (s2.id && activeMarkedIds.has(String(s2.id))) return true;
+      removed.push(s2.name || String(s2.id || ''));
+      return false;
+    });
+
+    if (filteredSem2.length !== st.surahs.length) {
+      st.surahs = filteredSem2;
+    }
+    return { changed: removed.length > 0, removed: removed };
   }
 
   // Cek apakah sebuah surah sudah ada di semester lain (atau di semester sama)
@@ -290,9 +351,9 @@
     return false;
   }
 
-  // Kehadiran bersih: hari libur tidak dihitung
+  // Kehadiran bersih: hari libur tidak dihitung (termasuk D = Dispensasi / Tidak Ikut TM)
   function hitungKehadiranBersih(st, muridId) {
-    const att = { H: 0, S: 0, I: 0, A: 0 };
+    const att = { H: 0, S: 0, I: 0, A: 0, D: 0 };
     Object.keys((st && st.history) || {}).forEach(ymd => {
       if (adalahTanggalLibur(st, ymd)) return; // hari libur dikecualikan
       const c = ((st.history[ymd] || {}).attendance || {})[muridId];
@@ -905,25 +966,37 @@
 
     const sem1HTML = sem1List.length === 0
       ? '<div style="font-size:11px; color:var(--muted);">Belum ada surah di Semester 1.</div>'
-      : sem1List.map(s => `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
-            <div style="min-width:0;">
-              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
-              <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
+      : sem1List.map(s => {
+          const isPh = isPlaceholderRanges(s.ranges);
+          return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid ${isPh ? '#f59e0b' : 'var(--line)'}; border-radius:10px; margin-bottom:5px; background:${isPh ? '#fffbeb' : 'var(--paper2)'};">
+            <div style="min-width:0; flex:1;">
+              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)} ${isPh ? '<span style="font-size:9px; color:#b45309; background:#fef3c7; padding:1px 5px; border-radius:6px;">Placeholder</span>' : ''}</b>
+              <div style="font-size:10px; color:var(--muted); overflow-wrap:anywhere;">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
             </div>
-            <button type="button" class="btn-small alt" style="padding:4px 9px; font-size:10px; flex-shrink:0;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 2)">→ Sem 2</button>
-          </div>`).join('');
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" class="btn-small alt" style="padding:5px 8px; font-size:10px; min-height:36px;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 2)">→ Sem 2</button>
+              <button type="button" class="btn-small" style="padding:5px 8px; font-size:10px; min-height:36px; background:#dc2626; border-color:#b91c1c; color:#fff;" title="Hapus surah dari Sem 1" onclick="v295HapusSurahSemester(1, '${v95esc(s.id)}')">🗑️ Hapus</button>
+            </div>
+          </div>`;
+        }).join('');
 
     const sem2HTML = sem2List.length === 0
       ? '<div style="font-size:11px; color:var(--muted);">Belum ada surah di Semester 2.</div>'
-      : sem2List.map(s => `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; background:var(--paper2);">
-            <div style="min-width:0;">
-              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)}</b>
-              <div style="font-size:10px; color:var(--muted);">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
+      : sem2List.map(s => {
+          const isPh = isPlaceholderRanges(s.ranges);
+          return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid ${isPh ? '#f59e0b' : 'var(--line)'}; border-radius:10px; margin-bottom:5px; background:${isPh ? '#fffbeb' : 'var(--paper2)'};">
+            <div style="min-width:0; flex:1;">
+              <b style="font-size:12px; color:var(--ink);">📖 ${v95esc(s.name)} ${isPh ? '<span style="font-size:9px; color:#b45309; background:#fef3c7; padding:1px 5px; border-radius:6px;">Placeholder</span>' : ''}</b>
+              <div style="font-size:10px; color:var(--muted); overflow-wrap:anywhere;">${(s.ranges || []).length} blok • ${v95esc((s.ranges || []).join(', '))}</div>
             </div>
-            <button type="button" class="btn-small alt" style="padding:4px 9px; font-size:10px; flex-shrink:0;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 1)">← Sem 1</button>
-          </div>`).join('');
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" class="btn-small alt" style="padding:5px 8px; font-size:10px; min-height:36px;" onclick="v295PindahSurahAntarSem('${v95esc(s.id)}', 1)">← Sem 1</button>
+              <button type="button" class="btn-small" style="padding:5px 8px; font-size:10px; min-height:36px; background:#dc2626; border-color:#b91c1c; color:#fff;" title="Hapus surah dari Sem 2" onclick="v295HapusSurahSemester(2, '${v95esc(s.id)}')">🗑️ Hapus</button>
+            </div>
+          </div>`;
+        }).join('');
 
     showModal('🔀 Pembagian Surah Sem 1 / Sem 2', `
       <div class="card" style="background:#eff6ff; border-color:#60a5fa; font-size:11px; color:#1e40af; line-height:1.55;">
@@ -1010,6 +1083,30 @@
     if (typeof renderTabel === 'function') renderTabel();
     if (typeof saveState === 'function') saveState(false);
     aturPembagianSurah();
+  }
+
+  function hapusSurahSemester(semNum, surahId) {
+    if (typeof state === 'undefined' || !state) return;
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      if (typeof showToast === 'function') showToast('👁️ Mode Pantau Rekan: hapus surah dinonaktifkan.');
+      return;
+    }
+    migrasi(state);
+    const arc = (state.arsipSemester || [])[0];
+    const targetList = Number(semNum) === 1
+      ? (arc && Array.isArray(arc.surahs) ? arc.surahs : null)
+      : (Array.isArray(state.surahs) ? state.surahs : null);
+    if (!targetList) return;
+    const idx = targetList.findIndex(s => s && String(s.id) === String(surahId));
+    if (idx === -1) return;
+    const surah = targetList[idx];
+    const nama = surah.name || String(surah.id || 'surah');
+    if (!confirm('Hapus surah "' + nama + '" dari Sem ' + Number(semNum) + '?\n\nPastikan ini memang duplikat atau surah yang ingin dihapus. Riwayat nilai surah lain tetap aman.')) return;
+    targetList.splice(idx, 1);
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof saveState === 'function') saveState(false);
+    aturPembagianSurah();
+    if (typeof showToast === 'function') showToast('🗑️ ' + nama + ' dihapus dari Sem ' + Number(semNum) + '.', 'online');
   }
 
   function tambahSurahSemBaru() {
@@ -1443,8 +1540,8 @@
 
   // ---------- 7c. 3-MODE PEMILIH SEMESTER DI ATAS TABEL GURU (v2.9.7) ----------
   // [ Sem 1 ] [ Sem 2 ] [ Semua (Sem 1 | Sem 2) ] — ketiga room BISA DIEDIT!
-  const v95CYCLE = ['', 'good', 'mid', 'bad', 'note'];
-  const v95SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '✕' };
+  const v95CYCLE = ['', 'good', 'mid', 'bad'];
+  const v95SYMBOL = { '': '', good: '✓', mid: 'B', bad: '-b', note: '' };
 
   function modeTabelGuru() {
     try { return sessionStorage.getItem('v295_guru_tabel') || 'aktif'; } catch (e) { return 'aktif'; }
@@ -1619,7 +1716,7 @@
   }
 
   function v95KehadiranRingkas(att) {
-    return 'H' + att.H + ' • S' + att.S + ' • I' + att.I + ' • A' + att.A;
+    return 'H' + (att.H || 0) + ' • S' + (att.S || 0) + ' • I' + (att.I || 0) + ' • A' + (att.A || 0) + ((att.D || 0) > 0 ? ' • D' + att.D : '');
   }
 
   function v95SelNilaiEdit(semNum, stId, surahId, surahName, rIdx, rangeStr, val, kelasEkstra) {
@@ -2014,7 +2111,7 @@
         const isMumtaz = total1 > 0 && total2 > 0 && t1 === total1 && t2 === total2;
         const a1 = hitungKehadiranBersih(stArsip, m.id);
         const a2 = hitungKehadiranBersih(state, m.id);
-        const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A };
+        const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A, D: (a1.D || 0) + (a2.D || 0) };
         const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
 
         tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
@@ -2245,4 +2342,5 @@
   window.v295TambahSurahCustom = tambahSurahCustom;
   window.v295AturPembagianSurah = aturPembagianSurah;
   window.v295PindahSurahAntarSem = pindahSurahAntarSem;
+  window.v295HapusSurahSemester = hapusSurahSemester;
 })();

@@ -142,7 +142,8 @@ function isiKopDanTandaTanganEkspor() {
   document.getElementById('legGoodText').textContent = state.legend?.good || 'Lancar';
   document.getElementById('legMidText').textContent = state.legend?.mid || 'Baik';
   document.getElementById('legBadText').textContent = state.legend?.bad || 'Belum lancar';
-  document.getElementById('legNoteText').textContent = state.legend?.note || 'Absen';
+  const legNoteEl = document.getElementById('legNoteText');
+  if (legNoteEl) legNoteEl.textContent = state.legend?.note || '';
 
   const qrText = `${state.syncId || 'LOCAL'}|${infoKelas.shortLabel}|${currentDate}|${state.guru}`;
   generateQRCodeOnCanvas(document.getElementById('exQrCanvas'), qrText);

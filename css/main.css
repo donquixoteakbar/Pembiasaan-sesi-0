@@ -2346,6 +2346,7 @@ td.cell:active .mark { transform: scale(0.9); }
 .subtext .stt-s { color: #a16207; }
 .subtext .stt-i { color: #0369a1; }
 .subtext .stt-a { color: #be123c; }
+.subtext .stt-d { color: #6d28d9; }
 .subtext .stt-sep { color: var(--muted); padding: 0 1px; }
 
 /* --- 7. Kolom Capaian: emas kontras saat 100%, angka tidak terpotong --- */
@@ -2375,8 +2376,8 @@ td.pct-cell .pct-text {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 4px;
-  padding: 4px 6px;
+  gap: 2px;
+  padding: 4px 4px;
   padding-bottom: max(4px, env(safe-area-inset-bottom));
   box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
 }
@@ -2385,9 +2386,100 @@ td.pct-cell .pct-text {
   flex: 1 1 0;
   min-width: 0;
   min-height: 48px;
-  padding: 4px 4px;
+  padding: 4px 2px;
   transition: background 0.15s, color 0.15s;
 }
 
 .nav-ico { font-size: 17px; }
-.nav-lbl { font-size: 10px; letter-spacing: 0.2px; }
+.nav-lbl { font-size: 10px; letter-spacing: 0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* --- 9. Tab Absensi Harian (v3.0.2) --- */
+.abs-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.abs-chip {
+  text-align: center;
+  border-radius: 10px;
+  padding: 6px 2px;
+  border: 1px solid var(--line);
+  background: var(--paper2);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.abs-chip b { display: block; font-size: 15px; line-height: 1.15; }
+.abs-chip.h { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.abs-chip.s { background: #fefce8; border-color: #fde047; color: #854d0e; }
+.abs-chip.i { background: #f0f9ff; border-color: #7dd3fc; color: #075985; }
+.abs-chip.a { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+.abs-chip.d { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+
+.abs-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+.abs-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  min-width: 0;
+}
+.abs-card-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.abs-btn-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.abs-btn {
+  min-height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: var(--paper2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  padding: 3px 1px;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.abs-btn span { font-size: 8.5px; font-weight: 700; opacity: 0.85; }
+.abs-btn:active { transform: scale(0.95); }
+.abs-btn.active-h { background: #15803d; border-color: #166534; color: #fff; }
+.abs-btn.active-s { background: #ca8a04; border-color: #a16207; color: #fff; }
+.abs-btn.active-i { background: #0369a1; border-color: #075985; color: #fff; }
+.abs-btn.active-a { background: #be123c; border-color: #9f1239; color: #fff; }
+.abs-btn.active-d { background: #6d28d9; border-color: #5b21b6; color: #fff; }
+.abs-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper2);
+  color: var(--ink);
+}
+

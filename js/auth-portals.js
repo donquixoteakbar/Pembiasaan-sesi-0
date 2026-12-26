@@ -25,7 +25,8 @@ let pimpinanRegDraft = {
   sekolah: '',
   kota: '',
   name: '',
-  role: 'Kepala Madrasah / Mudir',
+  role: 'Kepala Sekolah',
+  roleCustom: '',
   avatar: AVATAR_GURU_DEFAULT,
   pin: ''
 };
@@ -963,11 +964,14 @@ function bukaModalLoginPimpinan() {
 function bukaModalDaftarPimpinan() {
   const avSrc = getAvatarDataUrl(pimpinanRegDraft.avatar);
   const roles = [
-    'Kepala Madrasah / Mudir',
+    'Kepala Sekolah',
+    'Koordinator Ummi',
     'Koordinator Tahfidz',
-    'Waka Kurikulum',
-    'Sekretaris Lembaga',
-    'Bendahara Lembaga'
+    'Bendahara Ummi',
+    'Bendahara Tahfidz',
+    'sekertaris ummi',
+    'sekertaris tahfidz',
+    'Jabatan Lain'
   ];
 
   showModal('📝 Daftar Akun Pimpinan', `
@@ -1006,9 +1010,12 @@ function bukaModalDaftarPimpinan() {
 
       <div class="form-group">
         <label>Jabatan di Lembaga *</label>
-        <select id="regPimRole" class="form-control">
-          ${roles.map(r => `<option value="${r}" ${pimpinanRegDraft.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+        <select id="regPimRole" class="form-control" onchange="toggleJabatanLainPimpinan()">
+          ${roles.map(r => `<option value="${escapeHTML(r)}" ${pimpinanRegDraft.role === r ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
         </select>
+        <div id="regPimRoleCustomWrap" style="margin-top:8px; display:${pimpinanRegDraft.role === 'Jabatan Lain' ? 'block' : 'none'};">
+          <input type="text" id="regPimRoleCustom" class="form-control" value="${escapeHTML(pimpinanRegDraft.roleCustom || '')}" placeholder="Tulis nama jabatan (opsional)">
+        </div>
       </div>
 
       <div class="form-group" style="margin-bottom:0;">
@@ -1024,18 +1031,26 @@ function bukaModalDaftarPimpinan() {
   `, { onBack: () => bukaPortalPimpinanRahasia() });
 }
 
+function toggleJabatanLainPimpinan() {
+  const sel = document.getElementById('regPimRole');
+  const wrap = document.getElementById('regPimRoleCustomWrap');
+  if (wrap) wrap.style.display = (sel && sel.value === 'Jabatan Lain') ? 'block' : 'none';
+}
+
 function simpanDraftDaftarPimpinan() {
   if (document.getElementById('regPimKode')) pimpinanRegDraft.kodeLembaga = document.getElementById('regPimKode').value.trim().toUpperCase();
   if (document.getElementById('regPimSecret')) pimpinanRegDraft.secretCode = document.getElementById('regPimSecret').value.trim();
   if (document.getElementById('regPimSekolah')) pimpinanRegDraft.sekolah = document.getElementById('regPimSekolah').value.trim();
   if (document.getElementById('regPimName')) pimpinanRegDraft.name = document.getElementById('regPimName').value.trim();
   if (document.getElementById('regPimRole')) pimpinanRegDraft.role = document.getElementById('regPimRole').value;
+  if (document.getElementById('regPimRoleCustom')) pimpinanRegDraft.roleCustom = document.getElementById('regPimRoleCustom').value.trim();
   if (document.getElementById('regPimPin')) pimpinanRegDraft.pin = document.getElementById('regPimPin').value.trim();
 }
 
 async function eksekusiDaftarPimpinan() {
   simpanDraftDaftarPimpinan();
-  const { kodeLembaga, secretCode, sekolah, name, role, avatar, pin } = pimpinanRegDraft;
+  const { kodeLembaga, secretCode, sekolah, name, role, roleCustom, avatar, pin } = pimpinanRegDraft;
+  const finalRole = role === 'Jabatan Lain' ? ((roleCustom || '').trim() || 'Jabatan Lain') : role;
 
   if (!kodeLembaga || !secretCode || !sekolah || !name) {
     alert('Mohon lengkapi Kode Lembaga, Kode Rahasia Pimpinan, Nama Sekolah, dan Nama Pimpinan.');
@@ -1067,7 +1082,7 @@ async function eksekusiDaftarPimpinan() {
         sekolah,
         alamat: '',
         kota: '',
-        kepsek: role === 'Kepala Madrasah / Mudir' ? name : '',
+        kepsek: (finalRole === 'Kepala Sekolah' || finalRole === 'Kepala Madrasah / Mudir') ? name : '',
         logo: '',
         ttdKepsek: '',
         announcement: null,
@@ -1075,14 +1090,14 @@ async function eksekusiDaftarPimpinan() {
       };
     }
 
-    if (role === 'Kepala Madrasah / Mudir' && !meta.kepsek) {
+    if ((finalRole === 'Kepala Sekolah' || finalRole === 'Kepala Madrasah / Mudir') && !meta.kepsek) {
       meta.kepsek = name;
     }
 
     const newLeader = {
       id: 'PIM_' + Date.now().toString(36),
       name,
-      role,
+      role: finalRole,
       pin,
       avatar,
       createdAt: Date.now(),
@@ -1096,7 +1111,7 @@ async function eksekusiDaftarPimpinan() {
     // Daftarkan akun juga ke tabel pimpinan_accounts Worker (agar TTD terpusat
     // & penyuntikan TTD ke data guru bekerja; 409 = sudah ada, dianggap sukses)
     try {
-      await cloudPimpinanRegister({ nama: name, jabatan: role, sekolah, kodeLembaga, pin });
+      await cloudPimpinanRegister({ nama: name, jabatan: finalRole, sekolah, kodeLembaga, pin });
     } catch (e) { /* akun tetap tercatat di metadata lembaga */ }
 
     // Muat daftar kelas di lembaga tersebut (1 panggilan: login_pimpinan)
@@ -1110,7 +1125,7 @@ async function eksekusiDaftarPimpinan() {
     hideLoading();
     tutupModal();
     renderDasborPimpinan();
-    showToast(`✅ Akun Pimpinan (${role}) berhasil terdaftar!`, 'online');
+    showToast(`✅ Akun Pimpinan (${finalRole}) berhasil terdaftar!`, 'online');
   } catch (e) {
     hideLoading();
     alert('Gagal mendaftarkan akun pimpinan: ' + e.message);
@@ -1472,7 +1487,7 @@ function renderDasborPimpinan() {
   // TAB 4: DAFTAR TIM PIMPINAN LEMBAGA
   if (activePimpinanTab === 'tim') {
     const leaders = Array.isArray(meta.leaders) ? meta.leaders : [];
-    const isTopLeader = currentPimpinanAccount && currentPimpinanAccount.role === 'Kepala Madrasah / Mudir';
+    const isTopLeader = currentPimpinanAccount && (currentPimpinanAccount.role === 'Kepala Sekolah' || currentPimpinanAccount.role === 'Kepala Madrasah / Mudir');
 
     const leadersHTML = leaders.length > 0
       ? leaders.map(l => {
