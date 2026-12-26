@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Demo Portal Pimpinan — Simulasi Offline Lokal</title>
+  <meta name="description" content="Halaman simulasi offline Portal Pimpinan terisolasi dengan IndexedDB lokal khusus dan 100% data fiktif.">
+  <!-- Aset lokal repositori utama (0% request jaringan eksternal / Cloudflare) -->
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/borders.css">
+  <style>
+    :root {
+      --demo-purple: #6d28d9;
+      --demo-purple-bg: #f5f3ff;
+      --demo-purple-bd: #c4b5fd;
+      --demo-green: #15803d;
+      --demo-green-bg: #f0fdf4;
+      --demo-amber: #b45309;
+      --demo-amber-bg: #fffbeb;
+      --demo-rose: #be123c;
+      --demo-rose-bg: #fff1f2;
+      --demo-sky: #0369a1;
+      --demo-sky-bg: #f0f9ff;
+      --demo-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+    .demo-banner {
+      background: linear-gradient(90deg, #0f172a, #1e3a5f);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .demo-banner-badge {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .demo-wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 14px 12px 92px;
+    }
+    .auth-shell {
+      max-width: 540px;
+      margin: 20px auto;
+      padding: 0 12px 32px;
+    }
+    .demo-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--demo-shadow);
+      margin-bottom: 12px;
+    }
+    .demo-header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green));
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.22);
+    }
+    .demo-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+    .demo-avatar-img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+      border: 2px solid #fff;
+    }
+    .demo-avatar-sm {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+      border: 2px solid #e2e8f0;
+    }
+    .demo-avatar-xs {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+      border: 1.5px solid #e2e8f0;
+    }
+    .demo-header-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .demo-header-sub {
+      font-size: 11.5px;
+      opacity: 0.92;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    .demo-header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .demo-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: var(--demo-shadow);
+    }
+    .demo-tab-btn {
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .demo-tab-btn .ico { font-size: 16px; line-height: 1; }
+    .demo-tab-btn.active {
+      background: var(--th-surah);
+      color: var(--th-surah-ink);
+    }
+    .demo-tab-btn:hover:not(.active) { background: #f8fafc; color: var(--ink); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--demo-shadow);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 24px; font-weight: 900; color: var(--ink); margin-top: 2px; line-height: 1.15; }
+    .kpi-sub { font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+    .kpi-box.gold { background: var(--demo-amber-bg); border-color: #fcd34d; }
+    .kpi-box.gold .kpi-val { color: var(--demo-amber); }
+    .kpi-box.green { background: var(--demo-green-bg); border-color: #86efac; }
+    .kpi-box.green .kpi-val { color: var(--demo-green); }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 12px;
+    }
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-bar .form-control {
+      flex: 1 1 150px;
+      min-height: 40px;
+      margin: 0;
+      font-size: 12.5px;
+    }
+    .d-btn {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--green-dark);
+      background: var(--green);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: transform 0.08s ease, opacity 0.15s;
+    }
+    .d-btn:active { transform: scale(0.97); }
+    .d-btn.alt { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .d-btn.gold { background: #d97706; border-color: #b45309; color: #fff; }
+    .d-btn.danger { background: #dc2626; border-color: #b91c1c; color: #fff; }
+    .d-btn.ghost { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.34); color: #fff; }
+    .d-btn.sm { min-height: 34px; padding: 5px 10px; font-size: 11px; border-radius: 8px; }
+    .prog-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), #0ea5e9);
+      transition: width 0.25s ease;
+    }
+    .prog-fill.gold { background: linear-gradient(90deg, #f59e0b, #eab308); }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .att-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .att-pill.H { background: var(--demo-green-bg); color: var(--demo-green); border-color: #86efac; }
+    .att-pill.S { background: var(--demo-amber-bg); color: var(--demo-amber); border-color: #fde047; }
+    .att-pill.I { background: var(--demo-sky-bg); color: var(--demo-sky); border-color: #7dd3fc; }
+    .att-pill.A { background: var(--demo-rose-bg); color: var(--demo-rose); border-color: #fda4af; }
+    .att-pill.D { background: var(--demo-purple-bg); color: var(--demo-purple); border-color: var(--demo-purple-bd); }
+    .mumtaz-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .picker-item {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 5px 4px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+    .picker-item.selected { border-color: var(--green); background: var(--th-surah); }
+    .demo-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .demo-modal-overlay.show { display: flex; }
+    .demo-modal-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 90dvh;
+      background: var(--card);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    }
+    .demo-modal-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+    }
+    .demo-modal-head h3 { margin: 0; font-size: 14.5px; font-weight: 900; color: var(--ink); }
+    .demo-modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mark-btn {
+      min-width: 42px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 6px;
+      line-height: 1.1;
+    }
+    .mark-btn.good { background: #dcfce7; border-color: #22c55e; color: #166534; }
+    .mark-btn.mid { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
+    .mark-btn.bad { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+    .mark-btn span.rng { font-size: 9px; font-weight: 600; opacity: 0.78; }
+    .demo-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 1200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .demo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .att-row-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      margin-bottom: 8px;
+    }
+    .att-toggle-group {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .att-tgl {
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .att-tgl.act-H { background: #15803d; border-color: #166534; color: #fff; }
+    .att-tgl.act-S { background: #ca8a04; border-color: #a16207; color: #fff; }
+    .att-tgl.act-I { background: #0369a1; border-color: #075985; color: #fff; }
+    .att-tgl.act-A { background: #be123c; border-color: #9f1239; color: #fff; }
+    .att-tgl.act-D { background: #6d28d9; border-color: #5b21b6; color: #fff; }
+    .quick-acct {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      margin-bottom: 6px;
+      width: 100%;
+      text-align: left;
+    }
+    .quick-acct:hover { border-color: var(--green); background: var(--th-surah); }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.demo-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.demo-tbl th, table.demo-tbl td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.demo-tbl th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .hidden { display: none !important; }
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-control {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .form-control:focus { outline: 2px solid rgba(2,132,199,0.28); border-color: var(--green); }
+    .avb-center-preview {
+      display: flex;
+      justify-content: center;
+      padding: 12px 0;
+    }
+    @media (max-width: 520px) {
+      .demo-tabs { gap: 3px; padding: 4px; }
+      .demo-tab-btn { font-size: 10px; min-height: 46px; }
+      .demo-header { padding: 13px; }
+      .demo-header-title { font-size: 15px; }
+      .kpi-val { font-size: 20px; }
+    }
+    @media print {
+      .demo-banner, .demo-tabs, .demo-header-actions, .no-print, .demo-toast { display: none !important; }
+      .demo-wrap { padding: 0; max-width: 100%; }
+      .demo-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <div>🧪 <b>MODE SIMULASI OFFLINE</b> &bull; 100% Data Fiktif &bull; 0% Koneksi Server / Cloudflare</div>
+    <span class="demo-banner-badge">DB: jurnal_hafalan_demo_pimpinan</span>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- LAYAR LOGIN / DAFTAR AKUN PIMPINAN SIMULASI       -->
+  <!-- ================================================= -->
+  <div id="authScreen" class="auth-shell">
+    <div class="demo-card" style="text-align:center; padding:18px 16px;">
+      <div style="font-size:38px; line-height:1;">🏛️</div>
+      <h1 style="margin:6px 0 4px; font-size:20px; font-weight:900; color:var(--green-dark);">Demo Portal Pimpinan</h1>
+      <p style="margin:0; font-size:12px; color:var(--muted); line-height:1.5;">
+        Simulasi penuh &amp; terisolasi dari aplikasi utama. Seluruh akun, kelas, murid, progres hafalan, absensi, dan pengaturan disimpan lokal di IndexedDB browser Anda.
+      </p>
+      <div style="display:flex; gap:6px; justify-content:center; margin-top:12px;">
+        <button type="button" id="btnAuthTabLogin" class="d-btn sm" onclick="switchAuthTab('login')">🔐 Masuk Pimpinan</button>
+        <button type="button" id="btnAuthTabReg" class="d-btn sm alt" onclick="switchAuthTab('register')">📝 Daftar Akun Baru</button>
+      </div>
+    </div>
+
+    <div id="authLoginBox" class="demo-card">
+      <h2 style="margin:0 0 10px; font-size:14.5px; font-weight:900;">Masuk ke Dashboard Simulasi</h2>
+      <div class="form-group">
+        <label class="form-label">Kode Lembaga Simulasi</label>
+        <input type="text" id="loginKode" class="form-control" style="text-transform:uppercase; font-weight:800;" placeholder="DEMO01">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PIN Pimpinan (4–6 Digit)</label>
+        <input type="password" id="loginPin" inputmode="numeric" maxlength="6" class="form-control" placeholder="Contoh bawaan: 123456">
+      </div>
+      <button type="button" class="d-btn" style="width:100%;" onclick="handleLogin()">🚪 Masuk Dashboard Pimpinan</button>
+
+      <div id="quickAccountsWrap" style="margin-top:14px;"></div>
+    </div>
+
+    <div id="authRegBox" class="demo-card hidden">
+      <h2 style="margin:0 0 10px; font-size:14.5px; font-weight:900;">Daftar Akun Pimpinan Simulasi</h2>
+      <div class="avb-center-preview" id="regPreviewBox"></div>
+      <div class="form-group">
+        <label class="form-label">Nama Lengkap Pimpinan *</label>
+        <input type="text" id="regName" class="form-control" placeholder="Contoh: Drs. Arman Mahendra">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jabatan di Lembaga *</label>
+        <select id="regRole" class="form-control" onchange="toggleRoleCustom('reg')">
+          <option value="Kepala Sekolah">Kepala Sekolah</option>
+          <option value="Koordinator Ummi">Koordinator Ummi</option>
+          <option value="Koordinator Tahfidz">Koordinator Tahfidz</option>
+          <option value="Bendahara Ummi">Bendahara Ummi</option>
+          <option value="Bendahara Tahfidz">Bendahara Tahfidz</option>
+          <option value="Jabatan Lain">Jabatan Lain</option>
+        </select>
+        <div id="regRoleCustomWrap" class="hidden" style="margin-top:7px;">
+          <input type="text" id="regRoleCustom" class="form-control" placeholder="Tulis nama jabatan (opsional)">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">Kode Lembaga *</label>
+          <input type="text" id="regKode" class="form-control" style="text-transform:uppercase; font-weight:800;" value="DEMO01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Buat PIN (4–6 Digit) *</label>
+          <input type="password" id="regPin" inputmode="numeric" maxlength="6" class="form-control" placeholder="Contoh: 246810">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pilih Avatar Guru (Aset Lokal)</label>
+        <div id="regAvatarGrid" class="picker-grid"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pilih Bingkai Profil (Aset Lokal)</label>
+        <div id="regBorderGrid" class="picker-grid"></div>
+      </div>
+      <button type="button" class="d-btn gold" style="width:100%;" onclick="handleRegister()">✅ Daftar &amp; Masuk Dashboard</button>
+    </div>
+
+    <div style="text-align:center; margin-top:10px;">
+      <button type="button" class="d-btn sm alt" onclick="confirmResetDemo()">🔄 Reset Data Simulasi</button>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- APLIKASI DASHBOARD PIMPINAN SIMULASI              -->
+  <!-- ================================================= -->
+  <div id="appScreen" class="demo-wrap hidden">
+    <header class="demo-header">
+      <div class="demo-header-left">
+        <div id="hdrAvatarWrap" style="flex-shrink:0;"></div>
+        <div style="min-width:0;">
+          <h1 class="demo-header-title" id="hdrSchoolName">MI Harapan Nusantara</h1>
+          <div class="demo-header-sub" id="hdrLeaderMeta">-</div>
+        </div>
+      </div>
+      <div class="demo-header-actions">
+        <button type="button" class="d-btn sm ghost" onclick="openEditProfileModal()">👤 Edit Profil</button>
+        <button type="button" class="d-btn sm ghost" onclick="handleLogout()">🚪 Keluar</button>
+      </div>
+    </header>
+
+    <nav class="demo-tabs no-print" aria-label="Navigasi Dashboard Simulasi">
+      <button type="button" class="demo-tab-btn active" data-tab="overview" onclick="setTab('overview')">
+        <span class="ico">📊</span><span>Ringkasan</span>
+      </button>
+      <button type="button" class="demo-tab-btn" data-tab="classes" onclick="setTab('classes')">
+        <span class="ico">🏫</span><span>Kelas</span>
+      </button>
+      <button type="button" class="demo-tab-btn" data-tab="students" onclick="setTab('students')">
+        <span class="ico">👥</span><span>Murid</span>
+      </button>
+      <button type="button" class="demo-tab-btn" data-tab="attendance" onclick="setTab('attendance')">
+        <span class="ico">📝</span><span>Absensi</span>
+      </button>
+      <button type="button" class="demo-tab-btn" data-tab="settings" onclick="setTab('settings')">
+        <span class="ico">⚙️</span><span>Pengaturan</span>
+      </button>
+    </nav>
+
+    <main id="tabContent"></main>
+  </div>
+
+  <!-- MODAL UMUM -->
+  <div id="demoModal" class="demo-modal-overlay" onclick="if(event.target===this) closeModal()">
+    <div class="demo-modal-box">
+      <div class="demo-modal-head">
+        <h3 id="demoModalTitle">Detail</h3>
+        <button type="button" class="d-btn sm alt" onclick="closeModal()" aria-label="Tutup">✕</button>
+      </div>
+      <div id="demoModalBody" class="demo-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="demoToast" class="demo-toast"></div>
+
+  <!-- Mesin bingkai profil lokal yang sama dengan aplikasi utama -->
+  <script src="./js/avatar-borders.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // =====================================================
+    // 1. KONFIGURASI ISOLASI DATABASE & LOCALSTORAGE
+    // =====================================================
+    const DB_NAME = 'jurnal_hafalan_demo_pimpinan';
+    const DB_VERSION = 1;
+    const LS_PREFIX = 'demo_pimpinan_';
+    const LS_SESSION = LS_PREFIX + 'session_id';
+    const LS_THEME = LS_PREFIX + 'theme';
+    const LS_SEEDED = LS_PREFIX + 'seeded_v1';
+
+    const ROLES = [
+      'Kepala Sekolah',
+      'Koordinator Ummi',
+      'Koordinator Tahfidz',
+      'Bendahara Ummi',
+      'Bendahara Tahfidz',
+      'Jabatan Lain'
+    ];
+
+    // Daftar aset avatar lokal persis dari ./assets/avatars/
+    const GURU_AVATARS = [
+      { file: 'guru/cowok/1797472801341.jpg', label: 'Ustadz 1' },
+      { file: 'guru/cowok/1797472840244.jpg', label: 'Ustadz 2' },
+      { file: 'guru/cowok/1797472863173.jpg', label: 'Ustadz 3' },
+      { file: 'guru/cowok/1797472883300.jpg', label: 'Ustadz 4' },
+      { file: 'guru/cowok/1797472905992.jpg', label: 'Ustadz 5' },
+      { file: 'guru/cowok/1797472938675.jpg', label: 'Ustadz 6' },
+      { file: 'guru/cowok/1797472960932.jpg', label: 'Ustadz 7' },
+      { file: 'guru/cowok/1797472981034.jpg', label: 'Ustadz 8' },
+      { file: 'guru/cowok/1797472994351.jpg', label: 'Ustadz 9' },
+      { file: 'guru/cowok/1797473016027.jpg', label: 'Ustadz 10' },
+      { file: 'guru/cewek/1797472823755.jpg', label: 'Ustadzah 1' },
+      { file: 'guru/cewek/1797472851199.jpg', label: 'Ustadzah 2' },
+      { file: 'guru/cewek/1797472874434.jpg', label: 'Ustadzah 3' },
+      { file: 'guru/cewek/1797472893294.jpg', label: 'Ustadzah 4' },
+      { file: 'guru/cewek/1797472907589.jpg', label: 'Ustadzah 5' },
+      { file: 'guru/cewek/1797472947472.jpg', label: 'Ustadzah 6' },
+      { file: 'guru/cewek/1797472973020.jpg', label: 'Ustadzah 7' },
+      { file: 'guru/cewek/1797472988080.jpg', label: 'Ustadzah 8' },
+      { file: 'guru/cewek/1797473007714.jpg', label: 'Ustadzah 9' },
+      { file: 'guru/cewek/1797473024849.jpg', label: 'Ustadzah 10' }
+    ];
+
+    const MURID_AV_COWOK = [
+      'murid/cowok/1797481793505.jpg',
+      'murid/cowok/1797481844079.jpg',
+      'murid/cowok/1797481909736.jpg',
+      'murid/cowok/1797482014789.jpg',
+      'murid/cowok/1797482096491.jpg',
+      'murid/cowok/1797482129334.jpg',
+      'murid/cowok/1797482149436.jpg',
+      'murid/cowok/1797482159712.jpg',
+      'murid/cowok/1797482184121.jpg',
+      'murid/cowok/1797482215460.jpg'
+    ];
+
+    const MURID_AV_CEWEK = [
+      'murid/cewek/1797481807856.jpg',
+      'murid/cewek/1797481861487.jpg',
+      'murid/cewek/1797481960356.jpg',
+      'murid/cewek/1797482053629.jpg',
+      'murid/cewek/1797482107699.jpg',
+      'murid/cewek/1797482131904.jpg',
+      'murid/cewek/1797482151981.jpg',
+      'murid/cewek/1797482163832.jpg',
+      'murid/cewek/1797482185499.jpg',
+      'murid/cewek/1797482218160.jpg'
+    ];
+
+    const BORDERS_LIST = (typeof AVATAR_BORDERS !== 'undefined' && Array.isArray(AVATAR_BORDERS))
+      ? AVATAR_BORDERS
+      : [];
+
+    const MARK_CYCLE = ['', 'good', 'mid', 'bad'];
+    const MARK_SYMBOL = { '': '•', good: '✓', mid: 'B', bad: '-b' };
+
+    const ATT_LABEL = {
+      H: 'Hadir',
+      S: 'Sakit',
+      I: 'Izin',
+      A: 'Alpha (Tanpa Keterangan)',
+      D: 'Dispensasi / Tidak Ikut TM'
+    };
+
+    // State runtime dalam memori
+    let db = null;
+    let demoData = {
+      institution: null,
+      leaders: [],
+      classes: [],
+      logs: []
+    };
+    let currentLeader = null;
+    let activeTab = 'overview';
+    let regDraft = { avatar: GURU_AVATARS[0].file, bingkai: 'matahari_emas' };
+    let filterState = {
+      classSem: 'semua',
+      classQ: '',
+      stuClass: 'semua',
+      stuStatus: 'semua',
+      stuQ: '',
+      attDate: getTodayStr(),
+      attClass: 'semua',
+      attCode: 'semua'
+    };
+
+    // =====================================================
+    // 2. HELPER UTILITAS & KEAMANAN
+    // =====================================================
+    function escapeHTML(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function shiftDateStr(ymd, delta) {
+      const p = String(ymd || getTodayStr()).split('-').map(Number);
+      const d = new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+      d.setDate(d.getDate() + delta);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatIndoDate(ymd) {
+      const p = String(ymd || getTodayStr()).split('-').map(Number);
+      const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      return (p[2] || 1) + ' ' + (bulan[(p[1] || 1) - 1] || '') + ' ' + (p[0] || 2026);
+    }
+
+    function avatarSrc(relPath) {
+      if (!relPath) return './assets/avatars/' + GURU_AVATARS[0].file;
+      return './assets/avatars/' + String(relPath).replace(/^\.?\//, '');
+    }
+
+    function renderFramedAvatar(relPath, borderId, size, cls, showFrame) {
+      const img = '<img src="' + escapeHTML(avatarSrc(relPath)) + '" class="' + cls + '" alt="" loading="lazy" decoding="async" style="width:' + size + 'px;height:' + size + 'px;">';
+      if (showFrame && borderId && typeof bungkusAvatarBingkai === 'function') {
+        return bungkusAvatarBingkai(img, borderId, size);
+      }
+      return img;
+    }
+
+    let _toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('demoToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (_toastTimer) clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('demoModalTitle').textContent = title;
+      document.getElementById('demoModalBody').innerHTML = html;
+      document.getElementById('demoModal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('demoModal').classList.remove('show');
+    }
+
+    // =====================================================
+    // 3. LAPISAN INDEXEDDB TERISOLASI
+    // =====================================================
+    function openDemoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('institution')) d.createObjectStore('institution', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('leaders')) d.createObjectStore('leaders', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('classes')) d.createObjectStore('classes', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('logs')) d.createObjectStore('logs', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbPut(storeName, obj) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(obj);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function addLog(action, detail) {
+      const entry = {
+        id: 'LOG_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toISOString(),
+        actor: currentLeader ? currentLeader.name : 'Sistem Simulasi',
+        action,
+        detail
+      };
+      await idbPut('logs', entry);
+      demoData.logs.unshift(entry);
+      if (demoData.logs.length > 60) demoData.logs = demoData.logs.slice(0, 60);
+    }
+
+    // =====================================================
+    // 4. SEED DATA DUMMY NATURAL (GEN-Z & GEN ALPHA)
+    // =====================================================
+    function buildSeedPayload() {
+      const today = getTodayStr();
+      const d1 = shiftDateStr(today, -1);
+      const d2 = shiftDateStr(today, -2);
+      const d3 = shiftDateStr(today, -3);
+      const d4 = shiftDateStr(today, -4);
+      const dates = [d4, d3, d2, d1, today];
+
+      const institution = {
+        id: 'meta',
+        kodeLembaga: 'DEMO01',
+        secretCode: 'SIMULASI2026',
+        sekolah: 'MI Harapan Nusantara (Simulasi)',
+        alamat: 'Jl. Cendekia No. 18, Kelurahan Karya Mandiri',
+        kota: 'Kota Simulasi',
+        kepsek: 'Ustadz Dimas Saputra, S.Pd.I',
+        announcement: 'Jadwal Tasmi’ Akhir Semester dilaksanakan pekan depan. Mohon cek kembali kehadiran dispensasi (D) & catatan harian murid.',
+        holidays: [
+          { date: shiftDateStr(today, 5), label: 'Libur Kegiatan Tengah Semester (Simulasi)' }
+        ],
+        theme: 'default',
+        updatedAt: Date.now()
+      };
+
+      const leaders = [
+        {
+          id: 'PIM_DEMO_1',
+          name: 'Ustadz Dimas Saputra, S.Pd.I',
+          role: 'Kepala Sekolah',
+          kodeLembaga: 'DEMO01',
+          pin: '123456',
+          avatar: 'guru/cowok/1797472905992.jpg',
+          bingkai: 'raja_karisma',
+          createdAt: Date.now() - 86400000 * 30
+        },
+        {
+          id: 'PIM_DEMO_2',
+          name: 'Ustadzah Clarissa Putri',
+          role: 'Koordinator Tahfidz',
+          kodeLembaga: 'DEMO01',
+          pin: '654321',
+          avatar: 'guru/cewek/1797472907589.jpg',
+          bingkai: 'ratu_anggun',
+          createdAt: Date.now() - 86400000 * 20
+        }
+      ];
+
+      function makeStudents(defs, startId) {
+        return defs.map((d, idx) => ({
+          id: startId + idx,
+          name: d.name,
+          gender: d.g,
+          avatar: d.g === 'L'
+            ? MURID_AV_COWOK[idx % MURID_AV_COWOK.length]
+            : MURID_AV_CEWEK[idx % MURID_AV_CEWEK.length],
+          bingkai: d.frame || (d.g === 'L' ? 'matahari_emas' : 'sakura_haru'),
+          notes: d.note || '',
+          extraSetoran: d.extra ? d.extra.slice() : []
+        }));
+      }
+
+      function buildHistory(surahs, students, progressPattern, attOverrides, noteOverrides) {
+        const hist = {};
+        dates.forEach((dt) => {
+          hist[dt] = { marks: {}, attendance: {}, attendanceNotes: {}, touched: true };
+          students.forEach((st) => {
+            hist[dt].attendance[st.id] = 'H';
+          });
+        });
+
+        // Distribusikan nilai blok ke tanggal aktif & sebelumnya agar realistis
+        students.forEach((st, sIdx) => {
+          const ratio = progressPattern[sIdx % progressPattern.length];
+          const allBlocks = [];
+          surahs.forEach((sr) => {
+            sr.ranges.forEach((rng, ri) => allBlocks.push({ sid: sr.id, ri }));
+          });
+          const filledCount = Math.round(allBlocks.length * ratio);
+          for (let i = 0; i < filledCount; i++) {
+            const b = allBlocks[i];
+            const dt = dates[i % dates.length];
+            const val = (ratio < 1 && i === filledCount - 1 && sIdx % 3 === 0)
+              ? 'bad'
+              : (i % 4 === 1 ? 'mid' : 'good');
+            hist[dt].marks[st.id + '_' + b.sid + '_' + b.ri] = val;
+          }
+        });
+
+        // Terapkan contoh absensi H/S/I/A/D dan catatan
+        (attOverrides || []).forEach((o) => {
+          const dt = dates[o.dayIdx];
+          const st = students[o.stIdx];
+          if (dt && st && hist[dt]) {
+            hist[dt].attendance[st.id] = o.code;
+          }
+        });
+        (noteOverrides || []).forEach((o) => {
+          const dt = dates[o.dayIdx];
+          const st = students[o.stIdx];
+          if (dt && st && hist[dt]) {
+            hist[dt].attendanceNotes[st.id] = o.note;
+          }
+        });
+
+        return hist;
+      }
+
+      // Kelas 1: Ustadz Reyhan Pratama — Kelas 2 A
+      const s1Surahs = [
+        { id: 'c1_balad', name: 'Al-Balad', ranges: ['1-5', '6-10', '11-15', '16-20'] },
+        { id: 'c1_syams', name: 'Asy-Syams', ranges: ['1-5', '6-10', '11-15'] },
+        { id: 'c1_lail', name: 'Al-Lail', ranges: ['1-7', '8-14', '15-21'] },
+        { id: 'c1_fajr', name: 'Al-Fajr', ranges: ['1-6', '7-14', '15-22', '23-30'] }
+      ];
+      const s1Students = makeStudents([
+        { name: 'Zayyan Alfarizi', g: 'L', frame: 'matahari_emas', note: 'Sangat konsisten & bacaan tartil.', extra: [{ surahName: 'An-Naba\'', range: '1-10', status: 'good', date: d1 }] },
+        { name: 'Elvano Pratama', g: 'L', frame: 'petir_storm' },
+        { name: 'Arsyila Kirana', g: 'P', frame: 'bulan_lavender', note: 'Makhraj huruf qalqalah sudah bagus.', extra: [{ surahName: 'Al-Ghasyiyah', range: '1-12', status: 'good', date: today }] },
+        { name: 'Mikaela Putri', g: 'P', frame: 'sakura_haru' },
+        { name: 'Alesha Azzahra', g: 'P', frame: 'mutiara_rosa' },
+        { name: 'Rayyanza Malik', g: 'L', frame: 'api_naga' },
+        { name: 'Kenzo Alvaro', g: 'L', frame: 'baja_perang', note: 'Perlu penguatan mad tabi’i.' },
+        { name: 'Saffiya Nadhira', g: 'P', frame: 'peri_ungu' },
+        { name: 'Zeline Mahira', g: 'P', frame: 'ratu_anggun' },
+        { name: 'Kael Mahendra', g: 'L', frame: 'raja_karisma' },
+        { name: 'Nafeesa Humaira', g: 'P', frame: 'sakura_haru' },
+        { name: 'Gavriel Rasyid', g: 'L', frame: 'baja_perang', note: 'Masih perlu pendampingan muraja’ah rumah.' }
+      ], 201);
+
+      // Kelas 2: Ustadzah Nabila Azzahra — Kelas 3 B
+      const s2Surahs = [
+        { id: 'c2_ghasyiyah', name: 'Al-Ghasyiyah', ranges: ['1-8', '9-17', '18-26'] },
+        { id: 'c2_ala', name: 'Al-A\'la', ranges: ['1-6', '7-13', '14-19'] },
+        { id: 'c2_tariq', name: 'At-Tariq', ranges: ['1-6', '7-12', '13-17'] },
+        { id: 'c2_buruj', name: 'Al-Buruj', ranges: ['1-7', '8-15', '16-22'] }
+      ];
+      const s2Students = makeStudents([
+        { name: 'Alula Khanza', g: 'P', frame: 'bulan_lavender', note: 'Tuntas Sem 2 dengan sangat lancar!', extra: [{ surahName: 'Al-Insyiqaq', range: '1-10', status: 'good', date: d2 }] },
+        { name: 'Rendra Saputra', g: 'L', frame: 'matahari_emas' },
+        { name: 'Syakira Maulida', g: 'P', frame: 'mutiara_rosa' },
+        { name: 'Keenan Fadillah', g: 'L', frame: 'petir_storm' },
+        { name: 'Ayra Safina', g: 'P', frame: 'sakura_haru', extra: [{ surahName: 'Al-Mutaffifin', range: '1-6', status: 'mid', date: today }] },
+        { name: 'Malik Hidayat', g: 'L', frame: 'api_naga' },
+        { name: 'Freya Azzalea', g: 'P', frame: 'peri_ungu' },
+        { name: 'Arkana Putra', g: 'L', frame: 'raja_karisma' },
+        { name: 'Qiana Ramadhani', g: 'P', frame: 'ratu_anggun' },
+        { name: 'Darian Aksara', g: 'L', frame: 'baja_perang' },
+        { name: 'Kayra Nabila', g: 'P', frame: 'sakura_haru' },
+        { name: 'Razka Pranaja', g: 'L', frame: 'petir_storm', note: 'Perlu bimbingan khusus panjang-pendek.' }
+      ], 301);
+
+      // Kelas 3: Ustadz Farel Ardiansyah — Kelas 4 A
+      const s3Surahs = [
+        { id: 'c3_insyiqaq', name: 'Al-Insyiqaq', ranges: ['1-9', '10-18', '19-25'] },
+        { id: 'c3_mutaffifin', name: 'Al-Mutaffifin', ranges: ['1-10', '11-20', '21-28', '29-36'] },
+        { id: 'c3_infitar', name: 'Al-Infitar', ranges: ['1-7', '8-13', '14-19'] },
+        { id: 'c3_takwir', name: 'At-Takwir', ranges: ['1-10', '11-20', '21-29'] }
+      ];
+      const s3Students = makeStudents([
+        { name: 'Brielle Salsabila', g: 'P', frame: 'ratu_anggun', extra: [{ surahName: 'An-Nazi\'at', range: '1-12', status: 'good', date: d1 }] },
+        { name: 'Haidar Zaki', g: 'L', frame: 'raja_karisma', extra: [{ surahName: 'Al-Mulk', range: '1-5', status: 'good', date: today }] },
+        { name: 'Naira Khairunnisa', g: 'P', frame: 'bulan_lavender' },
+        { name: 'Zevan Althaf', g: 'L', frame: 'api_naga' },
+        { name: 'Liora Jasmine', g: 'P', frame: 'mutiara_rosa' },
+        { name: 'Arfan Wijaya', g: 'L', frame: 'matahari_emas' },
+        { name: 'Calista Aulia', g: 'P', frame: 'peri_ungu' },
+        { name: 'Rafathar Gunawan', g: 'L', frame: 'petir_storm' },
+        { name: 'Thalita Zahra', g: 'P', frame: 'sakura_haru' },
+        { name: 'Arsenio Rafi', g: 'L', frame: 'baja_perang' },
+        { name: 'Kinara Latifa', g: 'P', frame: 'sakura_haru' },
+        { name: 'Davian Pratama', g: 'L', frame: 'petir_storm' }
+      ], 401);
+
+      // Kelas 4: Ustadzah Keisya Maharani — Kelas 5 B
+      const s4Surahs = [
+        { id: 'c4_abasa', name: '\'Abasa', ranges: ['1-14', '15-28', '29-42'] },
+        { id: 'c4_naziat', name: 'An-Nazi\'at', ranges: ['1-15', '16-30', '31-46'] },
+        { id: 'c4_naba', name: 'An-Naba\'', ranges: ['1-14', '15-27', '28-40'] },
+        { id: 'c4_mulk', name: 'Al-Mulk', ranges: ['1-10', '11-20', '21-30'] }
+      ];
+      const s4Students = makeStudents([
+        { name: 'Athar Rayyan', g: 'L', frame: 'raja_karisma', extra: [{ surahName: 'Al-Qalam', range: '1-10', status: 'good', date: d1 }] },
+        { name: 'Shakila Putri', g: 'P', frame: 'ratu_anggun' },
+        { name: 'Ezra Danendra', g: 'L', frame: 'matahari_emas' },
+        { name: 'Aqeela Zalfa', g: 'P', frame: 'bulan_lavender', extra: [{ surahName: 'Al-Haqqah', range: '1-8', status: 'good', date: today }] },
+        { name: 'Revan Aditya', g: 'L', frame: 'api_naga' },
+        { name: 'Kirana Dewi', g: 'P', frame: 'mutiara_rosa' },
+        { name: 'Naufal Syah', g: 'L', frame: 'baja_perang' },
+        { name: 'Zhafira Amalia', g: 'P', frame: 'peri_ungu' },
+        { name: 'Leon Alfatih', g: 'L', frame: 'petir_storm' },
+        { name: 'Adzkiya Najwa', g: 'P', frame: 'sakura_haru' },
+        { name: 'Bima Sakti', g: 'L', frame: 'baja_perang' },
+        { name: 'Inara Syifa', g: 'P', frame: 'mutiara_rosa' }
+      ], 501);
+
+      const classes = [
+        {
+          id: 'CLS_2A',
+          kelas: 'Kelas 2 A',
+          guru: 'Ustadz Reyhan Pratama',
+          guruAvatar: 'guru/cowok/1797472801341.jpg',
+          guruBingkai: 'matahari_emas',
+          semester: 2,
+          tahunAjaran: '2026/2027',
+          surahs: s1Surahs,
+          students: s1Students,
+          history: buildHistory(
+            s1Surahs,
+            s1Students,
+            [1, 1, 1, 0.85, 0.78, 0.72, 0.65, 0.6, 0.55, 0.45, 0.38, 0.25],
+            [
+              { dayIdx: 4, stIdx: 5, code: 'D' },
+              { dayIdx: 4, stIdx: 9, code: 'S' },
+              { dayIdx: 3, stIdx: 6, code: 'I' },
+              { dayIdx: 2, stIdx: 11, code: 'A' },
+              { dayIdx: 1, stIdx: 1, code: 'D' }
+            ],
+            [
+              { dayIdx: 4, stIdx: 5, note: 'Dipanggil ke kantor saat simak' },
+              { dayIdx: 4, stIdx: 9, note: 'Sakit demam ringan (surat WA wali)' },
+              { dayIdx: 3, stIdx: 6, note: 'Izin acara keluarga' },
+              { dayIdx: 1, stIdx: 1, note: 'Dispensasi lomba mewarnai tingkat kota' }
+            ]
+          ),
+          updatedAt: Date.now()
+        },
+        {
+          id: 'CLS_3B',
+          kelas: 'Kelas 3 B',
+          guru: 'Ustadzah Nabila Azzahra',
+          guruAvatar: 'guru/cewek/1797472823755.jpg',
+          guruBingkai: 'sakura_haru',
+          semester: 2,
+          tahunAjaran: '2026/2027',
+          surahs: s2Surahs,
+          students: s2Students,
+          history: buildHistory(
+            s2Surahs,
+            s2Students,
+            [1, 1, 0.92, 0.84, 0.82, 0.75, 0.68, 0.6, 0.58, 0.48, 0.42, 0.32],
+            [
+              { dayIdx: 4, stIdx: 7, code: 'D' },
+              { dayIdx: 4, stIdx: 4, code: 'I' },
+              { dayIdx: 3, stIdx: 10, code: 'S' },
+              { dayIdx: 2, stIdx: 5, code: 'D' }
+            ],
+            [
+              { dayIdx: 4, stIdx: 7, note: 'Dispensasi latihan upacara pembina' },
+              { dayIdx: 4, stIdx: 4, note: 'Izin kontrol gigi' },
+              { dayIdx: 2, stIdx: 5, note: 'Dispensasi lomba tahfidz kecamatan' }
+            ]
+          ),
+          updatedAt: Date.now()
+        },
+        {
+          id: 'CLS_4A',
+          kelas: 'Kelas 4 A',
+          guru: 'Ustadz Farel Ardiansyah',
+          guruAvatar: 'guru/cowok/1797472840244.jpg',
+          guruBingkai: 'petir_storm',
+          semester: 1,
+          tahunAjaran: '2026/2027',
+          surahs: s3Surahs,
+          students: s3Students,
+          history: buildHistory(
+            s3Surahs,
+            s3Students,
+            [1, 1, 0.88, 0.75, 0.7, 0.66, 0.55, 0.46, 0.42, 0.35, 0.3, 0.2],
+            [
+              { dayIdx: 4, stIdx: 3, code: 'D' },
+              { dayIdx: 4, stIdx: 11, code: 'A' },
+              { dayIdx: 3, stIdx: 8, code: 'S' },
+              { dayIdx: 1, stIdx: 2, code: 'I' }
+            ],
+            [
+              { dayIdx: 4, stIdx: 3, note: 'Dipanggil ke kantor saat simak' },
+              { dayIdx: 4, stIdx: 11, note: 'Belum ada kabar dari wali murid' },
+              { dayIdx: 3, stIdx: 8, note: 'Istirahat di rumah (flu)' }
+            ]
+          ),
+          updatedAt: Date.now()
+        },
+        {
+          id: 'CLS_5B',
+          kelas: 'Kelas 5 B',
+          guru: 'Ustadzah Keisya Maharani',
+          guruAvatar: 'guru/cewek/1797472851199.jpg',
+          guruBingkai: 'bulan_lavender',
+          semester: 2,
+          tahunAjaran: '2026/2027',
+          surahs: s4Surahs,
+          students: s4Students,
+          history: buildHistory(
+            s4Surahs,
+            s4Students,
+            [1, 1, 1, 0.94, 0.85, 0.78, 0.7, 0.62, 0.52, 0.45, 0.4, 0.3],
+            [
+              { dayIdx: 4, stIdx: 6, code: 'D' },
+              { dayIdx: 4, stIdx: 1, code: 'D' },
+              { dayIdx: 3, stIdx: 10, code: 'I' },
+              { dayIdx: 2, stIdx: 8, code: 'S' }
+            ],
+            [
+              { dayIdx: 4, stIdx: 6, note: 'Dispensasi lomba futsal sekolah' },
+              { dayIdx: 4, stIdx: 1, note: 'Dispensasi rapat OSIS / Pramuka' },
+              { dayIdx: 3, stIdx: 10, note: 'Izin mendampingi orang tua' }
+            ]
+          ),
+          updatedAt: Date.now()
+        }
+      ];
+
+      const logs = [
+        {
+          id: 'LOG_SEED_1',
+          time: new Date().toISOString(),
+          actor: 'Sistem Simulasi',
+          action: 'SEED_INITIAL',
+          detail: '4 kelas guru Gen-Z & 48 murid Gen Alpha siap disimulasikan secara lokal.'
+        }
+      ];
+
+      return { institution, leaders, classes, logs };
+    }
+
+    async function seedDatabase(forceReset) {
+      if (forceReset) {
+        await idbClear('institution');
+        await idbClear('leaders');
+        await idbClear('classes');
+        await idbClear('logs');
+      }
+      const seed = buildSeedPayload();
+      await idbPut('institution', seed.institution);
+      for (const l of seed.leaders) await idbPut('leaders', l);
+      for (const c of seed.classes) await idbPut('classes', c);
+      for (const lg of seed.logs) await idbPut('logs', lg);
+      try { localStorage.setItem(LS_SEEDED, '1'); } catch (e) {}
+    }
+
+    async function loadAllFromDB() {
+      const [instArr, leaders, classes, logs] = await Promise.all([
+        idbGetAll('institution'),
+        idbGetAll('leaders'),
+        idbGetAll('classes'),
+        idbGetAll('logs')
+      ]);
+      demoData.institution = instArr[0] || null;
+      demoData.leaders = leaders || [];
+      demoData.classes = (classes || []).sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)));
+      demoData.logs = (logs || []).sort((a, b) => String(b.time).localeCompare(String(a.time)));
+    }
+
+    // =====================================================
+    // 5. KALKULASI PROGRES & KEHADIRAN
+    // =====================================================
+    function getMergedMarks(cls) {
+      const best = {};
+      const rank = { good: 3, mid: 2, bad: 1 };
+      Object.keys((cls && cls.history) || {}).forEach((ymd) => {
+        const m = (cls.history[ymd] && cls.history[ymd].marks) || {};
+        Object.keys(m).forEach((k) => {
+          const v = m[k];
+          if (!v) return;
+          if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+        });
+      });
+      return best;
+    }
+
+    function calcStudentStats(cls, stId) {
+      const marks = getMergedMarks(cls);
+      let total = 0;
+      let done = 0;
+      (cls.surahs || []).forEach((s) => {
+        (s.ranges || []).forEach((_, ri) => {
+          total++;
+          const v = marks[stId + '_' + s.id + '_' + ri];
+          if (v === 'good' || v === 'mid') done++;
+        });
+      });
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const att = { H: 0, S: 0, I: 0, A: 0, D: 0 };
+      Object.keys(cls.history || {}).forEach((ymd) => {
+        const code = String(((cls.history[ymd] || {}).attendance || {})[stId] || '').toUpperCase();
+        if (code && att[code] !== undefined) att[code]++;
+      });
+      return { done, total, pct, isMumtaz: total > 0 && done === total, att, marks };
+    }
+
+    function calcClassStats(cls) {
+      const stu = cls.students || [];
+      let sumPct = 0;
+      let mumtaz = 0;
+      let needHelp = 0;
+      const att = { H: 0, S: 0, I: 0, A: 0, D: 0 };
+      stu.forEach((st) => {
+        const stStat = calcStudentStats(cls, st.id);
+        sumPct += stStat.pct;
+        if (stStat.isMumtaz) mumtaz++;
+        if (stStat.pct < 50) needHelp++;
+        att.H += stStat.att.H;
+        att.S += stStat.att.S;
+        att.I += stStat.att.I;
+        att.A += stStat.att.A;
+        att.D += stStat.att.D;
+      });
+      return {
+        studentCount: stu.length,
+        avgPct: stu.length > 0 ? Math.round(sumPct / stu.length) : 0,
+        mumtaz,
+        needHelp,
+        att
+      };
+    }
+
+    // =====================================================
+    // 6. AUTH UI (LOGIN / DAFTAR / PICKER)
+    // =====================================================
+    function switchAuthTab(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('authLoginBox').classList.toggle('hidden', !isLogin);
+      document.getElementById('authRegBox').classList.toggle('hidden', isLogin);
+      document.getElementById('btnAuthTabLogin').className = isLogin ? 'd-btn sm' : 'd-btn sm alt';
+      document.getElementById('btnAuthTabReg').className = !isLogin ? 'd-btn sm' : 'd-btn sm alt';
+      if (!isLogin) renderRegisterPickers();
+    }
+
+    function toggleRoleCustom(prefix) {
+      const sel = document.getElementById(prefix + 'Role');
+      const wrap = document.getElementById(prefix + 'RoleCustomWrap');
+      if (wrap) wrap.classList.toggle('hidden', !sel || sel.value !== 'Jabatan Lain');
+    }
+
+    function renderQuickAccounts() {
+      const wrap = document.getElementById('quickAccountsWrap');
+      if (!wrap) return;
+      if (!demoData.leaders.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = '<div style="font-size:11px; font-weight:800; color:var(--muted); margin-bottom:6px;">Akun Pimpinan Simulasi Tersedia (Ketuk untuk isi otomatis):</div>' +
+        demoData.leaders.map((l) => (
+          '<button type="button" class="quick-acct" onclick="fillQuickLogin(\'' + escapeHTML(l.kodeLembaga) + '\',\'' + escapeHTML(l.pin) + '\')">' +
+            renderFramedAvatar(l.avatar, l.bingkai, 36, 'demo-avatar-xs', true) +
+            '<div style="min-width:0; flex:1;">' +
+              '<div style="font-size:12.5px; font-weight:800; color:var(--ink);">' + escapeHTML(l.name) + '</div>' +
+              '<div style="font-size:10.5px; color:var(--muted);">' + escapeHTML(l.role) + ' &bull; Kode: <b>' + escapeHTML(l.kodeLembaga) + '</b> &bull; PIN: <b>' + escapeHTML(l.pin) + '</b></div>' +
+            '</div>' +
+          '</button>'
+        )).join('');
+    }
+
+    function fillQuickLogin(kode, pin) {
+      document.getElementById('loginKode').value = kode;
+      document.getElementById('loginPin').value = pin;
+    }
+
+    function renderRegisterPickers() {
+      const pv = document.getElementById('regPreviewBox');
+      if (pv) pv.innerHTML = renderFramedAvatar(regDraft.avatar, regDraft.bingkai, 64, 'demo-avatar-img', true);
+
+      const ag = document.getElementById('regAvatarGrid');
+      if (ag) {
+        ag.innerHTML = GURU_AVATARS.map((av) => (
+          '<button type="button" class="picker-item ' + (regDraft.avatar === av.file ? 'selected' : '') + '" onclick="pickRegAvatar(\'' + av.file + '\')">' +
+            '<img src="' + avatarSrc(av.file) + '" class="demo-avatar-xs" alt="" loading="lazy" decoding="async">' +
+            '<span>' + escapeHTML(av.label) + '</span>' +
+          '</button>'
+        )).join('');
+      }
+
+      const bg = document.getElementById('regBorderGrid');
+      if (bg) {
+        const noneBtn = '<button type="button" class="picker-item ' + (!regDraft.bingkai ? 'selected' : '') + '" onclick="pickRegBorder(\'\')">' +
+          '<div style="width:32px;height:32px;border-radius:50%;border:2px dashed #94a3b8;display:flex;align-items:center;justify-content:center;font-size:12px;">∅</div>' +
+          '<span>Polos</span></button>';
+        bg.innerHTML = noneBtn + BORDERS_LIST.map((b) => (
+          '<button type="button" class="picker-item ' + (regDraft.bingkai === b.id ? 'selected' : '') + '" onclick="pickRegBorder(\'' + b.id + '\')">' +
+            renderFramedAvatar(regDraft.avatar, b.id, 30, 'demo-avatar-xs', true) +
+            '<span>' + escapeHTML(b.nama) + '</span>' +
+          '</button>'
+        )).join('');
+      }
+    }
+
+    function pickRegAvatar(file) {
+      regDraft.avatar = file;
+      renderRegisterPickers();
+    }
+
+    function pickRegBorder(id) {
+      regDraft.bingkai = id;
+      renderRegisterPickers();
+    }
+
+    async function handleLogin() {
+      const kode = (document.getElementById('loginKode').value || '').trim().toUpperCase();
+      const pin = (document.getElementById('loginPin').value || '').trim();
+      if (!kode || !pin) { showToast('Isi Kode Lembaga dan PIN terlebih dahulu.'); return; }
+      const hit = demoData.leaders.find((l) => String(l.kodeLembaga).toUpperCase() === kode && String(l.pin) === pin);
+      if (!hit) { showToast('Akun pimpinan simulasi tidak ditemukan (periksa Kode/PIN).'); return; }
+      currentLeader = hit;
+      try { localStorage.setItem(LS_SESSION, hit.id); } catch (e) {}
+      await addLog('LOGIN', 'Masuk sebagai ' + hit.name + ' (' + hit.role + ')');
+      enterApp();
+      showToast('Selamat datang, ' + hit.name + '!');
+    }
+
+    async function handleRegister() {
+      const name = (document.getElementById('regName').value || '').trim();
+      const roleSel = document.getElementById('regRole').value;
+      const roleCustom = (document.getElementById('regRoleCustom').value || '').trim();
+      const role = roleSel === 'Jabatan Lain' ? (roleCustom || 'Jabatan Lain') : roleSel;
+      const kode = (document.getElementById('regKode').value || 'DEMO01').trim().toUpperCase();
+      const pin = (document.getElementById('regPin').value || '').trim();
+
+      if (!name) { showToast('Nama lengkap pimpinan wajib diisi.'); return; }
+      if (!/^\d{4,6}$/.test(pin)) { showToast('PIN wajib 4 sampai 6 digit angka.'); return; }
+
+      const newLeader = {
+        id: 'PIM_' + Date.now().toString(36),
+        name,
+        role,
+        kodeLembaga: kode,
+        pin,
+        avatar: regDraft.avatar,
+        bingkai: regDraft.bingkai,
+        createdAt: Date.now()
+      };
+      await idbPut('leaders', newLeader);
+      demoData.leaders.push(newLeader);
+      if (demoData.institution) {
+        demoData.institution.kodeLembaga = kode;
+        await idbPut('institution', demoData.institution);
+      }
+      currentLeader = newLeader;
+      try { localStorage.setItem(LS_SESSION, newLeader.id); } catch (e) {}
+      await addLog('REGISTER_LEADER', 'Mendaftarkan pimpinan ' + name + ' (' + role + ')');
+      enterApp();
+      showToast('Akun pimpinan simulasi berhasil dibuat!');
+    }
+
+    function handleLogout() {
+      currentLeader = null;
+      try { localStorage.removeItem(LS_SESSION); } catch (e) {}
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      switchAuthTab('login');
+      renderQuickAccounts();
+      showToast('Anda keluar dari sesi simulasi.');
+    }
+
+    function enterApp() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      renderHeader();
+      setTab(activeTab || 'overview');
+    }
+
+    function renderHeader() {
+      const inst = demoData.institution || {};
+      document.getElementById('hdrSchoolName').textContent = inst.sekolah || 'MI Harapan Nusantara (Simulasi)';
+      document.getElementById('hdrLeaderMeta').innerHTML =
+        escapeHTML(currentLeader.name) + ' &bull; <b>' + escapeHTML(currentLeader.role) + '</b> &bull; Kode: <b>' + escapeHTML(inst.kodeLembaga || 'DEMO01') + '</b>';
+      document.getElementById('hdrAvatarWrap').innerHTML =
+        renderFramedAvatar(currentLeader.avatar, currentLeader.bingkai, 48, 'demo-avatar-img', true);
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.demo-tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+      });
+      if (tab === 'overview') renderOverview();
+      else if (tab === 'classes') renderClasses();
+      else if (tab === 'students') renderStudents();
+      else if (tab === 'attendance') renderAttendance();
+      else if (tab === 'settings') renderSettings();
+    }
+
+    // =====================================================
+    // 7. TAB 1 — RINGKASAN & GRAFIK SVG LOKAL
+    // =====================================================
+    function renderOverview() {
+      const inst = demoData.institution || {};
+      let totStudents = 0, sumPct = 0, totMumtaz = 0, totNeed = 0;
+      const totAtt = { H: 0, S: 0, I: 0, A: 0, D: 0 };
+      const classRows = demoData.classes.map((c) => {
+        const st = calcClassStats(c);
+        totStudents += st.studentCount;
+        sumPct += st.avgPct * st.studentCount;
+        totMumtaz += st.mumtaz;
+        totNeed += st.needHelp;
+        totAtt.H += st.att.H; totAtt.S += st.att.S; totAtt.I += st.att.I; totAtt.A += st.att.A; totAtt.D += st.att.D;
+        return { cls: c, st };
+      });
+      const avgAll = totStudents > 0 ? Math.round(sumPct / totStudents) : 0;
+
+      // Grafik SVG capaian per kelas
+      const barSvgHeight = Math.max(120, classRows.length * 46 + 20);
+      const barsSvg = '<svg viewBox="0 0 420 ' + barSvgHeight + '" width="100%" style="display:block;">' +
+        classRows.map((row, idx) => {
+          const y = 12 + idx * 46;
+          const barW = Math.max(4, Math.round((row.st.avgPct / 100) * 230));
+          const col = row.st.avgPct >= 80 ? '#15803d' : row.st.avgPct >= 60 ? '#0284c7' : '#d97706';
+          return '<text x="4" y="' + (y + 15) + '" font-size="11" font-weight="700" fill="#0f172a">' + escapeHTML(row.cls.kelas) + '</text>' +
+            '<text x="4" y="' + (y + 30) + '" font-size="9.5" fill="#64748b">' + escapeHTML(row.cls.guru.replace(/^Ustadz(ah)?\s+/i, 'Ust. ')) + '</text>' +
+            '<rect x="135" y="' + (y + 8) + '" width="230" height="18" rx="9" fill="#e2e8f0"/>' +
+            '<rect x="135" y="' + (y + 8) + '" width="' + barW + '" height="18" rx="9" fill="' + col + '"/>' +
+            '<text x="373" y="' + (y + 21) + '" font-size="11" font-weight="900" fill="#0f172a">' + row.st.avgPct + '%</text>';
+        }).join('') + '</svg>';
+
+      // Grafik stacked bar kehadiran H/S/I/A/D
+      const attTotal = Math.max(1, totAtt.H + totAtt.S + totAtt.I + totAtt.A + totAtt.D);
+      const segments = [
+        { k: 'H', v: totAtt.H, c: '#15803d' },
+        { k: 'S', v: totAtt.S, c: '#ca8a04' },
+        { k: 'I', v: totAtt.I, c: '#0369a1' },
+        { k: 'A', v: totAtt.A, c: '#be123c' },
+        { k: 'D', v: totAtt.D, c: '#6d28d9' }
+      ];
+      let curX = 0;
+      const attBarSvg = '<svg viewBox="0 0 360 30" width="100%" style="display:block; margin:8px 0;">' +
+        segments.map((sg) => {
+          const w = (sg.v / attTotal) * 360;
+          const el = '<rect x="' + curX.toFixed(1) + '" y="2" width="' + w.toFixed(1) + '" height="24" fill="' + sg.c + '"/>';
+          curX += w;
+          return el;
+        }).join('') + '</svg>';
+
+      // Daftar murid Mumtaz 100%
+      const mumtazList = [];
+      demoData.classes.forEach((cls) => {
+        (cls.students || []).forEach((s) => {
+          const st = calcStudentStats(cls, s.id);
+          if (st.isMumtaz) mumtazList.push({ cls, s, st });
+        });
+      });
+
+      const annHtml = inst.announcement
+        ? '<div class="demo-card" style="background:#eff6ff; border-color:#93c5fd; font-size:12px; color:#1e3a8a;"><b>📢 Pengumuman Pimpinan:</b> ' + escapeHTML(inst.announcement) + '</div>'
+        : '';
+
+      document.getElementById('tabContent').innerHTML =
+        annHtml +
+        '<div class="kpi-grid">' +
+          '<div class="kpi-box"><div class="kpi-label">Total Kelas &amp; Guru</div><div class="kpi-val">' + demoData.classes.length + '</div><div class="kpi-sub">Pengajar aktif simulasi</div></div>' +
+          '<div class="kpi-box"><div class="kpi-label">Total Murid</div><div class="kpi-val">' + totStudents + '</div><div class="kpi-sub">' + totNeed + ' perlu bimbingan (&lt;50%)</div></div>' +
+          '<div class="kpi-box green"><div class="kpi-label">Rata-rata Capaian</div><div class="kpi-val">' + avgAll + '%</div><div class="kpi-sub">Gabungan seluruh kelas</div></div>' +
+          '<div class="kpi-box gold"><div class="kpi-label">Murid Mumtaz 100%</div><div class="kpi-val">👑 ' + totMumtaz + '</div><div class="kpi-sub">Bingkai animasi aktif</div></div>' +
+        '</div>' +
+
+        '<div class="two-col">' +
+          '<div class="demo-card">' +
+            '<div class="section-head"><h3 class="section-title">📈 Grafik Capaian per Kelas</h3></div>' +
+            (classRows.length ? barsSvg : '<div style="font-size:12px;color:var(--muted);">Belum ada kelas.</div>') +
+          '</div>' +
+          '<div class="demo-card">' +
+            '<div class="section-head"><h3 class="section-title">📝 Rekap Kehadiran Total (5 Hari)</h3></div>' +
+            attBarSvg +
+            '<div class="chip-row" style="margin-top:8px;">' +
+              '<span class="att-pill H">H: ' + totAtt.H + '</span>' +
+              '<span class="att-pill S">S: ' + totAtt.S + '</span>' +
+              '<span class="att-pill I">I: ' + totAtt.I + '</span>' +
+              '<span class="att-pill A">A: ' + totAtt.A + '</span>' +
+              '<span class="att-pill D">D: ' + totAtt.D + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px; color:var(--muted); margin-top:8px; line-height:1.45;"><b>D (Dispensasi / Tidak Ikut TM)</b> mencatat murid yang hadir di sekolah namun tidak mengikuti TM (mis. dipanggil kantor / lomba).</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="demo-card">' +
+          '<div class="section-head"><h3 class="section-title">👑 Daftar Murid Mumtaz 100% (' + mumtazList.length + ')</h3><button type="button" class="d-btn sm alt" onclick="filterState.stuStatus=\'mumtaz\'; setTab(\'students\');">Lihat Semua</button></div>' +
+          (mumtazList.length === 0
+            ? '<div style="font-size:12px;color:var(--muted);">Belum ada murid yang tuntas 100%.</div>'
+            : '<div class="student-grid">' + mumtazList.slice(0, 8).map((item) => (
+                '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:12px;cursor:pointer;" onclick="openStudentDetail(\'' + item.cls.id + '\',' + item.s.id + ')">' +
+                  renderFramedAvatar(item.s.avatar, item.s.bingkai, 38, 'demo-avatar-xs', true) +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div style="font-size:12px;font-weight:800;color:#78350f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👑 ' + escapeHTML(item.s.name) + '</div>' +
+                    '<div style="font-size:10.5px;color:#92400e;">' + escapeHTML(item.cls.kelas) + ' &bull; ' + item.st.done + '/' + item.st.total + ' blok</div>' +
+                  '</div>' +
+                '</div>'
+              )).join('') + '</div>') +
+        '</div>';
+    }
+
+    // =====================================================
+    // 8. TAB 2 — KELAS & GURU (CRUD LOKAL)
+    // =====================================================
+    function renderClasses() {
+      const q = filterState.classQ.toLowerCase();
+      const list = demoData.classes.filter((c) => {
+        if (filterState.classSem !== 'semua' && String(c.semester) !== filterState.classSem) return false;
+        if (q && !(c.kelas + ' ' + c.guru).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const cardsHtml = list.length === 0
+        ? '<div class="demo-card" style="text-align:center;color:var(--muted);font-size:12.5px;">Tidak ada kelas/guru yang cocok.</div>'
+        : '<div class="class-grid">' + list.map((cls) => {
+            const st = calcClassStats(cls);
+            return '<div class="demo-card" style="margin:0;display:flex;flex-direction:column;gap:8px;">' +
+              '<div style="display:flex;align-items:center;gap:11px;">' +
+                renderFramedAvatar(cls.guruAvatar, cls.guruBingkai, 44, 'demo-avatar-sm', true) +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:14px;font-weight:900;color:var(--ink);">' + escapeHTML(cls.kelas) + '</div>' +
+                  '<div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHTML(cls.guru) + '</div>' +
+                  '<div style="font-size:10px;color:var(--green-dark);font-weight:800;">Sem ' + cls.semester + ' &bull; TA ' + escapeHTML(cls.tahunAjaran || '2026/2027') + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;"><span>Rata-rata Capaian</span><span>' + st.avgPct + '%</span></div>' +
+                '<div class="prog-track"><div class="prog-fill ' + (st.avgPct === 100 ? 'gold' : '') + '" style="width:' + st.avgPct + '%;"></div></div>' +
+              '</div>' +
+              '<div class="chip-row">' +
+                '<span class="mumtaz-badge">👑 ' + st.mumtaz + '/' + st.studentCount + '</span>' +
+                '<span class="att-pill H">H' + st.att.H + '</span>' +
+                '<span class="att-pill S">S' + st.att.S + '</span>' +
+                '<span class="att-pill I">I' + st.att.I + '</span>' +
+                '<span class="att-pill A">A' + st.att.A + '</span>' +
+                '<span class="att-pill D">D' + st.att.D + '</span>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
+                '<button type="button" class="d-btn sm" style="flex:1;" onclick="filterState.stuClass=\'' + cls.id + '\'; filterState.stuStatus=\'semua\'; setTab(\'students\');">👥 Murid (' + st.studentCount + ')</button>' +
+                '<button type="button" class="d-btn sm alt" onclick="openClassFormModal(\'' + cls.id + '\')">✏️ Edit</button>' +
+                '<button type="button" class="d-btn sm danger" onclick="deleteClass(\'' + cls.id + '\')">🗑️</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+
+      document.getElementById('tabContent').innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title">🏫 Daftar Kelas &amp; Pengajar (' + list.length + ')</h2>' +
+          '<button type="button" class="d-btn sm" onclick="openClassFormModal(null)">➕ Tambah Kelas / Guru</button>' +
+        '</div>' +
+        '<div class="filter-bar">' +
+          '<input type="text" class="form-control" placeholder="Cari kelas atau nama ustadz/ustadzah..." value="' + escapeHTML(filterState.classQ) + '" oninput="filterState.classQ=this.value; renderClasses();">' +
+          '<select class="form-control" style="max-width:170px;" onchange="filterState.classSem=this.value; renderClasses();">' +
+            '<option value="semua" ' + (filterState.classSem === 'semua' ? 'selected' : '') + '>Semua Semester</option>' +
+            '<option value="1" ' + (filterState.classSem === '1' ? 'selected' : '') + '>Semester 1</option>' +
+            '<option value="2" ' + (filterState.classSem === '2' ? 'selected' : '') + '>Semester 2</option>' +
+          '</select>' +
+        '</div>' +
+        cardsHtml;
+    }
+
+    function openClassFormModal(clsId) {
+      const existing = clsId ? demoData.classes.find((c) => c.id === clsId) : null;
+      const formAvatar = existing ? existing.guruAvatar : GURU_AVATARS[0].file;
+      const formBorder = existing ? (existing.guruBingkai || '') : 'matahari_emas';
+      const defaultSurahText = existing
+        ? existing.surahs.map((s) => s.name + ':' + s.ranges.join(',')).join('\n')
+        : 'Al-Balad:1-5,6-10,11-20\nAsy-Syams:1-5,6-10,11-15';
+
+      openModal(existing ? '✏️ Edit Kelas & Pengajar' : '➕ Tambah Kelas / Guru Baru',
+        '<div class="form-group"><label class="form-label">Nama Kelas *</label>' +
+          '<input type="text" id="cfKelas" class="form-control" value="' + escapeHTML(existing ? existing.kelas : '') + '" placeholder="Contoh: Kelas 6 A"></div>' +
+        '<div class="form-group"><label class="form-label">Nama Pengajar (Ustadz/Ustadzah) *</label>' +
+          '<input type="text" id="cfGuru" class="form-control" value="' + escapeHTML(existing ? existing.guru : '') + '" placeholder="Contoh: Ustadz Rafi Hakim"></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<div class="form-group"><label class="form-label">Semester</label>' +
+            '<select id="cfSem" class="form-control">' +
+              '<option value="1" ' + (existing && existing.semester === 1 ? 'selected' : '') + '>Semester 1</option>' +
+              '<option value="2" ' + (!existing || existing.semester === 2 ? 'selected' : '') + '>Semester 2</option>' +
+            '</select></div>' +
+          '<div class="form-group"><label class="form-label">Tahun Ajaran</label>' +
+            '<input type="text" id="cfTA" class="form-control" value="' + escapeHTML(existing ? existing.tahunAjaran : '2026/2027') + '"></div>' +
+        '</div>' +
+        '<div class="form-group"><label class="form-label">Avatar Guru</label>' +
+          '<select id="cfAvatar" class="form-control">' +
+            GURU_AVATARS.map((a) => '<option value="' + a.file + '" ' + (formAvatar === a.file ? 'selected' : '') + '>' + escapeHTML(a.label) + '</option>').join('') +
+          '</select></div>' +
+        '<div class="form-group"><label class="form-label">Bingkai Profil Guru</label>' +
+          '<select id="cfBorder" class="form-control"><option value="">Polos</option>' +
+            BORDERS_LIST.map((b) => '<option value="' + b.id + '" ' + (formBorder === b.id ? 'selected' : '') + '>' + escapeHTML(b.nama) + '</option>').join('') +
+          '</select></div>' +
+        '<div class="form-group"><label class="form-label">Target Surah (1 baris per surah: Nama:rentang1,rentang2)</label>' +
+          '<textarea id="cfSurahs" class="form-control" style="min-height:76px;font-family:monospace;font-size:11.5px;">' + escapeHTML(defaultSurahText) + '</textarea></div>' +
+        (!existing ? '<div class="form-group"><label class="form-label">Daftar Murid Awal (pisahkan koma)</label>' +
+          '<input type="text" id="cfStudents" class="form-control" value="Azka, Keira, Rafi, Safa, Zidan, Aira" placeholder="Azka, Keira, Rafi"></div>' : '') +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+          '<button type="button" class="d-btn alt" onclick="closeModal()">Batal</button>' +
+          '<button type="button" class="d-btn" onclick="saveClassForm(\'' + (existing ? existing.id : '') + '\')">💾 Simpan</button>' +
+        '</div>'
+      );
+    }
+
+    async function saveClassForm(existingId) {
+      const kelas = (document.getElementById('cfKelas').value || '').trim();
+      const guru = (document.getElementById('cfGuru').value || '').trim();
+      const sem = Number(document.getElementById('cfSem').value) || 2;
+      const ta = (document.getElementById('cfTA').value || '2026/2027').trim();
+      const avatar = document.getElementById('cfAvatar').value;
+      const bingkai = document.getElementById('cfBorder').value;
+      const rawSurahs = (document.getElementById('cfSurahs').value || '').trim();
+
+      if (!kelas || !guru) { showToast('Nama kelas dan pengajar wajib diisi.'); return; }
+
+      const parsedSurahs = rawSurahs.split('\n').map((line, i) => {
+        const clean = line.trim();
+        if (!clean) return null;
+        const idx = clean.indexOf(':');
+        const name = (idx > 0 ? clean.slice(0, idx) : clean).trim();
+        const ranges = idx > 0
+          ? clean.slice(idx + 1).split(',').map((r) => r.trim()).filter(Boolean)
+          : ['1-5', '6-10'];
+        return { id: 'sr_' + Date.now().toString(36) + '_' + i, name, ranges: ranges.length ? ranges : ['1-5'] };
+      }).filter(Boolean);
+
+      if (existingId) {
+        const cls = demoData.classes.find((c) => c.id === existingId);
+        if (!cls) return;
+        cls.kelas = kelas;
+        cls.guru = guru;
+        cls.semester = sem;
+        cls.tahunAjaran = ta;
+        cls.guruAvatar = avatar;
+        cls.guruBingkai = bingkai;
+        if (parsedSurahs.length && cls.surahs.length === 0) cls.surahs = parsedSurahs;
+        cls.updatedAt = Date.now();
+        await idbPut('classes', cls);
+        await addLog('EDIT_CLASS', 'Memperbarui ' + kelas + ' (' + guru + ')');
+        showToast('Kelas & guru diperbarui.');
+      } else {
+        const stuInput = (document.getElementById('cfStudents')?.value || 'Azka, Keira, Rafi');
+        const names = stuInput.split(',').map((x) => x.trim()).filter(Boolean);
+        const baseId = Date.now() % 100000;
+        const students = names.map((nm, idx) => ({
+          id: baseId + idx,
+          name: nm,
+          gender: idx % 2 === 0 ? 'L' : 'P',
+          avatar: idx % 2 === 0 ? MURID_AV_COWOK[idx % MURID_AV_COWOK.length] : MURID_AV_CEWEK[idx % MURID_AV_CEWEK.length],
+          bingkai: idx % 2 === 0 ? 'matahari_emas' : 'sakura_haru',
+          notes: '',
+          extraSetoran: []
+        }));
+        const newCls = {
+          id: 'CLS_' + Date.now().toString(36),
+          kelas,
+          guru,
+          guruAvatar: avatar,
+          guruBingkai: bingkai,
+          semester: sem,
+          tahunAjaran: ta,
+          surahs: parsedSurahs.length ? parsedSurahs : [{ id: 'sr_def_1', name: 'Al-Balad', ranges: ['1-10', '11-20'] }],
+          students,
+          history: { [getTodayStr()]: { marks: {}, attendance: {}, attendanceNotes: {}, touched: true } },
+          updatedAt: Date.now()
+        };
+        await idbPut('classes', newCls);
+        demoData.classes.push(newCls);
+        await addLog('ADD_CLASS', 'Menambah kelas baru ' + kelas + ' (' + guru + ')');
+        showToast('Kelas baru berhasil ditambahkan!');
+      }
+      closeModal();
+      renderClasses();
+    }
+
+    async function deleteClass(clsId) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      if (!cls) return;
+      if (!confirm('Hapus kelas "' + cls.kelas + '" (' + cls.guru + ') dari database simulasi?')) return;
+      await idbDelete('classes', clsId);
+      demoData.classes = demoData.classes.filter((c) => c.id !== clsId);
+      await addLog('DELETE_CLASS', 'Menghapus kelas ' + cls.kelas);
+      showToast('Kelas dihapus dari simulasi.');
+      renderClasses();
+    }
+
+    // =====================================================
+    // 9. TAB 3 — MURID & DETAIL INTERAKTIF
+    // =====================================================
+    function renderStudents() {
+      const q = filterState.stuQ.toLowerCase();
+      const rows = [];
+      demoData.classes.forEach((cls) => {
+        if (filterState.stuClass !== 'semua' && cls.id !== filterState.stuClass) return;
+        (cls.students || []).forEach((s) => {
+          const st = calcStudentStats(cls, s.id);
+          if (filterState.stuStatus === 'mumtaz' && !st.isMumtaz) return;
+          if (filterState.stuStatus === 'progress' && (st.isMumtaz || st.pct < 50)) return;
+          if (filterState.stuStatus === 'need' && st.pct >= 50) return;
+          if (q && !(s.name + ' ' + cls.kelas + ' ' + cls.guru).toLowerCase().includes(q)) return;
+          rows.push({ cls, s, st });
+        });
+      });
+
+      const listHtml = rows.length === 0
+        ? '<div class="demo-card" style="text-align:center;color:var(--muted);font-size:12.5px;">Tidak ada murid yang sesuai filter.</div>'
+        : '<div class="student-grid">' + rows.map((r) => (
+            '<div class="demo-card" style="margin:0;cursor:pointer;' + (r.st.isMumtaz ? 'background:#fffbeb;border-color:#fcd34d;' : '') + '" onclick="openStudentDetail(\'' + r.cls.id + '\',' + r.s.id + ')">' +
+              '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">' +
+                renderFramedAvatar(r.s.avatar, r.s.bingkai, 40, 'demo-avatar-sm', r.st.isMumtaz) +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (r.st.isMumtaz ? '👑 ' : '') + escapeHTML(r.s.name) + '</div>' +
+                  '<div style="font-size:10.5px;color:var(--muted);">' + escapeHTML(r.cls.kelas) + ' &bull; ' + r.st.done + '/' + r.st.total + ' blok (' + r.st.pct + '%)</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="prog-track"><div class="prog-fill ' + (r.st.isMumtaz ? 'gold' : '') + '" style="width:' + r.st.pct + '%;"></div></div>' +
+              '<div class="chip-row" style="margin-top:6px;">' +
+                '<span class="att-pill H">H' + r.st.att.H + '</span>' +
+                '<span class="att-pill S">S' + r.st.att.S + '</span>' +
+                '<span class="att-pill I">I' + r.st.att.I + '</span>' +
+                '<span class="att-pill A">A' + r.st.att.A + '</span>' +
+                (r.st.att.D > 0 ? '<span class="att-pill D">D' + r.st.att.D + '</span>' : '') +
+                ((r.s.extraSetoran || []).length ? '<span class="mumtaz-badge" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;">🚀 ' + r.s.extraSetoran.length + ' Ekstra</span>' : '') +
+              '</div>' +
+            '</div>'
+          )).join('') + '</div>';
+
+      document.getElementById('tabContent').innerHTML =
+        '<div class="section-head"><h2 class="section-title">👥 Pemantauan Murid (' + rows.length + ')</h2></div>' +
+        '<div class="filter-bar">' +
+          '<input type="text" class="form-control" placeholder="Cari nama murid..." value="' + escapeHTML(filterState.stuQ) + '" oninput="filterState.stuQ=this.value; renderStudents();">' +
+          '<select class="form-control" style="max-width:160px;" onchange="filterState.stuClass=this.value; renderStudents();">' +
+            '<option value="semua">Semua Kelas</option>' +
+            demoData.classes.map((c) => '<option value="' + c.id + '" ' + (filterState.stuClass === c.id ? 'selected' : '') + '>' + escapeHTML(c.kelas) + '</option>').join('') +
+          '</select>' +
+          '<select class="form-control" style="max-width:170px;" onchange="filterState.stuStatus=this.value; renderStudents();">' +
+            '<option value="semua" ' + (filterState.stuStatus === 'semua' ? 'selected' : '') + '>Semua Capaian</option>' +
+            '<option value="mumtaz" ' + (filterState.stuStatus === 'mumtaz' ? 'selected' : '') + '>👑 Mumtaz 100%</option>' +
+            '<option value="progress" ' + (filterState.stuStatus === 'progress' ? 'selected' : '') + '>Sedang Berjalan (50–99%)</option>' +
+            '<option value="need" ' + (filterState.stuStatus === 'need' ? 'selected' : '') + '>Perlu Bimbingan (&lt;50%)</option>' +
+          '</select>' +
+        '</div>' +
+        listHtml;
+    }
+
+    function openStudentDetail(clsId, stId) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      const s = cls ? (cls.students || []).find((x) => x.id === stId) : null;
+      if (!cls || !s) return;
+      const st = calcStudentStats(cls, s.id);
+
+      const surahHtml = (cls.surahs || []).map((sr) => {
+        const btns = (sr.ranges || []).map((rng, ri) => {
+          const val = st.marks[s.id + '_' + sr.id + '_' + ri] || '';
+          return '<button type="button" class="mark-btn ' + val + '" onclick="cycleDemoMark(\'' + cls.id + '\',' + s.id + ',\'' + sr.id + '\',' + ri + ')">' +
+            '<span>' + MARK_SYMBOL[val] + '</span><span class="rng">' + escapeHTML(rng) + '</span></button>';
+        }).join('');
+        return '<div style="margin-bottom:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;">' +
+          '<div style="font-size:12px;font-weight:800;margin-bottom:5px;">📖 ' + escapeHTML(sr.name) + '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + btns + '</div></div>';
+      }).join('');
+
+      const extraHtml = (s.extraSetoran || []).length
+        ? s.extraSetoran.map((ex) => (
+            '<div style="font-size:11.5px;padding:5px 8px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:5px;">🚀 <b>' + escapeHTML(ex.surahName) + '</b> Ayat ' + escapeHTML(ex.range) + ' (' + (ex.status === 'good' ? 'Lancar ✓' : 'Baik B') + ') &bull; ' + escapeHTML(ex.date || '') + '</div>'
+          )).join('')
+        : '<div style="font-size:11.5px;color:var(--muted);">Belum ada setoran ekstra.</div>';
+
+      const attNotesHtml = Object.keys(cls.history || {}).sort().reverse().map((ymd) => {
+        const rec = cls.history[ymd];
+        const code = (rec.attendance || {})[s.id] || 'H';
+        const note = (rec.attendanceNotes || {})[s.id] || '';
+        return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #f1f5f9;">' +
+          '<div><b>' + formatIndoDate(ymd) + '</b>' + (note ? '<div style="color:var(--muted);font-size:11px;">' + escapeHTML(note) + '</div>' : '') + '</div>' +
+          '<span class="att-pill ' + code + '">' + code + '</span></div>';
+      }).join('');
+
+      openModal('Profil Murid (Simulasi Interaktif)',
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">' +
+          renderFramedAvatar(s.avatar, s.bingkai, 56, 'demo-avatar-img', st.isMumtaz) +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:15.5px;font-weight:900;">' + (st.isMumtaz ? '👑 ' : '') + escapeHTML(s.name) + '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);">' + escapeHTML(cls.kelas) + ' &bull; ' + escapeHTML(cls.guru) + '</div>' +
+            '<div style="font-size:12px;font-weight:800;color:var(--green-dark);margin-top:2px;">Capaian: ' + st.done + '/' + st.total + ' blok (' + st.pct + '%)</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="demo-card" style="padding:10px;">' +
+          '<div style="font-size:12px;font-weight:800;margin-bottom:6px;">Ketuk blok untuk mengubah nilai simulasi (• → ✓ → B → -b):</div>' +
+          surahHtml +
+        '</div>' +
+        '<div class="demo-card" style="padding:10px;">' +
+          '<div class="section-head"><b style="font-size:12px;">🚀 Setoran Ekstra</b></div>' +
+          extraHtml +
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+            '<input type="text" id="exSurahIn" class="form-control" style="flex:1 1 130px;min-height:36px;font-size:11.5px;" placeholder="Nama surah">' +
+            '<input type="text" id="exRangeIn" class="form-control" style="flex:0 1 90px;min-height:36px;font-size:11.5px;" placeholder="Ayat (1-10)">' +
+            '<button type="button" class="d-btn sm" onclick="addDemoExtra(\'' + cls.id + '\',' + s.id + ')">+ Tambah</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="demo-card" style="padding:10px;margin-bottom:0;">' +
+          '<b style="font-size:12px;display:block;margin-bottom:6px;">📋 Riwayat Absensi &amp; Catatan</b>' +
+          attNotesHtml +
+        '</div>'
+      );
+    }
+
+    async function cycleDemoMark(clsId, stId, surahId, rIdx) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      if (!cls) return;
+      const key = stId + '_' + surahId + '_' + rIdx;
+      const cur = getMergedMarks(cls)[key] || '';
+      const next = MARK_CYCLE[(MARK_CYCLE.indexOf(cur) + 1) % MARK_CYCLE.length];
+      Object.keys(cls.history || {}).forEach((ymd) => {
+        if (cls.history[ymd] && cls.history[ymd].marks) delete cls.history[ymd].marks[key];
+      });
+      const today = getTodayStr();
+      if (!cls.history[today]) cls.history[today] = { marks: {}, attendance: {}, attendanceNotes: {}, touched: true };
+      if (next) cls.history[today].marks[key] = next;
+      cls.updatedAt = Date.now();
+      await idbPut('classes', cls);
+      openStudentDetail(clsId, stId);
+      if (activeTab === 'students') renderStudents();
+      else if (activeTab === 'overview') renderOverview();
+    }
+
+    async function addDemoExtra(clsId, stId) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      const s = cls ? cls.students.find((x) => x.id === stId) : null;
+      if (!cls || !s) return;
+      const sName = (document.getElementById('exSurahIn').value || '').trim();
+      const sRange = (document.getElementById('exRangeIn').value || '1-5').trim();
+      if (!sName) { showToast('Isi nama surah ekstra.'); return; }
+      if (!Array.isArray(s.extraSetoran)) s.extraSetoran = [];
+      s.extraSetoran.push({ surahName: sName, range: sRange, status: 'good', date: getTodayStr() });
+      cls.updatedAt = Date.now();
+      await idbPut('classes', cls);
+      await addLog('ADD_EXTRA', s.name + ' (' + cls.kelas + '): ' + sName + ' ' + sRange);
+      showToast('Setoran ekstra dicatat.');
+      openStudentDetail(clsId, stId);
+    }
+
+    // =====================================================
+    // 10. TAB 4 — REKAP & EDIT ABSENSI HARIAN (H/S/I/A/D)
+    // =====================================================
+    function renderAttendance() {
+      const dt = filterState.attDate;
+      const sum = { H: 0, S: 0, I: 0, A: 0, D: 0 };
+      const rows = [];
+
+      demoData.classes.forEach((cls) => {
+        if (filterState.attClass !== 'semua' && cls.id !== filterState.attClass) return;
+        const rec = (cls.history && cls.history[dt]) || { attendance: {}, attendanceNotes: {} };
+        (cls.students || []).forEach((s) => {
+          const code = String((rec.attendance || {})[s.id] || 'H').toUpperCase();
+          sum[code] = (sum[code] || 0) + 1;
+          if (filterState.attCode !== 'semua' && code !== filterState.attCode) return;
+          const note = (rec.attendanceNotes || {})[s.id] || '';
+          rows.push({ cls, s, code, note });
+        });
+      });
+
+      const listHtml = rows.length === 0
+        ? '<div class="demo-card" style="text-align:center;color:var(--muted);font-size:12.5px;">Tidak ada data absensi untuk filter ini.</div>'
+        : rows.map((r) => (
+            '<div class="att-row-card">' +
+              '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+                renderFramedAvatar(r.s.avatar, '', 34, 'demo-avatar-xs', false) +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:12.5px;font-weight:800;">' + escapeHTML(r.s.name) + '</div>' +
+                  '<div style="font-size:10.5px;color:var(--muted);">' + escapeHTML(r.cls.kelas) + ' &bull; ' + escapeHTML(r.cls.guru) + '</div>' +
+                '</div>' +
+                '<span class="att-pill ' + r.code + '">' + r.code + '</span>' +
+              '</div>' +
+              '<div class="att-toggle-group">' +
+                ['H','S','I','A','D'].map((c) => (
+                  '<button type="button" class="att-tgl ' + (r.code === c ? 'act-' + c : '') + '" title="' + ATT_LABEL[c] + '" onclick="updateDemoAtt(\'' + r.cls.id + '\',' + r.s.id + ',\'' + c + '\')">' + c + '</button>'
+                )).join('') +
+              '</div>' +
+              '<input type="text" class="form-control" style="min-height:36px;font-size:11.5px;" value="' + escapeHTML(r.note) + '" placeholder="Catatan harian opsional (mis. dipanggil kantor saat simak)" onchange="updateDemoAttNote(\'' + r.cls.id + '\',' + r.s.id + ',this.value)">' +
+            '</div>'
+          )).join('');
+
+      document.getElementById('tabContent').innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title">📝 Rekap &amp; Koreksi Absensi (' + formatIndoDate(dt) + ')</h2>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button type="button" class="d-btn sm alt" onclick="filterState.attDate=shiftDateStr(filterState.attDate,-1); renderAttendance();">◀</button>' +
+            '<button type="button" class="d-btn sm alt" onclick="filterState.attDate=getTodayStr(); renderAttendance();">Hari Ini</button>' +
+            '<button type="button" class="d-btn sm alt" onclick="filterState.attDate=shiftDateStr(filterState.attDate,1); renderAttendance();">▶</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="chip-row" style="margin-bottom:10px;">' +
+          '<span class="att-pill H">Hadir (H): ' + sum.H + '</span>' +
+          '<span class="att-pill S">Sakit (S): ' + sum.S + '</span>' +
+          '<span class="att-pill I">Izin (I): ' + sum.I + '</span>' +
+          '<span class="att-pill A">Alpha (A): ' + sum.A + '</span>' +
+          '<span class="att-pill D">Dispen (D): ' + sum.D + '</span>' +
+        '</div>' +
+        '<div class="filter-bar">' +
+          '<select class="form-control" onchange="filterState.attClass=this.value; renderAttendance();">' +
+            '<option value="semua">Semua Kelas</option>' +
+            demoData.classes.map((c) => '<option value="' + c.id + '" ' + (filterState.attClass === c.id ? 'selected' : '') + '>' + escapeHTML(c.kelas) + '</option>').join('') +
+          '</select>' +
+          '<select class="form-control" style="max-width:210px;" onchange="filterState.attCode=this.value; renderAttendance();">' +
+            '<option value="semua" ' + (filterState.attCode === 'semua' ? 'selected' : '') + '>Semua Status</option>' +
+            '<option value="S" ' + (filterState.attCode === 'S' ? 'selected' : '') + '>S — Sakit</option>' +
+            '<option value="I" ' + (filterState.attCode === 'I' ? 'selected' : '') + '>I — Izin</option>' +
+            '<option value="A" ' + (filterState.attCode === 'A' ? 'selected' : '') + '>A — Alpha</option>' +
+            '<option value="D" ' + (filterState.attCode === 'D' ? 'selected' : '') + '>D — Dispensasi / Tidak Ikut TM</option>' +
+          '</select>' +
+        '</div>' +
+        listHtml;
+    }
+
+    async function updateDemoAtt(clsId, stId, code) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      if (!cls) return;
+      const dt = filterState.attDate;
+      if (!cls.history[dt]) cls.history[dt] = { marks: {}, attendance: {}, attendanceNotes: {}, touched: true };
+      cls.history[dt].attendance[stId] = code;
+      cls.updatedAt = Date.now();
+      await idbPut('classes', cls);
+      renderAttendance();
+    }
+
+    async function updateDemoAttNote(clsId, stId, val) {
+      const cls = demoData.classes.find((c) => c.id === clsId);
+      if (!cls) return;
+      const dt = filterState.attDate;
+      if (!cls.history[dt]) cls.history[dt] = { marks: {}, attendance: {}, attendanceNotes: {}, touched: true };
+      if (!cls.history[dt].attendanceNotes) cls.history[dt].attendanceNotes = {};
+      const clean = String(val || '').trim();
+      if (clean) cls.history[dt].attendanceNotes[stId] = clean;
+      else delete cls.history[dt].attendanceNotes[stId];
+      cls.updatedAt = Date.now();
+      await idbPut('classes', cls);
+      showToast('Catatan absensi tersimpan lokal.');
+    }
+
+    // =====================================================
+    // 11. TAB 5 — PENGATURAN, EKSPOR LOKAL & RESET
+    // =====================================================
+    function renderSettings() {
+      const inst = demoData.institution || {};
+      const logsHtml = demoData.logs.slice(0, 12).map((l) => (
+        '<tr><td style="white-space:nowrap;font-size:10.5px;color:var(--muted);">' + escapeHTML(l.time.slice(0, 16).replace('T', ' ')) + '</td>' +
+          '<td><b>' + escapeHTML(l.action) + '</b></td>' +
+          '<td>' + escapeHTML(l.detail) + '</td></tr>'
+      )).join('');
+
+      document.getElementById('tabContent').innerHTML =
+        '<div class="two-col">' +
+          '<div class="demo-card">' +
+            '<h3 class="section-title" style="margin-bottom:10px;">🏛️ Identitas Lembaga &amp; Pengumuman (Simulasi)</h3>' +
+            '<div class="form-group"><label class="form-label">Nama Sekolah / Lembaga</label>' +
+              '<input type="text" id="stSekolah" class="form-control" value="' + escapeHTML(inst.sekolah || '') + '"></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+              '<div class="form-group"><label class="form-label">Kode Lembaga</label>' +
+                '<input type="text" id="stKode" class="form-control" style="text-transform:uppercase;font-weight:800;" value="' + escapeHTML(inst.kodeLembaga || '') + '"></div>' +
+              '<div class="form-group"><label class="form-label">PIN Rahasia Lembaga</label>' +
+                '<input type="text" id="stSecret" class="form-control" value="' + escapeHTML(inst.secretCode || '') + '"></div>' +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Pengumuman Pimpinan (Tampil di Ringkasan)</label>' +
+              '<textarea id="stAnn" class="form-control" style="min-height:66px;">' + escapeHTML(inst.announcement || '') + '</textarea></div>' +
+            '<button type="button" class="d-btn" onclick="saveInstitutionSettings()">💾 Simpan Pengaturan Lembaga</button>' +
+          '</div>' +
+          '<div class="demo-card">' +
+            '<h3 class="section-title" style="margin-bottom:10px;">📤 Unduh &amp; Cetak Rekap (Simulasi Lokal)</h3>' +
+            '<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:0;">Semua proses unduhan berjalan 100% di dalam browser tanpa mengirim data ke server mana pun.</p>' +
+            '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              '<button type="button" class="d-btn" onclick="exportDemoJSON()">⬇️ Unduh Backup Simulasi (.json)</button>' +
+              '<button type="button" class="d-btn alt" onclick="exportDemoCSV()">📊 Unduh Rekap Nilai &amp; Absensi (.csv)</button>' +
+              '<button type="button" class="d-btn alt" onclick="window.print()">🖨️ Cetak Ringkasan (Print Browser)</button>' +
+              '<button type="button" class="d-btn sm alt" onclick="openEditProfileModal()" style="margin-top:4px;">👤 Edit Profil, Avatar &amp; Bingkai Saya</button>' +
+            '</div>' +
+            '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:11px;color:var(--muted);">Kembalikan IndexedDB demo ke seed awal:</span>' +
+              '<button type="button" class="d-btn sm danger" onclick="confirmResetDemo()">🔄 Reset Data Simulasi</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="demo-card">' +
+          '<h3 class="section-title" style="margin-bottom:8px;">🧾 Log Aktivitas Lokal (IndexedDB)</h3>' +
+          '<div class="table-scroll"><table class="demo-tbl"><thead><tr><th>Waktu</th><th>Aksi</th><th>Detail</th></tr></thead><tbody>' +
+            (logsHtml || '<tr><td colspan="3" style="color:var(--muted);">Belum ada log.</td></tr>') +
+          '</tbody></table></div>' +
+        '</div>';
+    }
+
+    async function saveInstitutionSettings() {
+      const inst = demoData.institution || { id: 'meta' };
+      inst.sekolah = (document.getElementById('stSekolah').value || '').trim() || 'MI Harapan Nusantara (Simulasi)';
+      inst.kodeLembaga = (document.getElementById('stKode').value || 'DEMO01').trim().toUpperCase();
+      inst.secretCode = (document.getElementById('stSecret').value || 'SIMULASI2026').trim();
+      inst.announcement = (document.getElementById('stAnn').value || '').trim();
+      inst.updatedAt = Date.now();
+      await idbPut('institution', inst);
+      demoData.institution = inst;
+      await addLog('UPDATE_INSTITUTION', 'Memperbarui identitas lembaga: ' + inst.sekolah);
+      renderHeader();
+      showToast('Pengaturan lembaga tersimpan di IndexedDB demo.');
+    }
+
+    function openEditProfileModal() {
+      const isCustom = ROLES.indexOf(currentLeader.role) === -1;
+      const selRole = isCustom ? 'Jabatan Lain' : currentLeader.role;
+      const customVal = isCustom ? currentLeader.role : '';
+      openModal('👤 Edit Profil Pimpinan Simulasi',
+        '<div class="form-group"><label class="form-label">Nama Lengkap</label>' +
+          '<input type="text" id="epName" class="form-control" value="' + escapeHTML(currentLeader.name) + '"></div>' +
+        '<div class="form-group"><label class="form-label">Jabatan di Lembaga</label>' +
+          '<select id="epRole" class="form-control" onchange="toggleRoleCustom(\'ep\')">' +
+            ROLES.map((r) => '<option value="' + escapeHTML(r) + '" ' + (selRole === r ? 'selected' : '') + '>' + escapeHTML(r) + '</option>').join('') +
+          '</select>' +
+          '<div id="epRoleCustomWrap" class="' + (selRole === 'Jabatan Lain' ? '' : 'hidden') + '" style="margin-top:7px;">' +
+            '<input type="text" id="epRoleCustom" class="form-control" value="' + escapeHTML(customVal) + '" placeholder="Tulis nama jabatan (opsional)">' +
+          '</div></div>' +
+        '<div class="form-group"><label class="form-label">PIN (4–6 Digit)</label>' +
+          '<input type="text" id="epPin" inputmode="numeric" maxlength="6" class="form-control" value="' + escapeHTML(currentLeader.pin) + '"></div>' +
+        '<div class="form-group"><label class="form-label">Avatar</label>' +
+          '<select id="epAvatar" class="form-control">' +
+            GURU_AVATARS.map((a) => '<option value="' + a.file + '" ' + (currentLeader.avatar === a.file ? 'selected' : '') + '>' + escapeHTML(a.label) + '</option>').join('') +
+          '</select></div>' +
+        '<div class="form-group"><label class="form-label">Bingkai Profil</label>' +
+          '<select id="epBorder" class="form-control"><option value="">Polos</option>' +
+            BORDERS_LIST.map((b) => '<option value="' + b.id + '" ' + (currentLeader.bingkai === b.id ? 'selected' : '') + '>' + escapeHTML(b.nama) + '</option>').join('') +
+          '</select></div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+          '<button type="button" class="d-btn alt" onclick="closeModal()">Batal</button>' +
+          '<button type="button" class="d-btn" onclick="saveProfileEdit()">💾 Simpan Profil</button>' +
+        '</div>'
+      );
+    }
+
+    async function saveProfileEdit() {
+      const name = (document.getElementById('epName').value || '').trim();
+      const roleSel = document.getElementById('epRole').value;
+      const roleCustom = (document.getElementById('epRoleCustom').value || '').trim();
+      const role = roleSel === 'Jabatan Lain' ? (roleCustom || 'Jabatan Lain') : roleSel;
+      const pin = (document.getElementById('epPin').value || '').trim();
+      if (!name) { showToast('Nama tidak boleh kosong.'); return; }
+      if (!/^\d{4,6}$/.test(pin)) { showToast('PIN wajib 4–6 digit angka.'); return; }
+      currentLeader.name = name;
+      currentLeader.role = role;
+      currentLeader.pin = pin;
+      currentLeader.avatar = document.getElementById('epAvatar').value;
+      currentLeader.bingkai = document.getElementById('epBorder').value;
+      await idbPut('leaders', currentLeader);
+      await addLog('EDIT_PROFILE', 'Memperbarui profil pimpinan: ' + name + ' (' + role + ')');
+      renderHeader();
+      closeModal();
+      showToast('Profil pimpinan diperbarui.');
+    }
+
+    function exportDemoJSON() {
+      const blob = new Blob([JSON.stringify(demoData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Backup_Demo_Pimpinan_' + getTodayStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 400);
+      addLog('EXPORT_JSON', 'Mengunduh file backup JSON simulasi lokal.');
+      showToast('Backup JSON simulasi diunduh.');
+    }
+
+    function exportDemoCSV() {
+      const lines = ['Kelas,Guru,Nama Murid,Tuntas,Total Blok,Capaian %,H,S,I,A,D'];
+      demoData.classes.forEach((cls) => {
+        (cls.students || []).forEach((s) => {
+          const st = calcStudentStats(cls, s.id);
+          lines.push([
+            '"' + cls.kelas.replace(/"/g, '""') + '"',
+            '"' + cls.guru.replace(/"/g, '""') + '"',
+            '"' + s.name.replace(/"/g, '""') + '"',
+            st.done, st.total, st.pct,
+            st.att.H, st.att.S, st.att.I, st.att.A, st.att.D
+          ].join(','));
+        });
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rekap_Demo_Pimpinan_' + getTodayStr() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 400);
+      addLog('EXPORT_CSV', 'Mengunduh rekap CSV nilai & absensi lokal.');
+      showToast('Rekap CSV simulasi diunduh.');
+    }
+
+    async function confirmResetDemo() {
+      if (!confirm('Reset seluruh data simulasi di IndexedDB "jurnal_hafalan_demo_pimpinan" ke kondisi awal?\n\nData aplikasi utama TIDAK akan terpengaruh sama sekali.')) return;
+      await seedDatabase(true);
+      await loadAllFromDB();
+      currentLeader = null;
+      try {
+        localStorage.removeItem(LS_SESSION);
+        localStorage.removeItem(LS_THEME);
+      } catch (e) {}
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      switchAuthTab('login');
+      renderQuickAccounts();
+      showToast('Data simulasi berhasil direset ke kondisi awal!');
+    }
+
+    // Ekspos handler ke global window
+    window.switchAuthTab = switchAuthTab;
+    window.toggleRoleCustom = toggleRoleCustom;
+    window.fillQuickLogin = fillQuickLogin;
+    window.pickRegAvatar = pickRegAvatar;
+    window.pickRegBorder = pickRegBorder;
+    window.handleLogin = handleLogin;
+    window.handleRegister = handleRegister;
+    window.handleLogout = handleLogout;
+    window.setTab = setTab;
+    window.openEditProfileModal = openEditProfileModal;
+    window.saveProfileEdit = saveProfileEdit;
+    window.openClassFormModal = openClassFormModal;
+    window.saveClassForm = saveClassForm;
+    window.deleteClass = deleteClass;
+    window.openStudentDetail = openStudentDetail;
+    window.cycleDemoMark = cycleDemoMark;
+    window.addDemoExtra = addDemoExtra;
+    window.updateDemoAtt = updateDemoAtt;
+    window.updateDemoAttNote = updateDemoAttNote;
+    window.saveInstitutionSettings = saveInstitutionSettings;
+    window.exportDemoJSON = exportDemoJSON;
+    window.exportDemoCSV = exportDemoCSV;
+    window.confirmResetDemo = confirmResetDemo;
+    window.closeModal = closeModal;
+    window.renderClasses = renderClasses;
+    window.renderStudents = renderStudents;
+    window.renderAttendance = renderAttendance;
+    window.filterState = filterState;
+    window.shiftDateStr = shiftDateStr;
+    window.getTodayStr = getTodayStr;
+
+    // =====================================================
+    // 12. INISIALISASI
+    // =====================================================
+    async function init() {
+      try {
+        db = await openDemoDB();
+        await loadAllFromDB();
+        if (!demoData.institution || demoData.classes.length === 0) {
+          await seedDatabase(false);
+          await loadAllFromDB();
+        }
+        renderQuickAccounts();
+        const savedSid = (() => { try { return localStorage.getItem(LS_SESSION); } catch (e) { return null; } })();
+        const found = savedSid ? demoData.leaders.find((l) => l.id === savedSid) : null;
+        if (found) {
+          currentLeader = found;
+          enterApp();
+        }
+      } catch (err) {
+        alert('IndexedDB simulasi gagal dibuka: ' + (err && err.message ? err.message : err));
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>
