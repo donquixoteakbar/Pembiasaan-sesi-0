@@ -194,19 +194,21 @@ function hitungPersen(stId, marks, totalCols) {
   return Math.round((done / totalCols) * 100);
 }
 
+const redoStack = [];
+function snapshotHari(date) {
+  const rec=ensureDayHistory(date);
+  return {date, history:state.history, marks:{...rec.marks}, attendance:{...rec.attendance}};
+}
 function pushUndoSnapshot() {
   if (isPeerReadOnlyMode) return;
-  const rec = ensureDayHistory(currentDate);
-  undoStack.push({
-    date: currentDate,
-    marks: JSON.parse(JSON.stringify(rec.marks || {})),
-    attendance: JSON.parse(JSON.stringify(rec.attendance || {}))
-  });
+  redoStack.length=0;
+  undoStack.push(snapshotHari(currentDate));
   if (undoStack.length > 25) undoStack.shift();
   updateUndoFab();
 }
 
 function updateUndoFab() {
+  document.getElementById('btnRedo')?.classList.toggle('hidden',isPeerReadOnlyMode||!redoStack.length);
   // v2.9.6: tombol mengambang lama (#fabUndo) dihapus dari index.html — undo
   // kini jadi ikon kecil ↩️ + angka di toolbar atas tabel (#btnUndoToolbar).
   const fabLama = document.getElementById('fabUndo');
@@ -222,20 +224,33 @@ function updateUndoFab() {
   }
 }
 
-async function undoLastAction() {
-  if (isPeerReadOnlyMode || undoStack.length === 0) return;
-  const snap = undoStack.pop();
-  currentDate = snap.date;
-  state.history[currentDate] = {
-    marks: snap.marks,
-    attendance: snap.attendance,
-    touched: true
-  };
+async function pindahNilai(from,to,msg) {
+  if (isPeerReadOnlyMode || !from.length) return;
+  const snap=from.pop();
+  if(snap.history!==state.history){
+    undoStack.length=redoStack.length=0;
+    updateUndoFab();
+    return showToast('Riwayat jurnal sudah berubah.');
+  }
+  currentDate=snap.date;
+  to.push(snapshotHari(currentDate));
+  Object.assign(state.history[currentDate],{marks:snap.marks,attendance:snap.attendance,touched:true});
   updateUndoFab();
   perbaruiHeaderUI();
   renderTabel();
   await saveState(false);
-  showToast('↩️ Perubahan terakhir dibatalkan.');
+  showToast(msg);
+}
+function undoLastAction(){ return pindahNilai(undoStack,redoStack,'Perubahan dibatalkan.'); }
+function redoLastAction(){ return pindahNilai(redoStack,undoStack,'Perubahan diterapkan kembali.'); }
+
+function konfirmasiMassal(surahId,rIdx,val){
+  const s=state.surahs.find(x=>String(x.id)===String(surahId));
+  if(!s)return false;
+  const att=state.history[currentDate]?.attendance||{};
+  const names=state.students.filter(m=>!val||(att[m.id]||'H')==='H').map(m=>m.name);
+  const label={good:'Lancar',mid:'Baik',bad:'Belum lancar','':'Kosongkan untuk semua murid'}[val];
+  return names.length?confirm([currentDate+' • '+s.name+' '+s.ranges[rIdx],label+' • '+names.length+' murid',names.slice(0,8).join(', ')+(names.length>8?' …':''),'Terapkan perubahan ini?'].join('\n')):showToast('Tidak ada murid hadir.');
 }
 
 // ==========================================
@@ -627,7 +642,7 @@ function bukaNilaiMassalKolom(surahId, rIdx) {
 }
 
 async function terapkanNilaiMassal(surahId, rIdx, val) {
-  if (isPeerReadOnlyMode) return;
+  if (isPeerReadOnlyMode || !konfirmasiMassal(surahId,rIdx,val)) return;
   pushUndoSnapshot();
   const dayRec = ensureDayHistory(currentDate);
   const attMap = dayRec.attendance || {};
@@ -647,7 +662,7 @@ async function terapkanNilaiMassal(surahId, rIdx, val) {
 }
 
 async function hapusNilaiMassal(surahId, rIdx) {
-  if (isPeerReadOnlyMode) return;
+  if (isPeerReadOnlyMode || !konfirmasiMassal(surahId,rIdx,'')) return;
   pushUndoSnapshot();
   const dayRec = ensureDayHistory(currentDate);
   state.students.forEach(st => {

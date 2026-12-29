@@ -449,15 +449,18 @@ async function cetakPiagamMurid(stId) {
   c.height = 850;
   const ctx = c.getContext('2d');
 
+  const [paper,foil,ink] = [
+    ['#fffdf7','#b45309','#15803d'], ['#f4f9ff','#1e40af','#0e7490'], ['#f0fdfa','#047857','#134e4a']
+  ][J305.value('diploma')];
   // Latar belakang krem & bingkai emas ganda
-  ctx.fillStyle = '#fffdf7';
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1200, 850);
 
-  ctx.strokeStyle = '#b45309';
+  ctx.strokeStyle = foil;
   ctx.lineWidth = 14;
   ctx.strokeRect(28, 28, 1144, 794);
 
-  ctx.strokeStyle = '#15803d';
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 4;
   ctx.strokeRect(48, 48, 1104, 754);
 
@@ -469,11 +472,11 @@ async function cetakPiagamMurid(stId) {
   }
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#15803d';
+  ctx.fillStyle = ink;
   ctx.font = 'bold 24px Georgia, serif';
   ctx.fillText((state.sekolah || meta.sekolah || 'LEMBAGA TAHFIDZ AL-QUR\'AN').toUpperCase(), 600, headerTopY);
 
-  ctx.fillStyle = '#b45309';
+  ctx.fillStyle = foil;
   ctx.font = 'bold 46px Georgia, serif';
   ctx.fillText('PIAGAM PENGHARGAAN TAHFIDZ', 600, headerTopY + 60);
 

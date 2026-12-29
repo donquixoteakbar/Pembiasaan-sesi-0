@@ -1012,7 +1012,7 @@ async function kirimKeOnlineOtomatis(manual = true) {
       if (!remote) throw new Error('Versi Cloud belum dapat diperiksa.');
       if (id !== state.syncId || revisi !== revisiLokal) return;
       if ((remote.updatedAt || 0) !== dasar && remote.deviceId !== DEVICE_ID) {
-        lastSyncErrorMsg = 'Cloud berubah di perangkat lain. Pilih Kirim atau Tarik di pengaturan.';
+        lastSyncErrorMsg = 'Cloud berubah di perangkat lain. Unduh backup dulu. Tarik untuk memakai Cloud atau Kirim untuk memilih data HP.';
         if (!manual || !confirm(lastSyncErrorMsg + '\nLokal: ' + ringkasVersi(payload) +
             '\nCloud: ' + ringkasVersi(remote) + '\nTimpa Cloud dengan versi lokal?')) {
           updateSyncDot('error');
@@ -1038,7 +1038,12 @@ async function kirimKeOnlineOtomatis(manual = true) {
     lastSyncErrorMsg = '';
     const now = new Date();
     lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    if (manual) showToast('✅ Data terkirim ke Cloud (≈' + ukuranKB + ' KB).', 'online');
+    const info = 'Terkirim ke Cloud pukul ' + lastSyncTimeStr;
+    const dot = typeof document !== 'undefined' && document.getElementById('syncDot');
+    if (dot) dot.title = info;
+    const waktu = typeof document !== 'undefined' && document.getElementById('jSyncTime');
+    if (waktu) waktu.textContent = lastSyncTimeStr;
+    if (manual) showToast(info + ' (≈' + ukuranKB + ' KB).', 'online');
     // v2.5: snapshot versi otomatis (tiap ±6 jam ada perubahan) & backup harian
     if (typeof mungkinSimpanVersi === 'function') mungkinSimpanVersi();
     if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();

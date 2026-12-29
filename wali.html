@@ -750,15 +750,16 @@
       * { transition: none !important; animation: none !important; }
     }
   </style>
+<link rel="stylesheet" href="css/keluarga.css?v=3.0.5">
 </head>
 <body>
   <!-- Halaman laporan baca-saja untuk WALI MURID (model Menu Tombol -> Halaman Penuh).
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah menu.
        Menjaga privasi keluarga: bagian "Perlu Dibimbing Lebih" pada Perkembangan Kelas hanya menampilkan jumlah murid.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info hari libur). -->
-  <script src="js/config.js?v=3.0.4"></script>
-  <script src="js/ummi-data.js?v=3.0.4"></script>
-  <script src="js/v295-semester.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.5"></script>
+  <script src="js/ummi-data.js?v=3.0.5"></script>
+  <script src="js/v295-semester.js?v=3.0.5"></script>
 
   <div class="wrap">
     <div id="tabWali" style="display:none;"></div>
@@ -1274,6 +1275,12 @@
     const att = hitungKehadiranWali(st, murid.id);
     const lastS = surahTerakhir(st, murid.id, best);
     const srcA = sumberAvatarMurid(st, murid, cms);
+    const target=(st.surahs||[]).flatMap(s=>(s.ranges||[]).map((range,i)=>({
+      label:s.name+' · '+range,mark:best[murid.id+'_'+s.id+'_'+i]
+    })));
+    const ulang=target.find(t=>t.mark==='bad')||target.find(t=>!t.mark);
+    const latihan=ulang?'Dampingi Ananda mengulang '+ulang.label+' secara perlahan.':
+      (totalKolom?'Ajak Ananda mengulang surah favoritnya hari ini.':'Target belum tersedia. Silakan hubungi guru.');
 
     // Struktur .murid-head img.foto / .inisial dipertahankan agar js/config.js membungkus bingkai animasi
     const avatarHTML = srcA
@@ -1313,10 +1320,14 @@
         </div>
       </div>
 
+      <section class="family-note screen-only"><b>Latihan di rumah</b>
+        <p>${esc(latihan)}</p><small>Blok adalah bagian ayat yang dinilai bersama. Lancar dan Baik dihitung tuntas.</small>
+        <p>${st.updatedAt?'Data jurnal · '+esc(new Date(st.updatedAt).toLocaleString('id-ID')):''}</p>
+      </section>
       <div class="menu-grid screen-only">
         <button type="button" class="menu-tile" onclick="navPush('hafalan', false)">
           <span class="tile-icon t-blue">📋</span>
-          <span class="tile-text"><b>Daftar Hafalan</b><small>Surah &amp; filter blok</small></span>
+          <span class="tile-text"><b>Daftar Hafalan</b><small>Lihat ayat yang perlu diulang</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('peta', false)">
           <span class="tile-icon t-green">🗺️</span>
@@ -1324,11 +1335,11 @@
         </button>
         <button type="button" class="menu-tile" onclick="navPush('nilai', false)">
           <span class="tile-icon t-orange">⭐</span>
-          <span class="tile-text"><b>Nilai &amp; Ekstra</b><small>4 aspek &amp; ekstra</small></span>
+          <span class="tile-text"><b>Hasil penilaian</b><small>Empat aspek dan setoran tambahan</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('catatan', false)">
           <span class="tile-icon t-gold">🖨️</span>
-          <span class="tile-text"><b>Catatan &amp; Cetak</b><small>Catatan &amp; rapor</small></span>
+          <span class="tile-text"><b>Pesan guru dan rapor</b><small>Baca atau cetak</small></span>
         </button>
       </div>
 

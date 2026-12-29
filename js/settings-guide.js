@@ -1025,7 +1025,7 @@ function bukaSetelanCloudKeamanan() {
         <button type="button" class="btn-small" onclick="salinKodeJurnal(state.syncId)">📋 Salin</button>
       </div>
       <div style="font-size:11px; color:var(--ink); margin-top:4px;">
-        Kode Lembaga: <b>${escapeHTML(state.kodeLembaga || '-')}</b> &bull; Sinkron terakhir: <b>${escapeHTML(lastSyncTimeStr)}</b>
+        Kode Lembaga: <b>${escapeHTML(state.kodeLembaga || '-')}</b> &bull; Sinkron terakhir: <b id="jSyncTime">${escapeHTML(lastSyncTimeStr)}</b>
       </div>
       ${errBanner}
       <div style="display:flex; gap:8px; margin-top:9px;">
@@ -1242,11 +1242,11 @@ function bukaRiwayatVersi() {
     <div class="card">
       <b style="font-size:14px; color:var(--green);">${escapeHTML(item.ver)}</b>
       <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">Dirilis: ${escapeHTML(item.date)}</div>
-      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Fitur Baru:</div>
+      <span class="jtag">Fitur baru · ${(item.added||[]).length}</span>
       <ul style="margin:0 0 8px 0; padding-left:18px; font-size:12px; line-height:1.5;">
         ${(item.added || []).map(a => `<li>${escapeHTML(a)}</li>`).join('')}
       </ul>
-      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Penyempurnaan:</div>
+      <span class="jtag blue">Penyempurnaan · ${(item.simplified||[]).length}</span>
       <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.5;">
         ${(item.simplified || item.fixed || []).map(s => `<li>${escapeHTML(s)}</li>`).join('')}
       </ul>
@@ -1255,5 +1255,5 @@ function bukaRiwayatVersi() {
 
   showModal('✨ Riwayat Versi Aplikasi', `
     <button type="button" class="btn alt" style="min-height:44px;margin-bottom:10px" onclick="bukaBukuPanduan()">📘 Buka Buku Panduan</button>
-    ${html}`, { onBack: () => bukaPengaturan() });
+    <div class="jtimeline">${html}</div>`, { onBack: () => bukaPengaturan() });
 }

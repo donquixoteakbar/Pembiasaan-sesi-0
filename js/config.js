@@ -5,13 +5,40 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.4';
-const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 03:01 WIB';
+const APP_VERSION = '3.0.5';
+const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 04:25 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.4 (Rilis Terbaru)',
+    ver: 'Versi 3.0.5 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      "Hybrid Premium menampilkan buku, pemindai dan grafik lokal saat aplikasi membaca data. Teks mengikuti proses yang berjalan tanpa persentase buatan.",
+      "Header menyapa sesaat, menampilkan motivasi sesuai waktu, menyesuaikan warna pagi hingga malam, lalu mengecil dan memberi efek kedalaman saat tabel digulir.",
+      "Bingkai guru statis tersedia dalam pilihan emas ganda, zamrud atau tanpa bingkai. Tema terang memadukan hijau zamrud, gading dan emas dengan aksen sesuai header.",
+      "Progres kelas membandingkan blok tuntas secara harian, mingguan atau bulanan sampai tanggal pilihan.",
+      "Tabel menyediakan tiga ukuran sel, pemisah surah emas dan pratinjau sebelum mengisi atau mengosongkan satu kolom. Redo melengkapi Undo.",
+      "Aksi cepat dan favorit dapat dijangkau dengan satu tangan. Tombol bintang bisa digeser, diketuk atau ditahan. Pencarian tersedia di Setelan.",
+      "Profil memuat tanda emas untuk surah tuntas, capaian 25%, 50%, 75% dan 100%, perbandingan semester, pilihan warna piagam serta ringkasan pribadi yang siap dibagikan.",
+      "Halaman wali menampilkan latihan di rumah sesuai hasil anak, penjelasan blok, waktu data dan pintasan pesan guru. Halaman kelas menjelaskan rata-rata capaian.",
+      "Al-Qur’an Pojok dapat dibuka langsung dari layar awal dan memakai halaman asli Mushaf Madinah 15 baris dari MP3Quran. Unduh manual per juz, hentikan atau lanjutkan unduhan, lalu baca offline dari halaman terakhir.",
+      "Pengaturan animasi meliputi kualitas otomatis, rendah, sedang dan tinggi, tiga tampilan loading, pratinjau, hemat baterai, hemat kuota dan pilihan mematikan gerakan.",
+      "Peringatan ruang situs, penunjuk sinkronisasi tertunda, waktu pengiriman berhasil serta petunjuk menangani konflik antarperangkat."
+    ],
+    simplified: [
+      "Navigasi bawah memakai ikon garis, penanda tab bergerak dan efek tekan. Panel ponsel terbuka dari bawah serta mengikuti tombol Kembali Android. Tombol ke atas muncul saat menggulir.",
+      "Menu tabel menyesuaikan ruang layar dan melipat saat menggulir layar pendek. Pilihan tangan kiri memindahkan kontrol utama. Pemberitahuan pada Setelan menunjukkan status sinkronisasi yang perlu perhatian.",
+      "Undo dan Redo mempertahankan data lain pada hari penilaian. Perubahan baru menghapus antrean Redo dan riwayat lama ditolak bila data jurnal berganti.",
+      "Perangkat lambat menggunakan animasi lebih ringan pada mode otomatis. Animasi header dihentikan saat halaman tersembunyi. Aplikasi mengikuti pilihan pengurangan gerakan perangkat dan menyimpan preferensi lokal.",
+      "Loading singkat disembunyikan tanpa memperlambat proses. Mode hemat kuota menunda pengambilan avatar dan teks target otomatis. Halaman Al-Qur’an Pojok tidak masuk cache otomatis.",
+      "Aplikasi Chrome memeriksa pembaruan saat kembali online, aktif kembali dan berkala. Versi baru dipasang di latar belakang. Saat menilai, buka kembali aplikasi untuk memakai pembaruan tanpa memutus pekerjaan.",
+      "Riwayat versi menjadi lini masa dengan warna dan jumlah per kategori. Buku Panduan dilengkapi tujuh bab dan pengujian memeriksa cakupan fitur serta kesesuaian versi.",
+      "Cache, halaman guru, murid dan wali, paket aplikasi serta aset header diselaraskan ke 3.0.5. Permintaan gambar penyu yang tidak tersedia dihapus."
+    ]
+  },
+  {
+    ver: 'Versi 3.0.4',
+    date: '30 Desember 2026 • Pukul 03:01 WIB',
     added: [
       "Antrean pengiriman. Jika guru mengubah nilai saat pengiriman pertama berlangsung, jurnal menjadwalkan pengiriman berikutnya untuk perubahan terbaru.",
       "Status sinkronisasi. Titik di dekat nama guru dan pesan di layar memberi tahu saat perubahan masih menunggu atau pengiriman gagal. Pembaca layar juga dapat membaca status.",
@@ -727,6 +754,12 @@ function updateSyncDot(status) {
     syncing: 'Sinkronisasi berlangsung',
     online: 'Tersinkron'
   }[status] || 'Status Cloud';
+  const nav = document.getElementById('navSetelan');
+  if (nav) {
+    const count = ['pending','error'].includes(status) ? '1' : '';
+    nav.dataset.alert = count;
+    nav.setAttribute('aria-label', count ? 'Setelan, 1 pemberitahuan sinkronisasi' : 'Setelan');
+  }
   dot.title = label;
   dot.setAttribute('aria-label', label);
   let notice = document.getElementById('syncNotice');

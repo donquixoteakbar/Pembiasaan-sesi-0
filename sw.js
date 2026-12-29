@@ -1,5 +1,5 @@
 // ==========================================
-// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.4)
+// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.5)
 // ==========================================
 // Tujuan: mengaktifkan "Instal Aplikasi" (PWA) di Chrome Android/desktop
 // dan membuat aplikasi tetap terbuka saat koneksi internet terputus.
@@ -21,7 +21,7 @@
 // otomatis dibuang saat activate, sehingga tidak menumpuk di perangkat.
 // ==========================================
 
-const CACHE_NAME = 'jurnal-hafalan-v3.0.4';
+const CACHE_NAME = 'jurnal-hafalan-v3.0.5';
 
 // Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
 // (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
@@ -41,17 +41,21 @@ const CORE_ASSETS = [
   'css/v26-addon.css',
   'css/v28-addon.css',
   'css/header-anims.css',
-  'js/config.js?v=3.0.4&rev=2',
+  'js/config.js?v=3.0.5',
   'js/ummi-data.js',
   'js/avatar-borders.js',
   'js/storage.js',
   'js/mushaf.js',
   'js/table-simak.js',
   'js/export-print.js',
-  'js/panduan-data.js?v=3.0.4&rev=2',
-  'js/settings-guide.js?v=3.0.4&rev=2',
+  'js/panduan-data.js?v=3.0.5',
+  'js/settings-guide.js?v=3.0.5',
   'js/profile-rekap.js',
   'js/fitur-tambahan.js',
+  'css/jurnal305.css',
+  'css/keluarga.css',
+  'js/pojok.js',
+  'js/jurnal305.js',
   'js/app.js',
   'js/auth-portals.js',
   'js/v26-addon.js',
@@ -104,6 +108,7 @@ self.addEventListener('fetch', (event) => {
   // (2) API Cloudflare Worker (D1) → SELALU jaringan murni, tanpa cache apa pun.
   if (url.hostname === 'workers.dev' || url.hostname.endsWith('.workers.dev')) return;
 
+  if (url.hostname === 'www.mp3quran.net') return; // hanya unduhan manual IndexedDB
   if (url.origin !== self.location.origin) {
     // (3) CDN pihak ketiga (font, Three.js, jsPDF, html2canvas, QRCode)
     event.respondWith(staleWhileRevalidate(req));

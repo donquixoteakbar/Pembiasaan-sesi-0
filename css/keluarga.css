@@ -1,0 +1,18 @@
+@media screen {
+  body{background:#f6f7f0;color:#163b35}
+  #app .home-hero{background:linear-gradient(115deg,#064738,#08705a);color:white;border-radius:22px;border-bottom:3px solid #dcba74}
+  #app .hero-sub,#app .hero-last-line,#app .hero-pct-label{color:#f2fffa;opacity:1}
+  #app .menu-grid{gap:12px}
+  #app .menu-tile,#app .role-btn{height:auto;min-height:68px;white-space:normal;align-items:center;border:1px solid #d6e4dc;border-radius:18px;box-shadow:0 4px 12px #12362908}
+  #app .tile-text b{font-size:16px;color:#124839}
+  #app .tile-text small{font-size:14px;color:#435c53;line-height:1.45}
+  .family-note{background:#fffaf0;border:1px solid #ecd7ad;padding:16px 18px;border-radius:18px;margin:14px 0;color:#3f3927;line-height:1.55;font-size:16px}
+  .family-note p{margin:5px 0}
+  .family-note small{font-size:14px}
+  @media(max-width:480px){#app .menu-grid{grid-template-columns:1fr}#app .menu-tile{display:flex;flex-direction:row;text-align:left;gap:14px}}
+}
+@media screen{
+ #app .home-hero :is(.hero-title,.hero-pct-val,.hero-last-line b){color:#fff!important}
+ #app .home-hero .hero-pct-val.is-gold{color:#ffdd8b!important}
+ #app .tile-text{flex:1;overflow-wrap:anywhere;text-align:left}
+}

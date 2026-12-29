@@ -1,5 +1,5 @@
 /* =========================================================
-   LOADER MODULAR ANIMASI HEADER (v3.0.4)
+   LOADER MODULAR ANIMASI HEADER (v3.0.5)
    Satu-satunya sumber animasi header (tanpa Three.js legacy).
    Membaca assets/header-anims/index.json (key "options")
    dan menyimpan pilihan pengguna di localStorage.
@@ -9,7 +9,7 @@
 
   const STORAGE_KEY = 'jhp_header_anim';
   const BASE_PATH = 'assets/header-anims';
-  const ASSET_VER = '3.0.4';
+  const ASSET_VER = '3.0.5';
   const MANIFEST_URL = BASE_PATH + '/index.json?v=' + ASSET_VER;
   const CSS_LINK_ATTR = 'data-header-anim-css';
   const DEFAULT_ID = 'fajar-emas-masjidil-haram';
@@ -460,7 +460,8 @@
     if (!layer) return;
 
     layer.querySelectorAll('.hdr-star').forEach(function (el) { el.remove(); });
-    for (let i = 0; i < 18; i++) {
+    const stars = document.documentElement.dataset.gerak === '2' ? 9 : 18;
+    for (let i = 0; i < stars; i++) {
       const s = document.createElement('span');
       s.className = 'hdr-star';
       const size = (Math.random() * 1.8 + 1.2).toFixed(1);
@@ -544,7 +545,6 @@
       ['emperor', 'emperor-angelfish.png'],
       ['moorish', 'moorish-idol.png'],
       ['anthias', 'anthias.png'],
-      ['turtle', 'turtle.png'],
       ['jelly', 'jellyfish.png']
     ].map(function (pair) {
       return '<img data-reef="' + pair[0] + '" src="' + resolveAsset(folder, pair[1]) + '" alt="" draggable="false">';
@@ -581,6 +581,9 @@
   }
 
   function cleanupActive() {
+    document.body.removeAttribute('data-header-anim-custom');
+    document.body.removeAttribute('data-header-anim-hide-brand');
+    document.body.removeAttribute('data-header-anim');
     destroyActiveInstance();
     clearStars();
     removeThemeCSS();
@@ -598,6 +601,11 @@
 
   async function applyTheme(id, persist) {
     const token = ++_applyToken;
+    if (J305.light() || document.hidden) {
+      if (persist) {safeSetStorage(id); _currentId=id;}
+      cleanupActive();
+      return;
+    }
     await loadManifest();
     if (token !== _applyToken) return;
 
@@ -784,6 +792,7 @@
   }
 
   async function init() {
+    if (J305.light() || document.hidden) return;
     await loadManifest();
     const saved = safeGetStorage();
     const targetId = saved ? findTheme(saved).id : (_manifest.default || DEFAULT_ID);
@@ -843,7 +852,7 @@
     getCurrentLabel: getCurrentLabel,
     refreshMessages: refreshMessages,
     openSettings: bukaSetelanAnimasiHeader,
-    destroy: cleanupActive
+    destroy: function () { ++_applyToken; cleanupActive(); }
   };
 
   window.bukaSetelanAnimasiHeader = bukaSetelanAnimasiHeader;

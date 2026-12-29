@@ -4,7 +4,9 @@
 window.addEventListener('DOMContentLoaded', async () => {
   try {
     // 1. Muat cache offline (20 avatar & teks Mushaf) dari IndexedDB
+    showLoading('Membaca data lokal…');
     await initOfflineCachesFromIDB();
+    showLoading('Memuat jurnal dan daftar murid…');
 
     // 2. Muat state & media lokal terakhir
     const savedState = await JurnalDB.get('app_state_v21');
@@ -20,6 +22,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       await pulihkanMediaDariCloud(state);
     }
 
+    showLoading('Memeriksa semester dan setoran…');
     // v2.9.5: migrasi struktur semester (metaSemester / arsipSemester / carryOverSemester)
     // aman & idempoten — data lama otomatis berlabel "Semester 1" tanpa menghapus apa pun
     if (window.V295Semester) window.V295Semester.migrasi(state);
@@ -32,7 +35,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // Pre-cache seluruh 20 gambar avatar ke IndexedDB di latar belakang (0 egress berulang)
     setTimeout(() => {
-      precacheAllAvatarsToIDB();
+      if (!J305.value('data') && !navigator.connection?.saveData) precacheAllAvatarsToIDB();
     }, 800);
 
     // Selalu buka Layar Awal Minimalis terlebih dahulu (dengan kartu Lanjut Cepat jika sudah login)
@@ -40,7 +43,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (err) {
     console.error('Init error:', err);
     renderLayarAwal();
-  }
+  } finally { hideLoading(); }
 });
 
 // ==========================================
@@ -307,6 +310,7 @@ function masukKeAplikasi() {
   document.getElementById('setupScreen').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
+  J305.enter();
   aktifkanFullscreenOtomatis();
 
   const roBanner = document.getElementById('readOnlyBanner');
@@ -695,6 +699,7 @@ async function simpanCatatanProfilMurid(stId) {
 // 5. ANIMASI KONFETI PERAYAAN MUMTAZ 100%
 // ==========================================
 function triggerConfetti() {
+  if (J305.light()) return;
   const colors = ['#f59e0b', '#10b981', '#0284c7', '#ef4444', '#8b5cf6'];
   for (let i = 0; i < 36; i++) {
     const piece = document.createElement('div');
