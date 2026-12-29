@@ -857,9 +857,15 @@ function bukaPengaturan() {
 // ==========================================
 
 // 1) Setelah tabel dirender: mahkota berdenyut + chip setoran ekstra
-const _v26RenderTabelAsli = window.renderTabel;
-window.renderTabel = function () {
-  const hasil = _v26RenderTabelAsli.apply(this, arguments);
+const dekorasiTabel = new Set();
+const renderDasar = window.renderTabel;
+window.renderTabel = function (...args) {
+  const hasil = renderDasar.apply(this, args);
+  for (const dekorasi of dekorasiTabel) dekorasi();
+  return hasil;
+};
+
+dekorasiTabel.add(function () {
   try {
     document.querySelectorAll('#dataTable tr.mumtaz-row td.name-cell').forEach(td => {
       // Mahkota 👑 dibungkus agar bisa berdenyut (hanya tampilan, teks ekspor tetap polos).
@@ -887,8 +893,7 @@ window.renderTabel = function () {
       }
     });
   } catch (e) { /* dekorasi tabel tidak boleh mengganggu render utama */ }
-  return hasil;
-};
+});
 
 // 2) Setelah masuk aplikasi: jadwalkan unduh awal ayat target semester
 const _v26MasukAplikasiAsli = window.masukKeAplikasi;

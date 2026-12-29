@@ -329,9 +329,7 @@ function masukKeAplikasi() {
   renderTabel();
   updateUndoFab();
 
-  if (window.HeaderAnims && typeof window.HeaderAnims.init === 'function') {
-    window.HeaderAnims.init();
-  }
+  // header-anims.js menjadwalkan inisialisasi satu kali setelah DOM siap.
 
   // Cek pembaruan server & pengumuman lembaga di latar belakang
   if (!isPeerReadOnlyMode && state.syncId) {

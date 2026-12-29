@@ -915,6 +915,12 @@ async function pulihkanVersiCloud(slot) {
     const row = await cloudGetRow('VERSI_' + sid + '_' + slot);
     if (!row || !row.payload) throw new Error('Versi tidak ditemukan di Cloud.');
 
+    if (window._cloudSyncBerjalan || sedangMenarik || sid !== syncIdBersih()) {
+      throw new Error('Periksa jurnal dan tunggu sinkronisasi selesai.');
+    }
+    await cadangkanLokal();
+    clearTimeout(syncDebounceTimer);
+    revisiLokal++;
     const snap = row.payload;
     state = {
       ...state,
@@ -940,7 +946,7 @@ async function pulihkanVersiCloud(slot) {
     perbaruiHeaderUI();
     renderTabel();
     tutupModal();
-    showToast('✅ Data dipulihkan dari Versi #' + slot + ' & dikirim ke Cloud.', 'online');
+    showToast('✅ Data dipulihkan dari Versi #' + slot + '. Menyiapkan pengiriman ke Cloud.', 'normal');
     kirimKeOnlineOtomatis();
   } catch (e) {
     hideLoading();

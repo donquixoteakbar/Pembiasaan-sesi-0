@@ -244,12 +244,9 @@
     }
   }
 
-  const _v292RenderTabelAsli = window.renderTabel;
-  window.renderTabel = function () {
-    const hasil = _v292RenderTabelAsli ? _v292RenderTabelAsli.apply(this, arguments) : undefined;
-    try { v292PerbaruiStripRekap(); } catch (e) { /* abaikan */ }
-    return hasil;
-  };
+  dekorasiTabel.add(() => {
+    try { v292PerbaruiStripRekap(); } catch (e) { /* Opsional */ }
+  });
 
   // ==========================================
   // 3. KALENDER v2.9.2 (OVERRIDE TERAKHIR — MENGGANTIKAN VERSI v29)

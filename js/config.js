@@ -5,13 +5,23 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.3';
-const APP_RELEASE_DATETIME = '29 Desember 2026 • Pukul 18:05 WIB';
+const APP_VERSION = '3.0.4';
+const APP_RELEASE_DATETIME = '30 Desember 2026';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.3 (Rilis Terbaru)',
+    ver: 'Versi 3.0.4 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Antrean sinkronisasi, pemberitahuan perubahan tertunda dan pengiriman ulang saat jaringan pulih.',
+      'Pratinjau sebelum menarik data serta cadangan lokal yang dapat diunduh dari pengaturan Cloud.',
+      'Perbaikan navigasi, zoom, render tabel, pemuatan animasi dan cache offline.'
+    ],
+    fixed: []
+  },
+  {
+    ver: 'Versi 3.0.3',
+    date: '29 Desember 2026 • Pukul 18:05 WIB',
     added: [
       '🛠️ FIX DARURAT RIWAYAT PROGRES PER TANGGAL (ANTI-CAMPUR DATA MASA DEPAN): memperbarui getAllMarksMerged(cls, maxDate) di js/table-simak.js dan nilaiTerbaikGabungan(cls, maxDate) di js/v295-semester.js agar memutar ulang riwayat secara kronologis (lama → baru) HANYA untuk tanggal ymd <= activeDate (carryOver → arsipSemester → state.history), sehingga saat menggeser tanggal ke Agustus/September progres tampil persis sesuai snapshot tanggal tersebut tanpa tercampur data Desember',
       '🔒 HAPUS PENGHAPUSAN RETROAKTIF SAAT KETUK/UBAH NILAI: menghentikan pemanggilan clearMarkKeyAllHistories() di onCellTap (js/table-simak.js & js/v26-addon.js) serta hapusKunciSemuaHistory() di ubahNilaiSelSemester() (js/v295-semester.js); setiap ketukan, perubahan, maupun pengosongan sel (nilai massal / Mode Simak / Sem 1 / Sem 2 / Semua) kini hanya menulis ke tanggal aktif (activeDate) dengan penanda kosong eksplisit ("") tanpa menghapus atau menimpa riwayat tanggal lama',
@@ -21,7 +31,7 @@ const CHANGELOG_DATA = [
     ],
     simplified: [
       'Seluruh data history tanggal lama di IndexedDB/localStorage maupun file cadangan JSON tetap utuh 100% dan tidak dihapus maupun ditimpa',
-      'Versi aplikasi dinaikkan dari 3.0.2 menjadi 3.0.3 (aturan desimal MAJOR.MINOR.PATCH) dengan waktu rilis: 29 Desember 2026 • Pukul 18:05 WIB',
+      'Versi aplikasi dinaikkan dari 3.0.2 menjadi 3.0.3 (aturan desimal MAJOR.MINOR.PATCH) dengan waktu rilis: 30 Desember 2026',
       'Seluruh riwayat versi sebelumnya (Versi 3.0.2, 3.0.1, 3.0.0, 2.9.10, dan versi lebih lama) dipertahankan utuh di modal Riwayat Versi Aplikasi',
       'Sinkronisasi cache-busting ?v=3.0.3 di index.html, wali.html, lihat.html, js/header-anims.js (ASSET_VER = 3.0.3), #welcomeVerLabel (3.0.3), dan Service Worker sw.js (CACHE_NAME = jurnal-hafalan-v3.0.3)'
     ]
@@ -697,6 +707,23 @@ function showToast(msg, type = 'normal') {
 function updateSyncDot(status) {
   const dot = document.getElementById('syncDot');
   if (!dot) return;
+  const label = {
+    pending: 'Perubahan lokal menunggu pengiriman',
+    error: lastSyncErrorMsg || 'Sinkronisasi gagal',
+    syncing: 'Sinkronisasi berlangsung',
+    online: 'Tersinkron'
+  }[status] || 'Status Cloud';
+  dot.title = label;
+  dot.setAttribute('aria-label', label);
+  let notice = document.getElementById('syncNotice');
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'syncNotice';
+    notice.setAttribute('role', 'status');
+    document.body.prepend(notice);
+  }
+  notice.hidden = !['pending', 'error'].includes(status);
+  notice.textContent = notice.hidden ? '' : label;
   dot.className = 'sync-dot ' + (status || '');
 }
 

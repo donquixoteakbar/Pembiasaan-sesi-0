@@ -1029,9 +1029,11 @@ function bukaSetelanCloudKeamanan() {
       </div>
       ${errBanner}
       <div style="display:flex; gap:8px; margin-top:9px;">
-        <button type="button" class="btn" style="margin:0; flex:1; font-size:12px;" onclick="kirimKeOnlineOtomatis(); showToast('⏳ Mengirim data ke cloud...')">☁️ Kirim ke Cloud</button>
+        <button type="button" class="btn" style="margin:0; flex:1; font-size:12px;" onclick="kirimKeOnlineOtomatis()">☁️ Kirim ke Cloud</button>
         <button type="button" class="btn alt" style="margin:0; flex:1; font-size:12px;" onclick="cekUpdateDariServer(false)">🔄 Tarik dari Cloud</button>
       </div>
+      ${isPeerReadOnlyMode ? '' : `<button class="btn alt" style="min-height:44px" onclick="unduhSebelumGanti()">Unduh cadangan sebelum perubahan</button>
+      <button class="btn alt" style="min-height:44px" onclick="unduhSebelumGanti(true)">Unduh versi Cloud sebelum konflik</button>`}
     </div>
 
     ${!isPeerReadOnlyMode ? `

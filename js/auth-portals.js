@@ -899,6 +899,8 @@ async function eksekusiLoginGuru() {
     isPeerReadOnlyMode = false;
     isPimpinanMode = false;
     state = { ...state, ...remote, setupDone: true, deviceId: DEVICE_ID };
+    await JurnalDB.set('cloud_revisi_' + state.syncId, remote.updatedAt || 0);
+    window._lastCloudHash = null;
     currentDate = getTodayYMD();
 
     // Simpan semua data, avatar, foto & TTD ke IndexedDB agar login berikutnya 0 egress
