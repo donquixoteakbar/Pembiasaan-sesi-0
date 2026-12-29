@@ -311,15 +311,15 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.4&rev=2"></script>
   <script src="js/ummi-data.js?v=3.0.4"></script>
   <script src="js/avatar-borders.js?v=3.0.4"></script>
   <script src="js/storage.js?v=3.0.4"></script>
   <script src="js/mushaf.js?v=3.0.4"></script>
   <script src="js/table-simak.js?v=3.0.4"></script>
   <script src="js/export-print.js?v=3.0.4"></script>
-  <script src="js/panduan-data.js?v=3.0.4"></script>
-  <script src="js/settings-guide.js?v=3.0.4"></script>
+  <script src="js/panduan-data.js?v=3.0.4&rev=2"></script>
+  <script src="js/settings-guide.js?v=3.0.4&rev=2"></script>
   <script src="js/auth-portals.js?v=3.0.4"></script>
   <script src="js/fitur-tambahan.js?v=3.0.4"></script>
   <script src="js/app.js?v=3.0.4"></script>
@@ -336,7 +336,7 @@ window.onerror = function(msg, src, line) {
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=3.0.4').catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=3.0.4&rev=2').catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

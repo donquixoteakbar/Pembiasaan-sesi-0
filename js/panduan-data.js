@@ -1,5 +1,5 @@
 // ==========================================
-// ISI BUKU PANDUAN LENGKAP — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.2)
+// ISI BUKU PANDUAN LENGKAP — JURNAL HAFALAN AL-QUR'AN PRO
 // ==========================================
 // Dirancang dengan bahasa santai, hangat, sopan, dan sangat jelas
 // agar mudah diikuti ustadz/ustadzah segala usia (termasuk lansia).
@@ -17,8 +17,8 @@ const PANDUAN_BAB = [
     langkah: [
       'Selamat datang di <b>Jurnal Hafalan Al-Qur\'an Pro</b>. Anggap saja aplikasi ini seperti buku setoran hafalan biasa di meja ustadz/ustadzah, bedanya sekarang pindah ke layar HP supaya lebih rapi, tidak gampang hilang, dan bisa dihitung otomatis tanpa perlu kalkulator.',
       'Semua catatan nilai setoran murid, kehadiran, foto/avatar murid, piagam penghargaan, sampai laporan untuk orang tua tersimpan rapi di satu tempat ini. Ustadz/ustadzah tidak perlu lagi menulis ulang dari buku absen ke buku nilai lalu ke kertas rapor.',
-      'Hebatnya lagi, selain tersimpan di HP, data kelas juga otomatis dikirim ke penyimpanan internet (Cloud) yang aman. Jadi kalau suatu saat HP rusak, penuh, atau ganti HP baru, catatan hafalan murid-murid tetap bisa dibuka kembali selama Kode Jurnal dan PIN masih diingat.',
-      'Setelah data kelas pernah dibuka sekali di HP, aplikasi tetap bisa dipakai meskipun sinyal sedang lemah atau tanpa internet. Nanti begitu terhubung lagi ke internet (terutama Wi-Fi yang stabil), catatan yang baru dimasukkan tinggal ikut tersimpan ke Cloud.',
+      "Jurnal menyimpan perubahan di perangkat dan mencoba mengirimnya ke Cloud. Sebelum berganti HP, pastikan tidak ada pesan tertunda atau gagal. Simpan juga cadangan file jurnal.",
+      "Bila jaringan putus, lanjutkan di perangkat yang sama. Setelah tersambung, buka jurnal dan periksa status pengiriman. Jangan menghapus data situs selama masih ada perubahan yang belum terkirim.",
       'Jangan takut salah tekan saat belajar memakai aplikasi ini. Hampir semua perubahan ada tombol <b>Urungkan</b>, ada cadangan otomatis ke HP, dan ada buku panduan ini yang bisa dibuka kapan saja tanpa perlu khawatir merusak data.'
     ]
   },
@@ -28,7 +28,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Aplikasi ini bisa langsung dipasang di layar utama HP Android maupun iPhone seperti aplikasi biasa, dan ukurannya sangat ringan (tidak bikin memori HP penuh). Cara paling gampang di Android: buka link jurnal lewat browser <b>Google Chrome</b>, tunggu beberapa detik sampai muncul ajakan <b>Instal</b> atau ketuk tanda <b>titik tiga (⋮)</b> di pojok kanan atas Chrome.',
       'Dari menu titik tiga itu, pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>, lalu ikuti tombol konfirmasi sampai ikon <b>Jurnal Hafalan</b> muncul di layar HP. Untuk iPhone, buka lewat <b>Safari</b>, tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.',
-      'Tidak perlu heran kalau di menu Info Aplikasi Android tertulis <b>versi 1</b>. Itu hal yang sangat wajar karena itu hanya nomor bungkus pemasangan dari Chrome. Isi aplikasi di dalamnya tetap otomatis mengikuti pembaruan terbaru (seperti v3.0.2 dan seterusnya) tanpa perlu hapus-pasang ulang.',
+      'Tidak perlu heran kalau di menu Info Aplikasi Android tertulis <b>versi 1</b>. Itu hal yang sangat wajar karena itu hanya nomor bungkus pemasangan dari Chrome. Isi aplikasi di dalamnya tetap otomatis mengikuti pembaruan terbaru tanpa perlu hapus-pasang ulang.',
       'Kalau tiba-tiba tampilan aplikasi terlihat mengecil jauh seperti layar komputer (semua tulisan dan nama murid jadi kecil sekali), itu artinya Chrome HP sedang berada di mode komputer. Cara memulihkannya: buka <b>Chrome → titik tiga (⋮) → matikan centang Situs desktop</b>. Jika masih kecil di aplikasi yang sudah terpasang, buka <b>Chrome → titik tiga (⋮) → Setelan → Setelan situs → Situs desktop</b> lalu matikan, kemudian tutup dan buka ulang aplikasinya.',
       'Kalau memakai tablet atau laptop, tampilannya otomatis ikut melebar menyesuaikan layar supaya tetap lega dan nyaman dibaca. Jadi satu link bisa dipakai bersama di HP, tablet, maupun laptop.'
     ]
@@ -200,9 +200,9 @@ const PANDUAN_BAB = [
     title: 'Menyimpan Cadangan & Cara Mengembalikan Data Jika Salah Tekan',
     langkah: [
       'Walau aplikasi sudah otomatis menyimpan ke Cloud internet, kebiasaan paling aman bagi guru adalah sesekali menyimpan file cadangan sendiri ke HP (minimal sebulan sekali dan sebelum menutup semester).',
-      'Caranya: buka <b>Setelan → Backup & Pulihkan</b>, lalu ketuk tombol unduh cadangan. Sebuah file berakhiran <b>.json</b> akan masuk ke folder <b>Download</b> di HP. Jangan hapus file itu — boleh juga dikirim ke chat WhatsApp pribadi atau Google Drive sebagai simpanan kedua.',
-      'Kalau suatu saat merasa salah tekan, salah tutup semester, atau ganti HP baru, cukup buka <b>Setelan → Backup & Pulihkan → Impor / Pulihkan File Cadangan</b> (atau dari tombol <b>Pulihkan dari File Cadangan</b> di layar awal), lalu pilih file <b>.json</b> terakhir di folder Download.',
-      'Seluruh data mulai dari daftar murid, foto/avatar, nilai, riwayat tanggal, pengaturan semester, sampai arsip semester lama akan <b>kembali utuh 100%</b> seperti saat file cadangan itu dibuat.'
+      "Buka <b>Setelan → Sinkronisasi Cloud, PIN, Pantau Rekan &amp; Arsip</b>. Gulir ke <b>Cadangan File Offline (.JSON) &amp; Arsip Semester</b> dan ketuk <b>Unduh Backup</b>. Simpan file .json di tempat pribadi karena berisi data kelas.",
+      "Untuk mengembalikan data, buka bagian yang sama, ketuk <b>Pulihkan File</b> dan pilih file .json. Periksa ringkasan kelas dan murid sebelum menyetujui penggantian.",
+      "Setelah pemulihan, periksa nama kelas, tanggal, nilai, foto dan arsip semester. Perubahan setelah waktu pembuatan file tidak ikut di dalamnya. Simpan cadangan terbaru sebelum memulihkan file lama."
     ]
   },
   {
@@ -221,9 +221,69 @@ const PANDUAN_BAB = [
     langkah: [
       '<b>Muncul pesan "Gagal terhubung ke server: Failed to fetch"?</b> Biasanya bukan aplikasinya yang rusak, melainkan jaringan paket data seluler sedang kurang stabil menuju server Cloud. Coba <b>pindah sementara ke Wi-Fi</b> lalu tekan masuk lagi. Jika memang sedang di luar dengan kuota seluler, nyalakan <b>DNS Pribadi</b> di Setelan HP dengan alamat <b>1dot1dot1dot1.cloudflare-dns.com</b>.',
       '<b>Tampilan di HP tiba-tiba kecil sekali seperti layar komputer?</b> Matikan centang <b>Situs desktop</b> di menu titik tiga (⋮) Google Chrome, lalu muat ulang atau buka ulang aplikasinya.',
-      '<b>Sudah ada pembaruan versi baru tapi tampilan belum berubah?</b> Tutup aplikasi dari daftar aplikasi terbuka (recent apps), pastikan terhubung internet, lalu buka kembali. Di menu <b>Setelan</b> bagian bawah selalu tertera nomor versi aktif (saat ini <b>v3.0.2</b>). Aplikasi memakai aturan <b>versi desimal MAJOR.MINOR.PATCH</b> (maksimal 9 pada digit PATCH dan MINOR: <b>x.x.9 → x.(x+1).0</b> dan <b>x.9.9 → (x+1).0.0</b>).',
+      `<b>Masih melihat versi lama?</b> Pastikan jaringan aktif, tutup semua tab jurnal dan buka kembali. Lihat <b>Setelan → Catatan Pembaruan &amp; Versi Aplikasi</b>. Versi halaman ini <b>v${APP_VERSION}</b>. Hindari menghapus data situs karena cadangan lokal bisa hilang.`,
       '<b>Lupa PIN Guru?</b> Minta bantuan Kepala Sekolah/Pimpinan Lembaga untuk mengecek atau mengatur ulang melalui admin/pengelola, atau masuk kembali dari perangkat yang masih tersimpan sesi loginnya.',
       '<b>Tombol atau tulisan terasa terlalu kecil untuk mata?</b> Di dalam halaman <b>Buku Panduan</b> ini ada tombol <b>A-</b> dan <b>A+</b> di bagian atas untuk mengecilkan atau membesarkan ukuran huruf sesuai kenyamanan mata ustadz/ustadzah. Di halaman murid/orang tua, layar juga sudah bebas di-zoom menggunakan dua jari.'
+    ]
+  },
+  {
+    ico: '📅',
+    title: 'Membaca riwayat nilai sesuai tanggal',
+    langkah: [
+      "Pilih tanggal di atas tabel, lalu periksa semester. Contohnya, nilai yang baru dicatat hari Jumat tidak muncul saat membuka hari Kamis. Nilai lama yang masih berlaku dapat terbawa ke hari berikutnya.",
+      "Mengubah atau mengosongkan sel berlaku pada tanggal aktif. Periksa kembali lewat tabel, Mode Simak dan profil murid. Perhatikan juga tanggal asal setoran ekstra ketika surah masuk target.",
+      "Setelah memeriksa riwayat, kembalikan tanggal ke hari ini sebelum mencatat setoran baru. Gunakan tab <b>Absensi</b> untuk kehadiran, terpisah dari nilai hafalan."
+    ]
+  },
+  {
+    ico: '☁️',
+    title: 'Mengirim nilai, antrean dan koneksi terputus',
+    langkah: [
+      "Setelah menilai, lihat titik di dekat nama guru dan pesan status. <b>Perubahan lokal menunggu pengiriman</b> berarti salinan Cloud mungkin masih tertinggal. Perubahan berikutnya ikut antrean.",
+      "Jika sinyal hilang, tetap gunakan perangkat yang sama. Saat internet kembali, buka jurnal dan tunggu. Percobaan ulang otomatis terbatas. Bila pesan gagal tetap ada, baca keterangannya.",
+      "Buka <b>Setelan → Sinkronisasi Cloud, PIN, Pantau Rekan &amp; Arsip</b>. Ketuk <b>Kirim ke Cloud</b> untuk mengirim isi HP. Tunggu hasilnya dan periksa waktu sinkron terakhir sebelum melanjutkan di HP lain.",
+      "Jangan gunakan <b>Tarik dari Cloud</b> untuk mengirim nilai. Tombol itu mengambil salinan dari internet dan dapat mengganti catatan di HP."
+    ]
+  },
+  {
+    ico: '⚖️',
+    title: 'Memilih versi saat dua perangkat berbeda',
+    langkah: [
+      "Jika muncul pesan bahwa Cloud berubah di perangkat lain, hentikan pengisian di kedua HP. Di pengaturan sinkronisasi, gunakan <b>Unduh Backup</b> pada masing-masing HP terlebih dahulu.",
+      "Ketuk <b>Tarik dari Cloud</b> untuk melihat ringkasan lokal dan Cloud. Bandingkan waktu, jumlah murid dan jumlah hari tercatat. Jumlah yang sama belum tentu berarti nilai setiap murid sama. Pilih <b>Batal</b> bila ragu.",
+      "Jika Cloud yang benar, setujui penarikan. Jika catatan di HP yang benar, batalkan penarikan lalu pilih <b>Kirim ke Cloud</b>. Setujui penimpaan hanya setelah memeriksa peringatan konflik.",
+      "Jika kedua HP berisi nilai penting yang berbeda, simpan kedua file dan salin kembali nilai yang kurang secara manual. Jurnal tidak menggabungkan dua versi secara otomatis. Hindari mengedit bersamaan."
+    ]
+  },
+  {
+    ico: '🗃️',
+    title: 'Mengembalikan versi lokal atau versi Cloud',
+    langkah: [
+      "Di <b>Setelan → Sinkronisasi Cloud, PIN, Pantau Rekan &amp; Arsip</b>, pilih <b>Unduh cadangan sebelum perubahan</b> untuk mengambil salinan jurnal aktif sebelum penggantian terakhir pada perangkat ini.",
+      "Jika pernah mengonfirmasi penimpaan Cloud setelah muncul konflik, pilih <b>Unduh versi Cloud sebelum konflik</b>. Tiap jenis menyimpan satu salinan per kode jurnal. Salinan berikutnya dapat menggantikannya. Jika kode jurnal berganti, cari cadangan dengan kode asal.",
+      "Unduhan hanya menyimpan file. Untuk menerapkannya, simpan kondisi sekarang dengan <b>Unduh Backup</b>, lalu pilih <b>Pulihkan File</b> dan periksa ringkasannya. Jika ruang penyimpanan penuh, kosongkan ruang tanpa menghapus data jurnal.",
+      "Untuk kembali lebih jauh, buka <b>Riwayat Versi Cloud</b>. Periksa waktu dari maksimal lima slot yang dipakai bergiliran. Perubahan terkirim dapat menghasilkan versi sekitar enam jam sekali. Pemulihan versi ini juga memulai pengiriman ke Cloud.",
+      "Cadangan harian dijalankan saat jurnal dibuka dengan koneksi tersedia. Gunakan <b>Backup Sekarang</b> untuk meminta cadangan Cloud. Tetap unduh file pribadi sebelum pindah HP atau menutup semester."
+    ]
+  },
+  {
+    ico: '🔐',
+    title: 'PIN guru, izin pantau dan arsip',
+    langkah: [
+      "Buka <b>Setelan → Sinkronisasi Cloud, PIN, Pantau Rekan &amp; Arsip</b>. Periksa kode lembaga sebelum mengubah PIN. Ketuk <b>Simpan Pengaturan PIN</b> dan simpan PIN secara pribadi.",
+      "Aktifkan <b>Izinkan Rekan Guru Memantau</b> hanya jika kelas memang boleh dilihat rekan. Tunggu sinkronisasi dan matikan lagi saat akses tidak diperlukan.",
+      "Dari layar awal, pilih <b>Pantau Rekan Guru</b> untuk melihat kelas yang diizinkan. Keluar dari mode pantau dan buka jurnal sendiri untuk mengubah nilai atau melakukan sinkronisasi.",
+      "Untuk mengatur arsip, gulir ke <b>Manajemen &amp; Tutup Semester</b>. Unduh cadangan sebelum menutup semester."
+    ]
+  },
+  {
+    ico: '🎨',
+    title: 'Tema, animasi header dan penggunaan offline',
+    langkah: [
+      "Buka <b>Setelan → Tema Warna, Khat Arab &amp; Font</b>. Pilih tampilan yang nyaman dan periksa keterbacaan teks Arab serta nama murid. Gunakan dua jari untuk memperbesar halaman atau tombol ukuran huruf di Buku Panduan.",
+      "Buka <b>Setelan → Animasi Header</b>, lalu ketuk tema. Pilihan disimpan di perangkat. Tunggu sejenak saat membuka aplikasi karena animasi dimuat setelah tampilan utama.",
+      "Sebelum mengajar tanpa internet, buka jurnal saat online dan tunggu halaman selesai dimuat. Di pengaturan sinkronisasi tersedia <b>Unduh Ulang Semua Avatar ke IndexedDB</b> untuk menyimpan avatar di perangkat.",
+      "Coba buka ulang saat offline sebelum berangkat. Audio, aset yang belum tersimpan, tautan berbagi dan layanan Cloud mungkin memerlukan internet. Setelah tersambung, periksa antrean pengiriman."
     ]
   }
 ];
