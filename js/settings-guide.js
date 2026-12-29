@@ -1244,14 +1244,16 @@ function bukaRiwayatVersi() {
       <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">Dirilis: ${escapeHTML(item.date)}</div>
       <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Fitur Baru:</div>
       <ul style="margin:0 0 8px 0; padding-left:18px; font-size:12px; line-height:1.5;">
-        ${item.added.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
+        ${(item.added || []).map(a => `<li>${escapeHTML(a)}</li>`).join('')}
       </ul>
       <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Penyempurnaan:</div>
       <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.5;">
-        ${item.simplified.map(s => `<li>${escapeHTML(s)}</li>`).join('')}
+        ${(item.simplified || item.fixed || []).map(s => `<li>${escapeHTML(s)}</li>`).join('')}
       </ul>
     </div>
   `).join('');
 
-  showModal('✨ Riwayat Versi Aplikasi', html, { onBack: () => bukaPengaturan() });
+  showModal('✨ Riwayat Versi Aplikasi', `
+    <button type="button" class="btn alt" style="min-height:44px;margin-bottom:10px" onclick="bukaBukuPanduan()">📘 Buka Buku Panduan</button>
+    ${html}`, { onBack: () => bukaPengaturan() });
 }

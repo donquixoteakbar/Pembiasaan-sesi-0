@@ -6,18 +6,32 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
 const APP_VERSION = '3.0.4';
-const APP_RELEASE_DATETIME = '30 Desember 2026';
+const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 03:01 WIB';
 
 const CHANGELOG_DATA = [
   {
     ver: 'Versi 3.0.4 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
     added: [
-      'Antrean sinkronisasi, pemberitahuan perubahan tertunda dan pengiriman ulang saat jaringan pulih.',
-      'Pratinjau sebelum menarik data serta cadangan lokal yang dapat diunduh dari pengaturan Cloud.',
-      'Perbaikan navigasi, zoom, render tabel, pemuatan animasi dan cache offline.'
+      "Antrean pengiriman. Jika guru mengubah nilai saat pengiriman pertama berlangsung, jurnal menjadwalkan pengiriman berikutnya untuk perubahan terbaru.",
+      "Status sinkronisasi. Titik di dekat nama guru dan pesan di layar memberi tahu saat perubahan masih menunggu atau pengiriman gagal. Pembaca layar juga dapat membaca status.",
+      "Kirim ulang otomatis. Jurnal mencoba lagi dengan jeda yang makin panjang setelah gangguan. Saat jaringan kembali atau jurnal dibuka lagi, aplikasi memeriksa penanda antrean pada perangkat itu.",
+      "Pratinjau Tarik dari Cloud. Bandingkan waktu pembaruan, jumlah murid dan jumlah hari tercatat sebelum mengganti data lokal. Ada peringatan bila Cloud tidak lebih baru.",
+      "Peringatan konflik. Bila versi acuan tersedia dan aplikasi mendeteksi perubahan dari perangkat lain, pengiriman otomatis ditahan. Guru dapat membandingkan data lalu memilih Kirim atau Tarik.",
+      "Cadangan sebelum penggantian. Jurnal aktif dicadangkan di perangkat sebelum menarik data, memulihkan versi Cloud atau mengimpor JSON. Jika pencadangan gagal, proses dihentikan.",
+      "Dua pilihan unduhan di pengaturan sinkronisasi. Unduh cadangan sebelum perubahan untuk versi lokal atau Unduh versi Cloud sebelum konflik jika sebelumnya menyetujui penimpaan saat konflik.",
+      "Buku Panduan diperluas dengan langkah penanganan konflik, pemulihan cadangan, riwayat nilai per tanggal, akses rekan, tampilan dan penggunaan offline."
     ],
-    fixed: []
+    simplified: [
+      "Tarik otomatis mengabaikan data Cloud yang lebih lama. Perubahan lokal yang dibuat saat permintaan berlangsung membatalkan penerapan hasil lama. Mode Pantau tidak menjalankan kirim atau tarik jurnal guru.",
+      "Setiap pengiriman memakai salinan data saat itu. Perubahan setelahnya tetap masuk antrean. Pesan pengiriman ganda pada tombol Kirim ke Cloud dihapus.",
+      "Nilai dan rekap. Hiasan mahkota, tanda setoran ekstra dan ringkasan tabel kini diperbarui melalui satu alur setelah tabel dibuat.",
+      "Animasi header dimulai saat peramban memiliki waktu luang. Pemanggilan awal yang berulang dihapus agar tidak memuat tema dua kali.",
+      "Aksesibilitas HP. Halaman guru mengizinkan zoom dua jari. Pencarian dan tombol tutup memiliki label pembaca layar. Area sentuh beberapa kontrol guru dan tombol Kembali di halaman murid serta wali diperbesar.",
+      "Mode offline. Pemasangan cache menunggu aset inti lengkap. Saat aktivasi, aplikasi hanya menghapus cache jurnal versi lama. Permintaan aset membedakan parameter versi agar salinan lama tidak dipilih sembarangan.",
+      "Riwayat versi. Bagian Fitur Baru dan Penyempurnaan kini memakai format yang sesuai dengan tampilan. Tombol Buka Buku Panduan tersedia di atas daftar versi. Nomor versi di panduan mengikuti versi aplikasi.",
+      "Pemeliharaan. Nomor versi paket, halaman, animasi dan cache diselaraskan. Pengujian otomatis mencakup antrean, koneksi pulih, konflik, pembatalan, cadangan, mode pantau, cache dan tampilan riwayat."
+    ]
   },
   {
     ver: 'Versi 3.0.3',

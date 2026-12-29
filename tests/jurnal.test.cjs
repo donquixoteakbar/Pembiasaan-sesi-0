@@ -119,3 +119,29 @@ test('mode pantau tidak mengirim atau mengganti jurnal',async()=>{
   assert.equal(ctx.state.updatedAt,20);
   assert.equal(sent.length,0);
 });
+
+test('riwayat semua rilis dan panduan dapat dibaca pada versi aktif',()=>{
+  const config=read('js/config.js');
+  const guide=read('js/settings-guide.js');
+  const ctx={escapeHTML:String,showModal:(_,html)=>{ctx.html=html;}};
+  vm.runInNewContext([
+    config.slice(config.indexOf('const APP_VERSION'),config.indexOf('\n];')+3),
+    read('js/panduan-data.js'),
+    guide.slice(guide.indexOf('function bukaRiwayatVersi()')),
+    'Object.assign(this,{APP_VERSION, CHANGELOG_DATA, PANDUAN_BAB});'
+  ].join('\n'),ctx);
+  assert.equal(ctx.APP_VERSION,JSON.parse(read('package.json')).version);
+  assert.equal(ctx.CHANGELOG_DATA[0].ver,'Versi '+ctx.APP_VERSION+' (Rilis Terbaru)');
+  assert.equal(ctx.CHANGELOG_DATA.filter(x=>x.ver.includes('Rilis Terbaru')).length,1);
+  ctx.bukaRiwayatVersi();
+  for(const r of ctx.CHANGELOG_DATA){
+    assert.ok(ctx.html.includes(r.ver));
+    for(const list of [r.added,r.simplified]){
+      assert.ok(Array.isArray(list),r.ver);
+      for(const item of list) assert.ok(ctx.html.includes(item));
+    }
+  }
+  for(const bab of ctx.PANDUAN_BAB) assert.ok(bab.title && bab.langkah.length);
+  const text=JSON.stringify(ctx.PANDUAN_BAB);
+  for(const label of ['Kirim ke Cloud','Tarik dari Cloud','Unduh cadangan sebelum perubahan','Unduh versi Cloud sebelum konflik','Pulihkan File','v'+ctx.APP_VERSION]) assert.ok(text.includes(label),label);
+});

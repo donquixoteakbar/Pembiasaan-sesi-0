@@ -31,6 +31,11 @@ Setiap AI yang mengerjakan pembaruan aplikasi ini **WAJIB** mematuhi standar ber
 7. **Verifikasi sebelum push:** Pastikan tidak ada syntax error (`node --check`), semua `?v=` dan `CACHE_NAME` di `sw.js` konsisten saat ganti versi.
 8. **File Preview AI Studio:** `package.json`, `server.js`, `bun.lock`, dan `metadata.json` hanya untuk preview AI Studio Build; tidak memengaruhi GitHub Pages dan aman dibiarkan.
 
+### Riwayat versi dan panduan setiap pembaruan
+- Catat semua fitur, perbaikan, dan perubahan perilaku pada versi yang sesuai di `CHANGELOG_DATA` dalam `js/config.js`. Isi daftar `added` dan `simplified`, pertahankan riwayat lama, dan tandai hanya satu rilis terbaru.
+- Cocokkan fitur baru, fitur yang berubah, dan fitur yang belum dijelaskan dengan `PANDUAN_BAB` di `js/panduan-data.js`. Gunakan nama tombol yang tampil di layar serta langkah penggunaan, batasan dan cara pemulihan yang relevan.
+- Jalankan `npm test` dan periksa menu Catatan Pembaruan & Versi Aplikasi serta Buku Panduan Lengkap di layar HP, termasuk saat offline.
+
 ## 3. Peta File Utama
 - `index.html` — Aplikasi utama guru (input setoran, simak, kalender, setelan, manajemen semester)
 - `lihat.html` — Tampilan *read-only* murid/umum
