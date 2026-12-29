@@ -5,13 +5,30 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.2';
-const APP_RELEASE_DATETIME = '26 Desember 2026 • Pukul 19:33 WIB';
+const APP_VERSION = '3.0.3';
+const APP_RELEASE_DATETIME = '29 Desember 2026 • Pukul 18:05 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.2 (Rilis Terbaru)',
+    ver: 'Versi 3.0.3 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      '🛠️ FIX DARURAT RIWAYAT PROGRES PER TANGGAL (ANTI-CAMPUR DATA MASA DEPAN): memperbarui getAllMarksMerged(cls, maxDate) di js/table-simak.js dan nilaiTerbaikGabungan(cls, maxDate) di js/v295-semester.js agar memutar ulang riwayat secara kronologis (lama → baru) HANYA untuk tanggal ymd <= activeDate (carryOver → arsipSemester → state.history), sehingga saat menggeser tanggal ke Agustus/September progres tampil persis sesuai snapshot tanggal tersebut tanpa tercampur data Desember',
+      '🔒 HAPUS PENGHAPUSAN RETROAKTIF SAAT KETUK/UBAH NILAI: menghentikan pemanggilan clearMarkKeyAllHistories() di onCellTap (js/table-simak.js & js/v26-addon.js) serta hapusKunciSemuaHistory() di ubahNilaiSelSemester() (js/v295-semester.js); setiap ketukan, perubahan, maupun pengosongan sel (nilai massal / Mode Simak / Sem 1 / Sem 2 / Semua) kini hanya menulis ke tanggal aktif (activeDate) dengan penanda kosong eksplisit ("") tanpa menghapus atau menimpa riwayat tanggal lama',
+      '📅 KONSISTENSI FILTER TANGGAL DI SEMUA TAMPILAN: meneruskan currentDate secara konsisten ke renderTabel(), bukaModeSimak(), ketukSimakKotak(), renderTabelArsip() (Sem 1), renderTabelGabungan() (Semua), hitungStatusTuntasRoomMurid(), bukaProfilLengkapMurid(), dan cekKelayakanBingkaiMurid()',
+      '🧩 PERBAIKAN salinNilaiSurahAntarHistory() (js/v295-semester.js): menghapus penyalinan nilai terbaik lintas seluruh tanggal ke hari ini sehingga pemindahan surah antar semester selalu mempertahankan tanggal asli tiap nilai',
+      '🔄 HARDENING TANGGAL syncExtraToSurahs(): memastikan promosi otomatis extraSetoran ke surah utama mendukung properti tanggal best.tgl maupun best.date (format YYYY-MM-DD) dan tetap hanya menulis pada tanggal asli setoran tersebut tanpa menyebar ke tanggal lain'
+    ],
+    simplified: [
+      'Seluruh data history tanggal lama di IndexedDB/localStorage maupun file cadangan JSON tetap utuh 100% dan tidak dihapus maupun ditimpa',
+      'Versi aplikasi dinaikkan dari 3.0.2 menjadi 3.0.3 (aturan desimal MAJOR.MINOR.PATCH) dengan waktu rilis: 29 Desember 2026 • Pukul 18:05 WIB',
+      'Seluruh riwayat versi sebelumnya (Versi 3.0.2, 3.0.1, 3.0.0, 2.9.10, dan versi lebih lama) dipertahankan utuh di modal Riwayat Versi Aplikasi',
+      'Sinkronisasi cache-busting ?v=3.0.3 di index.html, wali.html, lihat.html, js/header-anims.js (ASSET_VER = 3.0.3), #welcomeVerLabel (3.0.3), dan Service Worker sw.js (CACHE_NAME = jurnal-hafalan-v3.0.3)'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.2',
+    date: '26 Desember 2026 • Pukul 19:33 WIB',
     added: [
       '⛶ AUTO FULLSCREEN OTOMATIS DI MODE PENILAIAN (Tabel & Simak): menambahkan listener klik global pasangAutoFullscreenModePenilaian() yang otomatis memicu aktifkanFullscreenOtomatis() saat guru menekan tombol/kontrol/sel di mode Tabel atau Mode Simak apabila belum fullscreen (aman try/catch, dengan fallback webkit/ms, dan mengecualikan input/select/textarea serta tombol keluar fullscreen agar tidak mengganggu keyboard HP)',
       '🧹 HAPUS SIMBOL X (note) DARI PENILAIAN & LEGENDA: menghapus "note" dari siklus ketukan MARK_CYCLE (js/table-simak.js) dan v95CYCLE (js/v295-semester.js) sehingga urutan nilai menjadi kosong → ✓ (Lancar) → B (Baik) → -b (Belum lancar) → kosong; data lama yang masih memuat nilai "note" tetap aman tanpa crash maupun error render/ekspor',

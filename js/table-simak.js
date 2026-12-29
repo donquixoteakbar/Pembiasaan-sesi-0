@@ -81,29 +81,63 @@ function getAllDatesMerged(cls) {
   return Array.from(set).sort();
 }
 
-function getAllMarksMerged(cls) {
+function getAllMarksMerged(cls, maxDate) {
   const src = cls || (typeof state !== 'undefined' ? state : null);
-  const rank = { good: 4, mid: 3, bad: 2, note: 1 };
-  const best = {};
+  const cutoff = (typeof maxDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(maxDate.trim()))
+    ? maxDate.trim()
+    : null;
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+
+  const isYmd = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const withinCutoff = (d) => !cutoff || (isYmd(d) && d <= cutoff);
+
+  const dateSet = new Set();
+  const collectDates = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    Object.keys(obj).forEach(ymd => {
+      if (ymd && withinCutoff(ymd)) dateSet.add(ymd);
+    });
+  };
+
+  if (src.carryOverSemester && src.carryOverSemester.marksByDate) {
+    collectDates(src.carryOverSemester.marksByDate);
+  }
+  const arsipList = Array.isArray(src.arsipSemester) ? src.arsipSemester : [];
+  arsipList.forEach(arc => {
+    if (arc && arc.history && typeof arc.history === 'object') collectDates(arc.history);
+  });
+  if (src.history && typeof src.history === 'object') {
+    collectDates(src.history);
+  }
+
   const terapkan = (marksObj) => {
     if (!marksObj || typeof marksObj !== 'object') return;
     Object.keys(marksObj).forEach(k => {
       const v = marksObj[k];
-      if (!v) return;
-      if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
+      if (v === '') {
+        delete out[k];
+      } else if (v) {
+        out[k] = v;
+      }
     });
   };
-  getAllHistoryObjects(src).forEach(h => {
-    Object.keys(h).forEach(ymd => {
-      if (h[ymd] && h[ymd].marks) terapkan(h[ymd].marks);
-    });
-  });
-  if (src && src.carryOverSemester && src.carryOverSemester.marksByDate) {
-    Object.keys(src.carryOverSemester.marksByDate).forEach(ymd => {
+
+  // Terapkan berurutan kronologis (lama -> baru) hanya sampai maxDate (ymd <= cutoff)
+  // Urutan sumber pada tanggal yang sama: carryOver -> arsipSemester -> state.history
+  Array.from(dateSet).sort().forEach(ymd => {
+    if (src.carryOverSemester && src.carryOverSemester.marksByDate && src.carryOverSemester.marksByDate[ymd]) {
       terapkan(src.carryOverSemester.marksByDate[ymd]);
+    }
+    arsipList.forEach(arc => {
+      const rec = arc && arc.history && arc.history[ymd];
+      if (rec && rec.marks) terapkan(rec.marks);
     });
-  }
-  return best;
+    const activeRec = src.history && src.history[ymd];
+    if (activeRec && activeRec.marks) terapkan(activeRec.marks);
+  });
+
+  return out;
 }
 
 function clearMarkKeyAllHistories(cls, key) {
@@ -239,7 +273,7 @@ function renderTabel() {
   } catch (e) { /* fallback ke tabel semester aktif */ }
 
   const dayRec = ensureDayHistory(currentDate);
-  const marks = getAllMarksMerged(state);
+  const marks = getAllMarksMerged(state, currentDate);
   const attMap = dayRec.attendance || {};
   const cols = getAllCols();
   const totalCols = cols.length;
@@ -533,7 +567,7 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const mergedBefore = getAllMarksMerged(state);
+  const mergedBefore = getAllMarksMerged(state, currentDate);
   const oldPct = hitungPersen(stId, mergedBefore, cols.length);
 
   const key = `${stId}_${surahId}_${rIdx}`;
@@ -541,11 +575,11 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
   const nextIdx = (MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length;
   const nextVal = MARK_CYCLE[nextIdx];
 
-  clearMarkKeyAllHistories(state, key);
-  if (nextVal) dayRec.marks[key] = nextVal;
+  // Simpan hanya pada tanggal aktif tanpa menghapus/mengubah riwayat tanggal lama
+  dayRec.marks[key] = nextVal || '';
   dayRec.touched = true;
 
-  const newPct = hitungPersen(stId, getAllMarksMerged(state), cols.length);
+  const newPct = hitungPersen(stId, getAllMarksMerged(state, currentDate), cols.length);
   renderTabel();
   await saveState(false);
 
@@ -617,7 +651,7 @@ async function hapusNilaiMassal(surahId, rIdx) {
   pushUndoSnapshot();
   const dayRec = ensureDayHistory(currentDate);
   state.students.forEach(st => {
-    delete dayRec.marks[`${st.id}_${surahId}_${rIdx}`];
+    dayRec.marks[`${st.id}_${surahId}_${rIdx}`] = '';
   });
   dayRec.touched = true;
 
@@ -642,7 +676,7 @@ function bukaModeSimak(idx = 0) {
   const st = state.students[idx];
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const marks = dayRec.marks || {};
+  const marks = getAllMarksMerged(state, currentDate);
   const att = (dayRec.attendance || {})[st.id] || 'H';
   const pct = hitungPersen(st.id, marks, cols.length);
 
@@ -727,16 +761,16 @@ async function ketukSimakKotak(idx, surahId, rIdx) {
   pushUndoSnapshot();
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const oldPct = hitungPersen(st.id, dayRec.marks, cols.length);
+  const mergedBefore = getAllMarksMerged(state, currentDate);
+  const oldPct = hitungPersen(st.id, mergedBefore, cols.length);
 
   const key = `${st.id}_${surahId}_${rIdx}`;
-  const curVal = dayRec.marks[key] || '';
+  const curVal = mergedBefore[key] || '';
   const nextVal = MARK_CYCLE[(MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length];
-  if (nextVal) dayRec.marks[key] = nextVal;
-  else delete dayRec.marks[key];
+  dayRec.marks[key] = nextVal || '';
   dayRec.touched = true;
 
-  const newPct = hitungPersen(st.id, dayRec.marks, cols.length);
+  const newPct = hitungPersen(st.id, getAllMarksMerged(state, currentDate), cols.length);
   renderTabel();
   await saveState(false);
 

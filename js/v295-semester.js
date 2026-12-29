@@ -816,40 +816,49 @@
     return best;
   }
 
-  // Gabungan marks terbaik lintas seluruh semester (state.history + semua arsipSemester[*].history
-  // + carryOverSemester.marksByDate) berdasarkan kunci `${studentId}_${surahId}_${rangeIdx}`
-  function nilaiTerbaikGabungan(cls) {
+  // Gabungan marks lintas semester (carryOverSemester + arsipSemester[*].history + state.history)
+  // secara kronologis hanya sampai maxDate (ymd <= cutoff), agar tanggal lama tidak tercampur data masa depan.
+  function nilaiTerbaikGabungan(cls, maxDate) {
     const src = cls || (typeof state !== 'undefined' ? state : null);
     if (typeof window.getAllMarksMerged === 'function') {
-      return window.getAllMarksMerged(src);
+      return window.getAllMarksMerged(src, maxDate);
     }
-    const rank = { good: 4, mid: 3, bad: 2, note: 1 };
-    const best = {};
-    const mergeHist = (h) => {
-      Object.keys(h || {}).forEach(ymd => {
-        const m = (h[ymd] && h[ymd].marks) || {};
-        Object.keys(m).forEach(k => {
-          const v = m[k];
-          if (!v) return;
-          if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
-        });
+    const cutoff = (typeof maxDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(maxDate.trim()))
+      ? maxDate.trim()
+      : null;
+    const out = {};
+    if (!src || typeof src !== 'object') return out;
+    const isYmd = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+    const withinCutoff = (d) => !cutoff || (isYmd(d) && d <= cutoff);
+    const dateSet = new Set();
+    const collectDates = (obj) => {
+      if (!obj || typeof obj !== 'object') return;
+      Object.keys(obj).forEach(ymd => {
+        if (ymd && withinCutoff(ymd)) dateSet.add(ymd);
       });
     };
-    if (src && src.history) mergeHist(src.history);
-    if (src && Array.isArray(src.arsipSemester)) {
-      src.arsipSemester.forEach(a => { if (a && a.history) mergeHist(a.history); });
-    }
-    if (src && src.carryOverSemester && src.carryOverSemester.marksByDate) {
-      Object.keys(src.carryOverSemester.marksByDate).forEach(ymd => {
-        const m = src.carryOverSemester.marksByDate[ymd] || {};
-        Object.keys(m).forEach(k => {
-          const v = m[k];
-          if (!v) return;
-          if (!best[k] || (rank[v] || 0) > (rank[best[k]] || 0)) best[k] = v;
-        });
+    if (src.carryOverSemester && src.carryOverSemester.marksByDate) collectDates(src.carryOverSemester.marksByDate);
+    const arsipList = Array.isArray(src.arsipSemester) ? src.arsipSemester : [];
+    arsipList.forEach(a => { if (a && a.history) collectDates(a.history); });
+    if (src.history) collectDates(src.history);
+    const terapkan = (m) => {
+      if (!m || typeof m !== 'object') return;
+      Object.keys(m).forEach(k => {
+        const v = m[k];
+        if (v === '') delete out[k];
+        else if (v) out[k] = v;
       });
-    }
-    return best;
+    };
+    Array.from(dateSet).sort().forEach(ymd => {
+      if (src.carryOverSemester && src.carryOverSemester.marksByDate && src.carryOverSemester.marksByDate[ymd]) {
+        terapkan(src.carryOverSemester.marksByDate[ymd]);
+      }
+      arsipList.forEach(a => {
+        if (a && a.history && a.history[ymd] && a.history[ymd].marks) terapkan(a.history[ymd].marks);
+      });
+      if (src.history && src.history[ymd] && src.history[ymd].marks) terapkan(src.history[ymd].marks);
+    });
+    return out;
   }
 
   function hapusKunciSemuaHistory(key) {
@@ -1015,16 +1024,7 @@
 
   function salinNilaiSurahAntarHistory(srcHist, dstHist, surahId) {
     if (!srcHist || !dstHist) return;
-    const best = nilaiTerbaikDari(srcHist);
-    const hariIni = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
-    Object.keys(best).forEach(k => {
-      const p = v95ParseMarkKey(k);
-      if (p && String(p.surahId) === String(surahId) && best[k]) {
-        if (!dstHist[hariIni]) dstHist[hariIni] = { marks: {}, attendance: {}, aspek: {}, touched: true };
-        if (!dstHist[hariIni].marks) dstHist[hariIni].marks = {};
-        if (!dstHist[hariIni].marks[k]) dstHist[hariIni].marks[k] = best[k];
-      }
-    });
+    // Pertahankan tanggal asli tiap nilai agar progres historis tidak tergabung ke hari ini
     Object.keys(srcHist).forEach(ymd => {
       const sm = (srcHist[ymd] && srcHist[ymd].marks) || {};
       Object.keys(sm).forEach(k => {
@@ -1476,8 +1476,9 @@
           const best = pilihEntriEkstraTerbaik(coveringEntries);
           if (!best) return;
 
-          const tglValid = /^\d{4}-\d{2}-\d{2}$/.test(String(best.tgl || ''))
-            ? String(best.tgl)
+          const rawBestDate = String(best.tgl || best.date || '').trim();
+          const tglValid = /^\d{4}-\d{2}-\d{2}$/.test(rawBestDate)
+            ? rawBestDate
             : v95HariIni();
           if (!st.history[tglValid] || typeof st.history[tglValid] !== 'object') {
             st.history[tglValid] = { marks: {}, attendance: {}, touched: true };
@@ -1569,7 +1570,8 @@
     const rawMode = modeOpt || modeTabelGuru();
     const mode = (rawMode === 'arsip' || rawMode === 'semua') && arcs.length > 0 ? rawMode : 'aktif';
     const arc = arcs[0] || null;
-    const merged = (typeof state !== 'undefined' && state) ? nilaiTerbaikGabungan(state) : {};
+    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate))) ? String(currentDate) : null;
+    const merged = (typeof state !== 'undefined' && state) ? nilaiTerbaikGabungan(state, activeDate) : {};
 
     const hitungSurah = (surahList) => {
       let total = 0;
@@ -1796,7 +1798,10 @@
     const targetSurahs = semNum === 1 ? (arc.surahs || []) : (state.surahs || []);
     const key = stId + '_' + surahId + '_' + rIdx;
 
-    const terbaikSebelum = nilaiTerbaikGabungan(state);
+    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate)))
+      ? String(currentDate)
+      : v95HariIni();
+    const terbaikSebelum = nilaiTerbaikGabungan(state, activeDate);
     const curVal = terbaikSebelum[key] || '';
     const nextIdx = (v95CYCLE.indexOf(curVal) + 1) % v95CYCLE.length;
     const nextVal = v95CYCLE[nextIdx];
@@ -1809,25 +1814,16 @@
       if (v === 'good' || v === 'mid') tuntasSebelum++;
     }));
 
-    // Bersihkan kunci ini dari seluruh tanggal & semester agar nilai yang tampil selalu mengikuti ketukan guru
-    hapusKunciSemuaHistory(key);
-
-    if (nextVal) {
-      let tglSimpan = (typeof currentDate !== 'undefined' && currentDate) ? currentDate : v95HariIni();
-      if (semNum === 1) {
-        const tgls = Object.keys(targetHist).sort();
-        if (!targetHist[tglSimpan] && tgls.length) tglSimpan = tgls[tgls.length - 1];
-      }
-      if (!targetHist[tglSimpan]) {
-        targetHist[tglSimpan] = { marks: {}, attendance: {}, aspek: {}, touched: true };
-      }
-      if (!targetHist[tglSimpan].marks) targetHist[tglSimpan].marks = {};
-      targetHist[tglSimpan].marks[key] = nextVal;
-      targetHist[tglSimpan].touched = true;
+    // Simpan perubahan hanya pada activeDate tanpa menghapus/mengubah riwayat tanggal lama
+    if (!targetHist[activeDate]) {
+      targetHist[activeDate] = { marks: {}, attendance: {}, aspek: {}, touched: true };
     }
+    if (!targetHist[activeDate].marks) targetHist[activeDate].marks = {};
+    targetHist[activeDate].marks[key] = nextVal || '';
+    targetHist[activeDate].touched = true;
 
-    // Cek apakah murid baru mencapai 100% di semester yang baru diedit
-    const terbaikSesudah = nilaiTerbaikGabungan(state);
+    // Cek apakah murid baru mencapai 100% di semester yang baru diedit pada tanggal aktif
+    const terbaikSesudah = nilaiTerbaikGabungan(state, activeDate);
     let tuntasSesudah = 0;
     targetSurahs.forEach(s => (s.ranges || []).forEach((_, ri) => {
       const v = terbaikSesudah[stId + '_' + s.id + '_' + ri];
@@ -1940,7 +1936,8 @@
     const hist = arc.history || {};
     const studentsList = ambilDaftarMuridKonsisten(arc);
     const stArsip = { surahs: surahs, history: hist, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
-    const terbaik = nilaiTerbaikGabungan(state);
+    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate))) ? String(currentDate) : null;
+    const terbaik = nilaiTerbaikGabungan(state, activeDate);
     const cols = [];
     surahs.forEach((s, si) => {
       (s.ranges || []).forEach((r, ri) => cols.push({
@@ -2046,7 +2043,8 @@
     const studentsList = ambilDaftarMuridKonsisten(arc);
     const hist1 = arc.history || {};
     const stArsip = { surahs: surah1, history: hist1, students: state.students || [], kalenderKelas: arc.kalenderKelas || { libur: [] } };
-    const terbaikSemua = nilaiTerbaikGabungan(state);
+    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate))) ? String(currentDate) : null;
+    const terbaikSemua = nilaiTerbaikGabungan(state, activeDate);
     const terbaik1 = terbaikSemua;
     const terbaik2 = terbaikSemua;
 

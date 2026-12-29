@@ -168,7 +168,7 @@ function cekKelayakanBingkaiMurid(stId) {
   }
   const cols = (typeof getAllCols === 'function') ? getAllCols() : [];
   const marks = (typeof window.getAllMarksMerged === 'function')
-    ? window.getAllMarksMerged(state)
+    ? window.getAllMarksMerged(state, (typeof currentDate !== 'undefined' ? currentDate : null))
     : ((typeof ensureDayHistory === 'function' && typeof currentDate !== 'undefined') ? (ensureDayHistory(currentDate).marks || {}) : {});
   const done = (typeof hitungTuntasCount === 'function') ? hitungTuntasCount(stId, marks) : 0;
   return {

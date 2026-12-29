@@ -309,7 +309,7 @@ function bukaProfilLengkapMurid(stId) {
   window._profilMuridAktifId = st.id;
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const marks = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
+  const marks = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state, currentDate) : (dayRec.marks || {});
   const att = (dayRec.attendance || {})[st.id] || 'H';
 
   // Aturan ketat per-room (v2.9.10): bingkai, mahkota, emas & tombol Bingkai mengikuti room aktif
@@ -450,7 +450,7 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
-  const mergedBefore = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
+  const mergedBefore = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state, currentDate) : (dayRec.marks || {});
   const oldPct = hitungPersen(stId, mergedBefore, cols.length);
   const oldSurah = hitungSurahSelesai(stId, mergedBefore, surahId);
 
@@ -459,12 +459,11 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
   const nextIdx = (MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length;
   const nextVal = MARK_CYCLE[nextIdx];
 
-  if (typeof window.clearMarkKeyAllHistories === 'function') window.clearMarkKeyAllHistories(state, key);
-  if (nextVal) dayRec.marks[key] = nextVal;
-  else delete dayRec.marks[key];
+  // Simpan hanya pada tanggal aktif tanpa menghapus/mengubah riwayat tanggal lama
+  dayRec.marks[key] = nextVal || '';
   dayRec.touched = true;
 
-  const mergedAfter = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state) : (dayRec.marks || {});
+  const mergedAfter = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(state, currentDate) : (dayRec.marks || {});
   const newPct = hitungPersen(stId, mergedAfter, cols.length);
   const newSurah = hitungSurahSelesai(stId, mergedAfter, surahId);
   renderTabel();
