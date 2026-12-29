@@ -841,22 +841,22 @@
     const arsipList = Array.isArray(src.arsipSemester) ? src.arsipSemester : [];
     arsipList.forEach(a => { if (a && a.history) collectDates(a.history); });
     if (src.history) collectDates(src.history);
-    const terapkan = (m) => {
+    const terapkan = (m, ymd) => {
       if (!m || typeof m !== 'object') return;
       Object.keys(m).forEach(k => {
         const v = m[k];
-        if (v === '') delete out[k];
+        if (v === '') { if (cutoff && ymd === cutoff) delete out[k]; }
         else if (v) out[k] = v;
       });
     };
     Array.from(dateSet).sort().forEach(ymd => {
       if (src.carryOverSemester && src.carryOverSemester.marksByDate && src.carryOverSemester.marksByDate[ymd]) {
-        terapkan(src.carryOverSemester.marksByDate[ymd]);
+        terapkan(src.carryOverSemester.marksByDate[ymd], ymd);
       }
       arsipList.forEach(a => {
-        if (a && a.history && a.history[ymd] && a.history[ymd].marks) terapkan(a.history[ymd].marks);
+        if (a && a.history && a.history[ymd] && a.history[ymd].marks) terapkan(a.history[ymd].marks, ymd);
       });
-      if (src.history && src.history[ymd] && src.history[ymd].marks) terapkan(src.history[ymd].marks);
+      if (src.history && src.history[ymd] && src.history[ymd].marks) terapkan(src.history[ymd].marks, ymd);
     });
     return out;
   }
@@ -1463,7 +1463,7 @@
           const logKey = markKey + '_' + col.rangeNorm;
 
           // Jangan pernah menimpa nilai manual guru atau sel yang sudah pernah dipromosikan lalu diubah/dihapus guru
-          if (existingKeys.has(markKey) || st._extraSyncLog[logKey]) return;
+          if (existingKeys.has(markKey)) return;
 
           // Aturan cakupan penuh: SEMUA ayat pada kolom [colStart, colEnd] harus tercakup oleh gabungan interval extraSetoran
           const fullCovered = col.intervals.every(civ => intervalMencakupPenuh(mergedAll, civ[0], civ[1]));
@@ -1476,10 +1476,10 @@
           const best = pilihEntriEkstraTerbaik(coveringEntries);
           if (!best) return;
 
-          const rawBestDate = String(best.tgl || best.date || '').trim();
+          const rawBestDate = String(best.tgl || best.date || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(rawBestDate)) return; if (st._extraSyncLog[logKey]) { const existingMerged = (typeof window.getAllMarksMerged === 'function') ? window.getAllMarksMerged(st, rawBestDate) : nilaiTerbaikGabungan(st, rawBestDate); if (existingMerged && existingMerged[markKey]) return; }
           const tglValid = /^\d{4}-\d{2}-\d{2}$/.test(rawBestDate)
             ? rawBestDate
-            : v95HariIni();
+            : '';
           if (!st.history[tglValid] || typeof st.history[tglValid] !== 'object') {
             st.history[tglValid] = { marks: {}, attendance: {}, touched: true };
           }
