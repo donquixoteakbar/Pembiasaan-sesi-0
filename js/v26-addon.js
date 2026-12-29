@@ -31,6 +31,7 @@ function hitungSurahSelesai(stId, marks, surahId) {
 }
 
 function rayakanSurahSelesai(namaSurah, namaMurid) {
+  if (J305.light()) return;
   if (typeof triggerConfetti === 'function') triggerConfetti();
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
 
@@ -70,7 +71,7 @@ async function ambilSurahUtsmaniDariNet(surahNum) {
 }
 
 async function prefetchAyatTargetTerjadwal() {
-  if (prefetchAyatSedangJalan) return;
+  if (prefetchAyatSedangJalan || J305.value('data') || navigator.connection?.saveData) return;
   if (!navigator.onLine) return;
   if (typeof JurnalMushafCache === 'undefined' || typeof state === 'undefined') return;
 
@@ -359,13 +360,14 @@ function bukaProfilLengkapMurid(stId) {
     const isSurahDone = rList.length > 0 && sDone === rList.length;
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--line); font-size:12px;">
-        <span><b>${escapeHTML(s.name)}</b> <small style="color:var(--muted);">(${sDone}/${rList.length})</small></span>
+        <span>${isSurahDone?'<strong class="jgold">✓</strong> ':''}<b>${escapeHTML(s.name)}</b> <small style="color:var(--muted);">(${sDone}/${rList.length})</small></span>
         <b style="color:${isSurahDone ? '#15803d' : 'var(--green)'};">${sPct}%</b>
       </div>
     `;
   }).join('');
 
   showModal(`👤 Profil Rapor Murid`, `
+    ${J305.profile(st,pct)}
     <div class="card" style="text-align:center; ${isMumtaz ? 'background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b;' : ''}">
       ${avatarEl}
       ${photoSrc ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">(Ketuk foto untuk memperbesar)</div>` : ''}
@@ -479,6 +481,8 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
     rayakanSurahSelesai(surahObj ? surahObj.name : 'Surah', st ? st.name : '');
     showToast(`⭐ MasyaAllah! Surah ${surahObj ? surahObj.name : ''} selesai!`, 'online');
   }
+  const reached = [75,50,25].find(n => oldPct < n && newPct >= n);
+  if (reached && newPct < 100) showToast('✦ Pencapaian ' + reached + '% · ' + (st?.name || 'Murid'), 'online');
 }
 
 // ==========================================
@@ -760,9 +764,10 @@ function bukaPengaturan() {
   ` : '';
 
   const infoKelas = parseKelasInfo(state.kelas);
-
+  setTimeout(J305.capacity,0);
   showModal('⚙️ Pengaturan & Manajemen Jurnal', `
     ${roNotice}
+    ${J305.tools()}
     <button type="button" class="settings-list-item" onclick="bukaSetelanIdentitas()">
       <div class="settings-ico">🏫</div>
       <div class="settings-txt">
@@ -899,7 +904,7 @@ dekorasiTabel.add(function () {
 const _v26MasukAplikasiAsli = window.masukKeAplikasi;
 window.masukKeAplikasi = function () {
   const hasil = _v26MasukAplikasiAsli.apply(this, arguments);
-  setTimeout(() => { if (typeof prefetchAyatTargetTerjadwal === 'function') prefetchAyatTargetTerjadwal(); }, 2200);
+  setTimeout(() => { if (!J305.value('data') && typeof prefetchAyatTargetTerjadwal === 'function') prefetchAyatTargetTerjadwal(); }, 2200);
   return hasil;
 };
 

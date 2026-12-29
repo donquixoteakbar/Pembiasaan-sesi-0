@@ -940,14 +940,15 @@
       * { transition: none !important; animation: none !important; }
     }
   </style>
+<link rel="stylesheet" href="css/keluarga.css?v=3.0.5">
 </head>
 <body>
   <!-- Halaman baca-saja untuk MURID & WALI KELAS (model Menu Tombol -> Halaman Penuh).
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah halaman.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info libur). -->
-  <script src="js/config.js?v=3.0.4"></script>
-  <script src="js/ummi-data.js?v=3.0.4"></script>
-  <script src="js/v295-semester.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.5"></script>
+  <script src="js/ummi-data.js?v=3.0.5"></script>
+  <script src="js/v295-semester.js?v=3.0.5"></script>
 
   <div class="wrap">
     <div id="app"><div class="card" style="text-align:center;">Memuat data dari Cloud...</div></div>
@@ -1650,6 +1651,9 @@
         </div>
       </div>
 
+      <section class="family-note screen-only"><b>Memahami hasil kelas</b>
+      <p>Persentase menunjukkan rata-rata bagian hafalan yang sudah dinilai Lancar atau Baik. Pilih menu di bawah untuk melihat rinciannya.</p>
+      <small>${st.updatedAt?'Data jurnal · '+esc(new Date(st.updatedAt).toLocaleString('id-ID')):''}</small></section>
       ${gridHTML}
       ${printAllHTML}
     `;
