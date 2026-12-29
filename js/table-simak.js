@@ -27,13 +27,13 @@ function ensureDayHistory(ymd) {
       const lastD = prevDates[prevDates.length - 1];
       const prevRec = state.history[lastD];
       state.history[ymd] = {
-        marks: JSON.parse(JSON.stringify(prevRec.marks || {})),
+        marks: Object.fromEntries(Object.entries(prevRec.marks || {}).filter(([, v]) => v !== '' && v !== undefined && v !== null)),
         attendance: {},
         aspek: {},
         touched: false
       };
     } else {
-      state.history[ymd] = { marks: {}, attendance: {}, aspek: {}, touched: false };
+      const archPrev = []; if (state.carryOverSemester && state.carryOverSemester.marksByDate) { Object.keys(state.carryOverSemester.marksByDate).forEach(d => { const td = String(d || '').trim(); if (td && td < ymd) archPrev.push(td); }); } if (Array.isArray(state.arsipSemester)) { state.arsipSemester.forEach(arc => { if (arc && arc.history) Object.keys(arc.history).forEach(d => { const td = String(d || '').trim(); if (td && td < ymd) archPrev.push(td); }); }); } const baseMarks = (archPrev.length > 0 && typeof getAllMarksMerged === 'function') ? Object.fromEntries(Object.entries(getAllMarksMerged(state, archPrev.sort()[archPrev.length - 1]) || {}).filter(([, v]) => v !== '' && v !== undefined && v !== null)) : {}; state.history[ymd] = { marks: baseMarks, attendance: {}, aspek: {}, touched: false };
     }
   }
   if (!state.history[ymd].marks) state.history[ymd].marks = {};
@@ -89,14 +89,14 @@ function getAllMarksMerged(cls, maxDate) {
   const out = {};
   if (!src || typeof src !== 'object') return out;
 
-  const isYmd = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
-  const withinCutoff = (d) => !cutoff || (isYmd(d) && d <= cutoff);
+  const isYmd = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.trim());
+  const withinCutoff = (d) => !cutoff || (isYmd(d) && d.trim() <= cutoff);
 
   const dateSet = new Set();
   const collectDates = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     Object.keys(obj).forEach(ymd => {
-      if (ymd && withinCutoff(ymd)) dateSet.add(ymd);
+      const td = String(ymd || '').trim(); if (td && withinCutoff(td)) dateSet.add(td);
     });
   };
 
@@ -111,12 +111,12 @@ function getAllMarksMerged(cls, maxDate) {
     collectDates(src.history);
   }
 
-  const terapkan = (marksObj) => {
+  const terapkan = (marksObj, ymd) => {
     if (!marksObj || typeof marksObj !== 'object') return;
     Object.keys(marksObj).forEach(k => {
       const v = marksObj[k];
       if (v === '') {
-        delete out[k];
+        if (cutoff && ymd === cutoff) delete out[k];
       } else if (v) {
         out[k] = v;
       }
@@ -127,14 +127,14 @@ function getAllMarksMerged(cls, maxDate) {
   // Urutan sumber pada tanggal yang sama: carryOver -> arsipSemester -> state.history
   Array.from(dateSet).sort().forEach(ymd => {
     if (src.carryOverSemester && src.carryOverSemester.marksByDate && src.carryOverSemester.marksByDate[ymd]) {
-      terapkan(src.carryOverSemester.marksByDate[ymd]);
+      terapkan(src.carryOverSemester.marksByDate[ymd], ymd);
     }
     arsipList.forEach(arc => {
       const rec = arc && arc.history && arc.history[ymd];
-      if (rec && rec.marks) terapkan(rec.marks);
+      if (rec && rec.marks) terapkan(rec.marks, ymd);
     });
     const activeRec = src.history && src.history[ymd];
-    if (activeRec && activeRec.marks) terapkan(activeRec.marks);
+    if (activeRec && activeRec.marks) terapkan(activeRec.marks, ymd);
   });
 
   return out;
