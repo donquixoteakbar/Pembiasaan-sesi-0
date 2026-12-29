@@ -1,10 +1,11 @@
 {
   "name": "jurnal-hafalan-al-quran-pro",
-  "version": "2.9.4",
+  "version": "3.0.4",
   "private": true,
   "description": "Buku Digital Tahfidz & Tilawah Al-Qur'an",
   "main": "server.js",
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
     "dev": "node server.js",
     "start": "node server.js",
     "build": "echo 'Static site ready — no build step required'",

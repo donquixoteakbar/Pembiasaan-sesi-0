@@ -1,5 +1,5 @@
 /* =========================================================
-   LOADER MODULAR ANIMASI HEADER (v3.0.3)
+   LOADER MODULAR ANIMASI HEADER (v3.0.4)
    Satu-satunya sumber animasi header (tanpa Three.js legacy).
    Membaca assets/header-anims/index.json (key "options")
    dan menyimpan pilihan pengguna di localStorage.
@@ -9,7 +9,7 @@
 
   const STORAGE_KEY = 'jhp_header_anim';
   const BASE_PATH = 'assets/header-anims';
-  const ASSET_VER = '3.0.3';
+  const ASSET_VER = '3.0.4';
   const MANIFEST_URL = BASE_PATH + '/index.json?v=' + ASSET_VER;
   const CSS_LINK_ATTR = 'data-header-anim-css';
   const DEFAULT_ID = 'fajar-emas-masjidil-haram';
@@ -848,11 +848,12 @@
 
   window.bukaSetelanAnimasiHeader = bukaSetelanAnimasiHeader;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      init();
-    });
-  } else {
-    init();
+  function scheduleInit() {
+    const start = () => { if (!_applyToken) init(); };
+    if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 800 });
+    else setTimeout(start, 0);
   }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleInit, { once: true });
+  } else scheduleInit();
 })();

@@ -2,7 +2,7 @@
 <html lang="id" data-theme="daylight">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0284c7">
   <title>Jurnal Hafalan Al-Qur'an Pro</title>
   <meta name="description" content="Buku Digital Tahfidz & Tilawah Al-Qur'an untuk pencatatan capaian hafalan, presensi, mushaf digital, dan laporan wali murid.">
@@ -10,7 +10,7 @@
   <meta property="og:description" content="Buku Digital Tahfidz & Tilawah Al-Qur'an untuk pencatatan capaian hafalan, presensi, mushaf digital, dan laporan wali murid.">
 
   <!-- v2.9.4: PWA — manifest, ikon aplikasi & favicon (aktifkan Install App di Chrome Android) -->
-  <link rel="manifest" href="manifest.json?v=3.0.3">
+  <link rel="manifest" href="manifest.json?v=3.0.4">
   <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
 
@@ -24,14 +24,19 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=3.0.3">
-  <link rel="stylesheet" href="css/print.css?v=3.0.3">
-  <link rel="stylesheet" href="css/export-fix.css?v=3.0.3">
-  <link rel="stylesheet" href="css/borders.css?v=3.0.3">
-  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.3">
-  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.3">
-  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.3">
-  <link rel="stylesheet" href="css/header-anims.css?v=3.0.3">
+  <link rel="stylesheet" href="css/main.css?v=3.0.4">
+  <link rel="stylesheet" href="css/print.css?v=3.0.4">
+  <link rel="stylesheet" href="css/export-fix.css?v=3.0.4">
+  <link rel="stylesheet" href="css/borders.css?v=3.0.4">
+  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.4">
+  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.4">
+  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.4">
+  <link rel="stylesheet" href="css/header-anims.css?v=3.0.4">
+  <style>
+    #syncDot.pending { background:#f59e0b }
+    .btn-modal-close,.btn-modal-back,#inpQuickSearch,.btn-random-mini { min-height:44px; min-width:44px }
+    #syncNotice { padding:8px 12px; background:#fff4ce; color:#513700; text-align:center; font-size:14px }
+  </style>
 </head>
 <body>
   <script>
@@ -104,7 +109,7 @@ window.onerror = function(msg, src, line) {
       <div id="wizardContainer" class="hidden"></div>
 
       <div class="app-watermark">
-        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.3</span>
+        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.4</span>
       </div>
     </div>
   </div>
@@ -161,7 +166,7 @@ window.onerror = function(msg, src, line) {
               <span id="hdrTargetBadge" class="hdr-target-pill hidden"></span>
             </div>
             <div class="hdr-guru-row">
-              <span id="syncDot" class="sync-dot" title="Status Sinkronisasi Cloud"></span>
+              <span id="syncDot" role="status" aria-live="polite" class="sync-dot" title="Status Sinkronisasi Cloud"></span>
               <span id="hdrGuru" class="hdr-guru-name">Nama Guru</span>
             </div>
           </div>
@@ -195,7 +200,7 @@ window.onerror = function(msg, src, line) {
         <div class="toolbar-collapsible-inner">
           <div class="search-sort-row">
             <div class="toolbar-search-line">
-              <input type="search" id="inpQuickSearch" class="quick-search-inp" placeholder="🔍 Cari nama murid..." oninput="renderTabel()">
+              <input type="search" aria-label="Cari nama murid" id="inpQuickSearch" class="quick-search-inp" placeholder="🔍 Cari nama murid..." oninput="renderTabel()">
               <button type="button" class="btn-random-mini btn-search-global" title="Pencarian Global (murid, surah, catatan, tanggal)" aria-label="Pencarian Global" onclick="bukaPencarianGlobal()">🌐</button>
             </div>
             <div class="toolbar-actions-line">
@@ -291,7 +296,7 @@ window.onerror = function(msg, src, line) {
       <div class="modal-header">
         <button type="button" id="btnModalBack" class="btn-modal-back hidden">◀ Kembali</button>
         <h3 id="modalTitle" class="modal-title">Judul</h3>
-        <button type="button" class="btn-modal-close" onclick="tutupModal()">✕</button>
+        <button type="button" aria-label="Tutup" class="btn-modal-close" onclick="tutupModal()">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
     </div>
@@ -306,32 +311,32 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=3.0.3"></script>
-  <script src="js/ummi-data.js?v=3.0.3"></script>
-  <script src="js/avatar-borders.js?v=3.0.3"></script>
-  <script src="js/storage.js?v=3.0.3"></script>
-  <script src="js/mushaf.js?v=3.0.3"></script>
-  <script src="js/table-simak.js?v=3.0.3"></script>
-  <script src="js/export-print.js?v=3.0.3"></script>
-  <script src="js/panduan-data.js?v=3.0.3"></script>
-  <script src="js/settings-guide.js?v=3.0.3"></script>
-  <script src="js/auth-portals.js?v=3.0.3"></script>
-  <script src="js/fitur-tambahan.js?v=3.0.3"></script>
-  <script src="js/app.js?v=3.0.3"></script>
-  <script src="js/v26-addon.js?v=3.0.3"></script>
-  <script src="js/v27-addon.js?v=3.0.3"></script>
-  <script src="js/v28-addon.js?v=3.0.3"></script>
-  <script src="js/v29-addon.js?v=3.0.3"></script>
-  <script src="js/v292-addon.js?v=3.0.3"></script>
-  <script src="js/nav-guard.js?v=3.0.3"></script>
-  <script src="js/v295-semester.js?v=3.0.3"></script>
-  <script src="js/header-anims.js?v=3.0.3"></script>
+  <script src="js/config.js?v=3.0.4"></script>
+  <script src="js/ummi-data.js?v=3.0.4"></script>
+  <script src="js/avatar-borders.js?v=3.0.4"></script>
+  <script src="js/storage.js?v=3.0.4"></script>
+  <script src="js/mushaf.js?v=3.0.4"></script>
+  <script src="js/table-simak.js?v=3.0.4"></script>
+  <script src="js/export-print.js?v=3.0.4"></script>
+  <script src="js/panduan-data.js?v=3.0.4"></script>
+  <script src="js/settings-guide.js?v=3.0.4"></script>
+  <script src="js/auth-portals.js?v=3.0.4"></script>
+  <script src="js/fitur-tambahan.js?v=3.0.4"></script>
+  <script src="js/app.js?v=3.0.4"></script>
+  <script src="js/v26-addon.js?v=3.0.4"></script>
+  <script src="js/v27-addon.js?v=3.0.4"></script>
+  <script src="js/v28-addon.js?v=3.0.4"></script>
+  <script src="js/v29-addon.js?v=3.0.4"></script>
+  <script src="js/v292-addon.js?v=3.0.4"></script>
+  <script src="js/nav-guard.js?v=3.0.4"></script>
+  <script src="js/v295-semester.js?v=3.0.4"></script>
+  <script src="js/header-anims.js?v=3.0.4"></script>
 
   <!-- v2.9.4: PWA — daftarkan Service Worker agar aplikasi bisa diinstall & dibuka offline -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=3.0.3').catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=3.0.4').catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

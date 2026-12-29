@@ -853,8 +853,75 @@ function prosesGambarTandaTangan(event, mediaKey, onDoneCallback) {
 // ==========================================
 // PENYIMPANAN STATE & SINKRONISASI CLOUDFLARE WORKER + D1
 // ==========================================
+// Simpan penanda per jurnal. Isi jurnal tetap di app_state_v21.
+let revisiLokal = 0;
+let sedangMenarik = false;
+let kirimLagi = false;
+let jedaUlang = 3000;
+const tertunda = new Set();
+function tandaiAntrean(id, aktif) {
+  if (!id) return;
+  if (aktif) tertunda.add(id);
+  else tertunda.delete(id);
+  try {
+    if (aktif) localStorage.setItem('jh_pending_' + id, '1');
+    else localStorage.removeItem('jh_pending_' + id);
+  } catch (_) { /* Tetap gunakan antrean memori */ }
+}
+
+function belumTerkirim(id) {
+  if (tertunda.has(id)) return true;
+  try { return localStorage.getItem('jh_pending_' + id) === '1'; }
+  catch (_) { return false; }
+}
+
+function jadwalkanKirim(id, delay = 1100) {
+  if (!id || id !== state.syncId || isPeerReadOnlyMode) return;
+  clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = setTimeout(() => {
+    if (id === state.syncId && belumTerkirim(id)) kirimKeOnlineOtomatis(false);
+  }, delay);
+}
+
+window.addEventListener('online', () => {
+  if (belumTerkirim(state.syncId)) jadwalkanKirim(state.syncId, 0);
+});
+
+function ringkasVersi(data) {
+  const tanggal = data.updatedAt ? new Date(data.updatedAt).toLocaleString('id-ID') : 'tanpa waktu';
+  return tanggal + ' • ' + (data.students || []).length + ' murid • ' +
+    Object.keys(data.history || {}).length + ' hari tercatat';
+}
+
+async function cadangkanLokal() {
+  if (!state.setupDone && !state.students?.length) return;
+  const key = 'sebelum_ganti_' + (state.syncId || 'lokal');
+  const bundle = JSON.parse(JSON.stringify({
+    version: APP_VERSION, exportedAt: new Date().toISOString(), state, media: localMedia
+  }));
+  if (!await JurnalDB.set(key, bundle) ||
+      (await JurnalDB.get(key))?.exportedAt !== bundle.exportedAt) {
+    throw new Error('Cadangan gagal disimpan. Kosongkan ruang perangkat lalu coba lagi.');
+  }
+}
+
+async function unduhSebelumGanti(cloud = false) {
+  if (isPeerReadOnlyMode) return;
+  const bundle = await JurnalDB.get((cloud ? 'konflik_cloud_' : 'sebelum_ganti_') + (state.syncId || 'lokal'));
+  if (!bundle) return showToast('Belum ada cadangan sebelum penggantian jurnal ini.');
+  unduhManualBlob(new Blob([JSON.stringify(bundle)], { type: 'application/json' }),
+    'Sebelum_perubahan_' + getTodayYMD() + '.json', 'Pulihkan melalui Impor JSON.');
+}
+
 async function saveState(skipCloud = false) {
   if (isPeerReadOnlyMode) return;
+  const id = state.syncId;
+  revisiLokal++;
+  if (!skipCloud && id) {
+    jedaUlang = 3000;
+    tandaiAntrean(id, true);
+    updateSyncDot('pending');
+  }
   state.updatedAt = Date.now();
   state.deviceId = DEVICE_ID;
   // v2.9.11: media hanya diproses ulang saat berubah — menghindari re-encode
@@ -863,12 +930,7 @@ async function saveState(skipCloud = false) {
     await syncMediaToStatePayload();
   }
   await JurnalDB.set('app_state_v21', state);
-  if (!skipCloud) {
-    clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(() => {
-      kirimKeOnlineOtomatis(false); // auto: senyap, tanpa toast
-    }, 1100);
-  }
+  if (!skipCloud) jadwalkanKirim(id);
 }
 
 // v2.9.11: kirim data ke Cloud dengan umpan balik toast lengkap.
@@ -890,11 +952,18 @@ async function kirimKeOnlineOtomatis(manual = true) {
     if (manual) showToast('⚠️ ' + lastSyncErrorMsg, 'error');
     return;
   }
-  if (window._cloudSyncBerjalan) {
-    if (manual) setTimeout(() => showToast('⏳ Sinkronisasi sebelumnya masih berjalan, mohon tunggu sebentar...', 'normal'), 350);
+  const id = state.syncId;
+  const revisi = revisiLokal;
+  if (window._cloudSyncBerjalan || sedangMenarik) {
+    kirimLagi = true;
+    tandaiAntrean(id, true);
+    if (manual) showToast('Pengiriman masuk antrean.');
     return;
   }
-
+  clearTimeout(syncDebounceTimer);
+  tandaiAntrean(id, true);
+  let sukses = false;
+  let hashKini;
   window._cloudSyncBerjalan = true;
   updateSyncDot('syncing');
   if (manual) showToast('⏳ Mengirim data ke cloud...', 'normal');
@@ -917,8 +986,10 @@ async function kirimKeOnlineOtomatis(manual = true) {
       if (window._lastCloudHash === undefined) {
         try { window._lastCloudHash = (await JurnalDB.get('cloud_hash_terakhir')) || null; } catch (e) { window._lastCloudHash = null; }
       }
-      const hashKini = hitungHashState(state);
+      hashKini = hitungHashState(state);
+      if (id !== state.syncId || revisi !== revisiLokal) return;
       if (hashKini && hashKini === window._lastCloudHash) {
+        sukses = true;
         mediaSyncKotor = false;
         updateSyncDot('online');
         const now0 = new Date();
@@ -928,26 +999,39 @@ async function kirimKeOnlineOtomatis(manual = true) {
         if (typeof jalankanBackupOtomatis === 'function') jalankanBackupOtomatis();
         return;
       }
-      window._hashTertunda = hashKini;
+
     }
 
-    const ukuranKB = Math.max(1, Math.round(JSON.stringify(state).length / 1024));
-    const recordFull = {
-      sync_id: state.syncId,
-      kode_lembaga: (state.kodeLembaga || '').toUpperCase(),
-      allow_peer: !!state.allowPeerView,
-      payload: state,
-      updated_at: new Date().toISOString()
-    };
-
-    await cloudUpsertRow(recordFull);
-
-    // Catat hash kiriman sukses agar kirim ulang tidak perlu dilakukan bila data tetap
-    if (window._hashTertunda) {
-      window._lastCloudHash = window._hashTertunda;
-      JurnalDB.set('cloud_hash_terakhir', window._hashTertunda).catch(() => {});
-      window._hashTertunda = null;
+    const serial = JSON.stringify(state);
+    const payload = JSON.parse(serial);
+    const ukuranKB = Math.max(1, Math.round(serial.length / 1024));
+    const dasar = await JurnalDB.get('cloud_revisi_' + id);
+    if (dasar != null || mediaSyncedOnce) {
+      const row = await cloudGetRow(id);
+      const remote = row?.payload;
+      if (!remote) throw new Error('Versi Cloud belum dapat diperiksa.');
+      if (id !== state.syncId || revisi !== revisiLokal) return;
+      if ((remote.updatedAt || 0) !== dasar && remote.deviceId !== DEVICE_ID) {
+        lastSyncErrorMsg = 'Cloud berubah di perangkat lain. Pilih Kirim atau Tarik di pengaturan.';
+        if (!manual || !confirm(lastSyncErrorMsg + '\nLokal: ' + ringkasVersi(payload) +
+            '\nCloud: ' + ringkasVersi(remote) + '\nTimpa Cloud dengan versi lokal?')) {
+          updateSyncDot('error');
+          return;
+        }
+        if (!await JurnalDB.set('konflik_cloud_' + id, remote)) throw new Error('Cadangan Cloud gagal.');
+      }
     }
+    if (id !== state.syncId || revisi !== revisiLokal || isPeerReadOnlyMode) return;
+    await cloudUpsertRow({
+      sync_id: id, kode_lembaga: (payload.kodeLembaga || '').toUpperCase(),
+      allow_peer: !!payload.allowPeerView, payload, updated_at: new Date().toISOString()
+    });
+    await JurnalDB.set('cloud_revisi_' + id, payload.updatedAt || 0);
+    if (id !== state.syncId) return;
+    window._lastCloudHash = hashKini;
+    await JurnalDB.set('cloud_hash_terakhir', hashKini);
+    if (revisi !== revisiLokal) return;
+    sukses = true;
     mediaSyncKotor = false;
     JurnalDB.set('media_synced_once_' + state.syncId, true).catch(() => {});
     updateSyncDot('online');
@@ -961,9 +1045,22 @@ async function kirimKeOnlineOtomatis(manual = true) {
   } catch (e) {
     lastSyncErrorMsg = e && e.message ? e.message : 'Koneksi terputus / Worker tidak merespons';
     updateSyncDot('error');
+    if (id === state.syncId && jedaUlang <= 60000) {
+      jadwalkanKirim(id, jedaUlang);
+      jedaUlang *= 2;
+    }
     if (manual) showToast('❌ Gagal kirim ke Cloud: ' + lastSyncErrorMsg, 'error');
   } finally {
     window._cloudSyncBerjalan = false;
+    const ulang = kirimLagi || revisi !== revisiLokal;
+    kirimLagi = false;
+    if (id === state.syncId && sukses && !ulang) {
+      tandaiAntrean(id, false);
+      jedaUlang = 3000;
+    } else if (ulang && belumTerkirim(state.syncId)) {
+      updateSyncDot('pending');
+      jadwalkanKirim(state.syncId, 100);
+    }
   }
 }
 
@@ -980,6 +1077,14 @@ async function tarikDataCloudBySyncId(syncId) {
 
 async function cekUpdateDariServer(silent = false) {
   if (!state.syncId) return;
+  if (isPeerReadOnlyMode || sedangMenarik || window._cloudSyncBerjalan) {
+    if (!silent) showToast('Tunggu sinkronisasi selesai atau keluar dari mode pantau.');
+    return;
+  }
+  const id = state.syncId;
+  const revisi = revisiLokal;
+  if (silent && belumTerkirim(id)) return jadwalkanKirim(id, 0);
+  sedangMenarik = true;
   if (!silent) showLoading('Menarik data terbaru dari Cloud...');
   updateSyncDot('syncing');
   try {
@@ -991,12 +1096,28 @@ async function cekUpdateDariServer(silent = false) {
       return;
     }
     const remoteState = row.payload;
-    if ((remoteState.updatedAt || 0) > (state.updatedAt || 0) || !silent) {
-      state = { ...state, ...remoteState, setupDone: true };
+    if (id !== state.syncId || revisi !== revisiLokal || isPeerReadOnlyMode) return;
+    if (!Array.isArray(remoteState.students) || (remoteState.syncId &&
+        remoteState.syncId.toUpperCase() !== id.toUpperCase())) throw new Error('Data Cloud tidak cocok.');
+    const baru = (remoteState.updatedAt || 0) > (state.updatedAt || 0);
+    if (baru || !silent) {
+      if (!silent && !confirm('Lokal: ' + ringkasVersi(state) + '\nCloud: ' + ringkasVersi(remoteState) +
+          (baru ? '' : '\nPeringatan: Cloud tidak lebih baru.') +
+          '\nGanti data lokal? Cadangan otomatis akan disimpan.')) {
+        updateSyncDot(belumTerkirim(id) ? 'pending' : '');
+        return;
+      }
+      await cadangkanLokal();
+      if (id !== state.syncId || revisi !== revisiLokal || isPeerReadOnlyMode) return;
+      clearTimeout(syncDebounceTimer);
+      state = { ...state, ...remoteState, syncId: id, setupDone: true };
       // v2.9.5: pastikan struktur semester terbentuk pada data yang ditarik dari Cloud
       if (window.V295Semester) window.V295Semester.migrasi(state);
       await hydrateLocalMediaFromState(state);
-      await JurnalDB.set('app_state_v21', state);
+      if (!await JurnalDB.set('app_state_v21', state)) throw new Error('Penyimpanan lokal gagal.');
+      await JurnalDB.set('cloud_revisi_' + id, remoteState.updatedAt || 0);
+      if (id !== state.syncId || revisi !== revisiLokal) return;
+      tandaiAntrean(id, false);
       // Hash dasar diperbarui agar Sinkronisasi Pintar tidak mengirim ulang data yang baru ditarik
       if (typeof hitungHashState === 'function') {
         window._lastCloudHash = hitungHashState(state);
@@ -1006,8 +1127,15 @@ async function cekUpdateDariServer(silent = false) {
       perbaruiHeaderUI();
       renderTabel();
       if (!silent) showToast('✅ Data terbaru dari Cloudflare D1 berhasil dimuat!', 'online');
-    } else if (!silent) {
-      showToast('Data Anda sudah paling mutakhir.', 'online');
+    } else if (remoteState.updatedAt === state.updatedAt) {
+      await JurnalDB.set('cloud_revisi_' + id, remoteState.updatedAt || 0);
+    } else {
+      const dasar = await JurnalDB.get('cloud_revisi_' + id);
+      if (dasar !== remoteState.updatedAt || (await JurnalDB.get('cloud_hash_terakhir')) !== hitungHashState(state)) {
+        lastSyncErrorMsg = 'Data lokal lebih baru. Periksa pengaturan Cloud.';
+        updateSyncDot('error');
+        return;
+      }
     }
     lastSyncErrorMsg = '';
     updateSyncDot('online');
@@ -1016,6 +1144,11 @@ async function cekUpdateDariServer(silent = false) {
     updateSyncDot('error');
     if (!silent) showToast('Gagal menarik data: ' + lastSyncErrorMsg, 'error');
   } finally {
+    sedangMenarik = false;
+    if (kirimLagi) {
+      kirimLagi = false;
+      jadwalkanKirim(state.syncId);
+    }
     if (!silent) hideLoading();
   }
 }
@@ -1576,8 +1709,12 @@ async function konfirmasiRestoreJSON() {
   if (typeof showLoading === 'function') showLoading('Menyimpan & memulihkan seluruh data jurnal...');
   try {
     await new Promise(resolve => setTimeout(resolve, 20));
+    if (window._cloudSyncBerjalan || sedangMenarik) throw new Error('Tunggu sinkronisasi selesai.');
+    if (!isPeerReadOnlyMode) await cadangkanLokal();
+    clearTimeout(syncDebounceTimer);
+    revisiLokal++;
     isPeerReadOnlyMode = false;
-
+    window._lastCloudHash = null;
     const imp = pending.importedState;
     state = {
       ...state,
@@ -1606,6 +1743,8 @@ async function konfirmasiRestoreJSON() {
       await JurnalDB.set('app_media_v21', localMedia);
     }
     await hydrateLocalMediaFromState(state);
+    tandaiAntrean(state.syncId, false);
+    state.updatedAt = Date.now();
     await JurnalDB.set('app_state_v21', state);
 
     // Set tanggal aktif ke tanggal terbaru di history bila hari ini belum ada datanya

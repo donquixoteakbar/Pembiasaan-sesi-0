@@ -1,5 +1,5 @@
 // ==========================================
-// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.3)
+// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.4)
 // ==========================================
 // Tujuan: mengaktifkan "Instal Aplikasi" (PWA) di Chrome Android/desktop
 // dan membuat aplikasi tetap terbuka saat koneksi internet terputus.
@@ -21,7 +21,7 @@
 // otomatis dibuang saat activate, sehingga tidak menumpuk di perangkat.
 // ==========================================
 
-const CACHE_NAME = 'jurnal-hafalan-v3.0.3';
+const CACHE_NAME = 'jurnal-hafalan-v3.0.4';
 
 // Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
 // (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
@@ -70,7 +70,7 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(
+      .then((cache) => Promise.all(
         // cache: 'reload' = ambil langsung dari jaringan, bukan cache HTTP lama
         CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })))
       ))
@@ -83,7 +83,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((kunci) => Promise.all(
-        kunci.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        kunci.filter((k) => /^jurnal-hafalan-v\d+\.\d+\.\d+$/.test(k) && k !== CACHE_NAME).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -135,12 +135,15 @@ async function networkFirst(req, isHalaman) {
       const kunci = (req.mode === 'navigate')
         ? new Request(req.url, { method: 'GET' })
         : req;
-      cache.put(kunci, segar.clone());
+      await cache.put(kunci, segar.clone()).catch(() => {});
     }
     return segar;
   } catch (e) {
-    // ignoreSearch: salinan ber-URL '?v=x' lama tetap terpakai saat offline
-    const tersimpan = await cache.match(req, { ignoreSearch: true });
+    const url = new URL(req.url);
+    const versiAktif = url.searchParams.get('v') === CACHE_NAME.split('-v').pop();
+    const asetInti = CORE_ASSETS.some(path => new URL(path, self.registration.scope).pathname === url.pathname);
+    const tersimpan = await cache.match(req) ||
+      (versiAktif && asetInti ? await cache.match(url.origin + url.pathname) : null);
     if (tersimpan) return tersimpan;
     if (isHalaman) {
       const beranda = (await cache.match('./')) || (await cache.match('index.html'));
@@ -154,7 +157,7 @@ async function networkFirst(req, isHalaman) {
 // ---------- Helper: stale-while-revalidate (aset statis) ----------
 async function staleWhileRevalidate(req) {
   const cache = await caches.open(CACHE_NAME);
-  const tersimpan = await cache.match(req, { ignoreSearch: true });
+  const tersimpan = await cache.match(req);
   const segarkan = fetch(req)
     .then((res) => {
       // res.type 'opaque' (CDN tanpa CORS) pun sah untuk disimpan
