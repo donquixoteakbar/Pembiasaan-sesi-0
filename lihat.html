@@ -1265,10 +1265,12 @@
   <!-- Halaman baca-saja untuk MURID & WALI KELAS (model Menu Tombol -> Halaman Penuh).
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah halaman.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info libur). -->
-  <script src="js/config.js?v=3.0.6"></script>
-  <script src="js/studio-art.js?v=3.0.6"></script>
-  <script src="js/ummi-data.js?v=3.0.6"></script>
-  <script src="js/v295-semester.js?v=3.0.6"></script>
+  <script src="js/config.js?v=3.0.7"></script>
+  <script src="js/studio-rules.js?v=3.0.7"></script>
+  <script src="js/studio-art.js?v=3.0.7"></script>
+  <script src="js/studio-online.js?v=3.0.7"></script>
+  <script src="js/ummi-data.js?v=3.0.7"></script>
+  <script src="js/v295-semester.js?v=3.0.7"></script>
 
   <div class="wrap">
     <div id="app"><div class="card" style="text-align:center; font-weight:700; color:var(--accent-dark);">✨ Sebentar ya, sedang membuka buku hafalan...</div></div>
@@ -1390,7 +1392,7 @@
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || 'Data tidak ditemukan di server.');
-    return data.state || null;
+    return data.state ? StudioRules.unpack(data.state) : null;
   }
 
   // ===== Perhitungan Capaian =====
@@ -1496,7 +1498,9 @@
     if (murid.avatarCode) return 'assets/avatars/' + murid.avatarCode;
     return '';
   }
-  function avatarMuridHTML(st, murid, cms, cls) {
+  function avatarMuridHTML(st, murid, cms, cls, progress) {
+    const studio=StudioArt.mini(murid,sumberAvatarMurid(st,murid,cms),progress||0);
+    if(studio)return studio;
     const src = sumberAvatarMurid(st, murid, cms);
     if (src) return `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" alt="Foto ${esc(murid.name)}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
     return `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
@@ -1598,7 +1602,7 @@
           <td class="num-cell tabular">${i + 1}</td>
           <td class="name-cell ${isMumtaz ? 'mumtaz' : ''}" role="button" tabindex="0" aria-label="Lihat profil ${esc(m.name)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaProfil('${esc(m.id)}');}">
             <div class="student-name">
-              ${avatarMuridHTML(st, m, cms)}
+              ${avatarMuridHTML(st,m,cms,null,h.total?Math.floor(100*h.tuntas/h.total):0)}
               <span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '<span class="crown-bounce">👑</span> ' : ''}${esc(displayName)}</span>
               <span class="row-arrow" aria-hidden="true">›</span>
             </div>
@@ -1792,7 +1796,7 @@
     if (!skor.length) return '<div class="empty-state">Nama murid tidak ditemukan.</div>';
     return skor.map(x => `
       <div class="murid-row" onclick="bukaProfil('${esc(x.murid.id)}')">
-        ${avatarMuridHTML(st, x.murid, cms, 'avatar')}
+        ${avatarMuridHTML(st, x.murid, cms, 'avatar',x.total?Math.floor(100*x.tuntas/x.total):x.pct)}
         <div style="flex:1; min-width:0;">
           <b style="font-size:13.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${x.pct === 100 ? '👑 ' : ''}${esc(x.murid.name)}</b>
           <div class="bar-outer" style="margin-top:5px; height:7px;"><div class="bar-inner ${warnaBar(x.pct)}" style="width:${x.pct}%;"></div></div>
@@ -1854,7 +1858,9 @@
     if (!kode) { renderPilihPeran('Kode Jurnal belum diisi. Minta kepada guru pembimbing ya.'); return; }
     if (!_role) _role = localStorage.getItem('lh_role') || 'murid';
     localStorage.setItem('lh_kode', kode);
-    location.hash = '#k=' + encodeURIComponent(kode) + '&r=' + _role;
+    _kode=kode;
+    localStorage.setItem('lh_role',_role);
+    if(location.hash!=='#hafalan')location.hash = '#k=' + encodeURIComponent(kode) + '&r=' + _role;
     bootstrap();
   }
 
@@ -2003,7 +2009,7 @@
             <button type="button" class="filter-btn ${_filterStatus === 'tuntas' ? 'active' : ''}" onclick="setFilterStatus('tuntas')">Tuntas (${cntDone})</button>
             <button type="button" class="filter-btn ${_filterStatus === 'belum' ? 'active' : ''}" onclick="setFilterStatus('belum')">Belum (${cntTodo})</button>
           </div>
-          <div class="muted-note no-print" style="margin-bottom:10px;">Geser tabel ke samping untuk melihat semua surah. Ketuk nama murid untuk membuka profilnya.</div>
+          <div class="muted-note no-print" style="margin-bottom:10px;">Ketuk namamu untuk membuka Studio Profil. Ketuk nama teman untuk melihat profilnya.</div>
           ${tabelPenuhHTML(st, _filterStatus)}
         </div>
       `;
@@ -2160,6 +2166,7 @@
           </div>
         </div>
 
+        ${_role==='murid'?`<button class="btn-primary no-print" style="position:relative;z-index:2;min-height:44px;margin:12px 0;width:100%" onclick="StudioOnline.openPupil()">🎨 Studio Profil · Ajukan desain</button>`:''}
         <div class="hero-progress-wrap">
           <div class="hero-pct-row">
             <span class="hero-pct-label tabular">⭐ Tuntas ${h.tuntas} dari ${h.total} blok</span>
@@ -2320,6 +2327,7 @@
     if (h.r === 'murid' || h.r === 'walikelas') { _role = h.r; localStorage.setItem('lh_role', h.r); }
     if (!_kode) _kode = localStorage.getItem('lh_kode') || null;
     if (!_role) _role = localStorage.getItem('lh_role') || null;
+    if(rawHash==='hafalan'&&!h.r)_role='murid';
 
     const box = document.getElementById('app');
     if (!_kode || !_role) { renderPilihPeran(); return; }

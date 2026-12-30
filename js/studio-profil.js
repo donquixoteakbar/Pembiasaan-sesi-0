@@ -80,6 +80,7 @@ window.StudioProfil = (() => {
     };
     s.local = local || { target: 75, used: false, complete: false, praise: false, fav: [], request: null };
     s.info = {
+      stats: StudioRules.score(state, id),
       saved,
       name: st.name,
       kelas: state.kelas,
@@ -98,7 +99,7 @@ window.StudioProfil = (() => {
       e.preventDefault();
       close();
     };
-    el.src = 'studio.html?v=3.0.6';
+    el.src = 'studio.html?v=3.0.7';
     dialog.append(el);
     document.body.append(dialog);
     dialog.showModal();
@@ -125,6 +126,8 @@ window.StudioProfil = (() => {
     if (old?.local && cover(st)) delete media.studioCovers[old.local];
     const next = {};
     if (design) {
+      const lock = StudioRules.blocked(design, StudioRules.score(state, st.id));
+      if (lock !== undefined) throw Error(StudioRules.requirement(lock));
       const { ring, fx, motion, evolve } = design;
       next.studio = {
         ring,
@@ -229,5 +232,24 @@ window.StudioProfil = (() => {
       },
     };
   }
-  return { open, connect, cover, progress };
+  async function approve(st, proposal, pin) {
+    const design = StudioRules.clean(proposal);
+    if (!design || !st || isPeerReadOnlyMode || session || !state.pin || pin !== String(state.pin))
+      throw Error('Buka kembali Kotak Desain.');
+    const s = (session = {
+      journal: state,
+      st,
+      id: state.syncId,
+      date: currentDate,
+      room: hitungStatusTuntasRoomMurid(st.id).mode,
+      busy: true,
+    });
+    try {
+      await apply(s, design, design.face ?? undefined);
+      renderTabel();
+    } finally {
+      session = null;
+    }
+  }
+  return { open, connect, cover, progress, approve };
 })();

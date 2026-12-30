@@ -1234,3 +1234,73 @@ footer button,
     font-size: 14px;
   }
 }
+
+.aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  box-shadow: inset 0 0 24px hsla(var(--tone), 100%, 75%, 0.47);
+}
+.aura i {
+  position: absolute;
+  font-style: normal;
+  font-size: 18px;
+  color: #fff5c8;
+  text-shadow:
+    0 0 5px currentColor,
+    0 1px 4px hsl(var(--tone), 90%, 40%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview .aura.live i {
+    animation: prize-dust var(--speed) ease-in-out infinite alternate;
+  }
+  .preview .moving .medal {
+    animation: prize-glow var(--speed) ease-in-out infinite;
+  }
+}
+@keyframes prize-dust {
+  from {
+    transform: translate(-4px, 15px) rotate(-15deg) scale(0.6);
+    opacity: 0.3;
+  }
+  to {
+    transform: translate(5px, -10px) rotate(40deg) scale(1.18);
+    opacity: 1;
+  }
+}
+@keyframes prize-glow {
+  50% {
+    filter: drop-shadow(0 0 6px #ffc935);
+    transform: translateY(-2px);
+  }
+}
+.lockline {
+  display: block;
+  padding: 2px 6px 7px;
+  text-align: left;
+  color: #775024;
+  font-size: 11px;
+}
+.pick.locked .thumb:after {
+  content: '🔒';
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  background: white;
+  border-radius: 8px;
+  padding: 3px;
+}
+.remote-note {
+  background: #f2efff;
+  color: #463487;
+  border-radius: 12px;
+  padding: 11px;
+  margin-top: 9px;
+  font-size: 12px;
+}
+#statusStudio {
+  min-height: 40px;
+  color: var(--p);
+  font-size: 12px;
+}

@@ -415,8 +415,6 @@ function perbaruiHeaderUI() {
   if (fotoEl) {
     const gSrc = getGuruPhotoSrc();
     fotoEl.src = gSrc || getAvatarImageSrc(AVATAR_GURU_DEFAULT);
-    // v2.5: bingkai avatar animasi pilihan guru
-    if (typeof terapkanBingkaiKeElemen === 'function') terapkanBingkaiKeElemen(fotoEl, state.bingkaiGuru, 40);
   }
 
   if (tgtEl) {
@@ -550,7 +548,6 @@ function bukaProfilLengkapMurid(stId) {
   const isMumtaz = cols.length > 0 && done === cols.length;
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
-  const bingkaiTerkunci = !isMumtaz;
 
   const rawAvatarEl = photoSrc
     ? `<img src="${photoSrc}" alt="Foto Murid" loading="lazy" decoding="async" onclick="perbesarFotoMurid(${st.id})"
@@ -558,9 +555,7 @@ function bukaProfilLengkapMurid(stId) {
     : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
         ${escapeHTML((st.name || '?')[0].toUpperCase())}
       </div>`;
-  const avatarEl = (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function')
-    ? bungkusAvatarBingkai(rawAvatarEl, st.bingkai, 72)
-    : rawAvatarEl;
+  const avatarEl = rawAvatarEl;
 
   const surahSummaryHTML = (state.surahs || []).map(s => {
     const rList = s.ranges || [];
@@ -590,7 +585,6 @@ function bukaProfilLengkapMurid(stId) {
       ${!isPeerReadOnlyMode ? `
         <div style="display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap;">
           <button type="button" class="btn-small" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
-          <button type="button" class="btn-small" onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎀 Bingkai</button>
           <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
           <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
         </div>

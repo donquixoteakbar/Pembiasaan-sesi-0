@@ -7,6 +7,9 @@ const { names, categories, order, cats, fx, art, avatars, esc, effect, uploaded 
 const profile = bridge?.info || { saved: {}, fav: [] },
   current = () => profile,
   copy = (x) => structuredClone(x);
+const remote = profile.remote === true;
+const R = StudioRules;
+const lockId = () => R.blocked(edit, profile.stats);
 const person = esc(profile.name);
 const figure = (e) => StudioArt.figure(e, profile.progress, (profile.name || '?')[0]);
 if (profile.quiet) document.body.classList.add('hemat');
@@ -86,49 +89,53 @@ async function commitStudio(action, value, msg) {
 function design(e) {
   return typeof e.cover === 'object' ? 'Sampul sendiri' : names[e.cover];
 }
-function ready(p) {
-  return !p.used && (p.progress >= p.target || p.complete || p.praise);
-}
-function reason(p) {
-  return p.used
-    ? 'Menunggu apresiasi berikutnya'
-    : p.progress >= p.target
-      ? 'Target tercapai'
-      : p.complete
-        ? 'Tugas selesai'
-        : p.praise
-          ? 'Apresiasi guru'
-          : 'Target ' + p.target + '% atau selesaikan tugas';
+function reason() {
+  const id = lockId();
+  return id === undefined ? 'Paket tersedia' : R.requirement(id);
 }
 function describe(e) {
   return `<p>Sampul · ${design(e)}<br>Bingkai · ${names[e.ring]} · ${e.motion ? 'Animasi aktif' : 'Diam'}<br>${fx[e.fx]} · Evolusi ${e.evolve ? 'aktif' : 'nonaktif'}</p>`;
 }
 function preview(e, full = false) {
   let p = current(),
-    ok = ready(p),
+    ok = lockId() === undefined,
     pending = p.request;
-  return `<div class="preview ${full ? '' : 'card'}"><div class="cover">${typeof e.cover === 'number' ? art(e.cover) : uploaded(e.cover)}${effect(e.fx)}
+  return `<div class="preview ${full ? '' : 'card'}"><div class="cover">${typeof e.cover === 'number' ? art(e.cover) : uploaded(e.cover)}${StudioArt.aura(e.cover, e.motion)}${effect(e.fx)}
 ${full ? '' : `<div class="float"><span>${ic('eye')} Pratinjau</span>${btn('expand', 'Perbesar', 'enlarge()', 'glass')}</div>`}</div>
 ${figure(e)}<div class="info">${
     full
       ? `<h2>${person}</h2>${describe(e)}`
       : `<h2 class="person">${person}</h2><p>${esc(profile.kelas)} · ${esc(profile.label)} &nbsp;•&nbsp; ${design(e)}</p>
 <div class="meter"><div class="line"><span>Progres hafalan</span><b>${p.progress}%</b></div><div class="track"><i style="width:${p.progress}%"></i></div>
-<div class="note ${pending || !ok ? 'pending' : ''}">${ic(pending ? 'send' : ok ? 'shield' : 'lock')}${pending ? 'Ada permintaan untuk ditinjau' : reason(p) + (ok ? ' • Bisa meminta desain' : '')}</div></div>
-<div class="actions">${teacher ? `<button class="light" onclick="award()">${ic('gift')} Capaian</button><button class="primary" onclick="review(${!!pending})">${ic('check')} ${pending ? 'Tinjau' : 'Simpan'}</button>` : `<button class="primary" onclick="requestDesign()" ${!ok || pending ? 'disabled' : ''}>${ic(pending ? 'check' : ok ? 'send' : 'lock')} ${pending ? 'Menunggu guru' : ok ? 'Ajukan desain' : 'Permintaan terkunci'}</button>`}</div>
-${teacher && profile.active && !pending ? '<button class="small" style="min-height:40px;color:var(--p)" onclick="removeStudio()">Kembali ke profil klasik</button>' : ''}
+<div class="note ${!ok ? 'pending' : ''}">${ic(ok ? 'shield' : 'lock')} ${esc(reason())}</div></div>
+<div class="actions">
+${
+  remote
+    ? `<button class="primary" onclick="requestDesign()" ${ok ? '' : 'disabled'}>${ic(ok ? 'send' : 'lock')} ${ok ? 'Ajukan desain' : 'Prestasi terkunci'}</button>`
+    : teacher
+      ? `<button class="primary" onclick="review(${!!pending})" ${ok || pending ? '' : 'disabled'}>${ic('check')} ${pending ? 'Tinjau permintaan lama' : 'Simpan'}</button>`
+      : '<button class="primary" onclick="setRole(true)">Masuk sebagai guru</button>'
+}
+</div>
+${remote ? '<button id="statusStudio" onclick="checkStatus()">Cek status pengajuan</button>' : ''}
+${teacher && profile.active && !pending ? '<button class="small" style="min-height:40px;color:var(--p)" onclick="removeStudio()">Lepas tema Studio</button>' : ''}
 ${pending ? `<button class="small" style="margin-top:10px;color:var(--p)" onclick="review(true)">Lihat permintaan</button>` : ''}`
   }</div></div>`;
 }
 function header() {
+  if (remote) {
+    $('head').innerHTML =
+      `<div class="row logo">${btn('down', 'Kembali ke profil', 'bridge.close()', 'back')}Studio Profil</div><button class="light" onclick="checkStatus()">Cek status</button>`;
+    return;
+  }
   let n = profile.request ? 1 : 0;
   $('head').innerHTML =
-    `<div class="row logo">${btn('down', 'Kembali ke profil', 'bridge.close()', 'back')}<div class="brand">${ic('spark')}</div>Studio Profil</div><div class="segment">${['Murid', 'Guru'].map((s, i) => `<button class="${teacher === !!i ? 'on' : ''}" onclick="setRole(${!!i})">${ic(i ? 'teacher' : 'pupil')} ${s}${i && n ? ' (' + n + ')' : ''}</button>`).join('')}</div>`;
+    `<div class="row logo">${btn('down', 'Kembali ke profil', 'bridge.close()', 'back')}<div class="brand">${ic('spark')}</div>Studio Profil</div><div class="segment">${['Coba', 'Guru'].map((s, i) => `<button class="${teacher === !!i ? 'on' : ''}" onclick="setRole(${!!i})">${ic(i ? 'teacher' : 'pupil')} ${s}${i && n ? ' (' + n + ')' : ''}</button>`).join('')}</div>`;
 }
 function left() {
   $('left').innerHTML =
     preview(edit) +
-    `<div class="below">${ic('shield')} ${teacher ? 'Mode Guru' : 'Guru yang menyetujui dan menyimpan'}</div>`;
+    `<div class="below">${ic('shield')} ${teacher ? 'Mode Guru' : 'Persetujuan desain oleh guru'}</div>`;
   $('mini').innerHTML =
     figure(edit) +
     `<span>${names[edit.ring]}</span><button class="light" onclick="window.scrollTo(0,0)">Lihat profil ↑</button>`;
@@ -144,7 +151,8 @@ function right() {
     `<div class="line"><h1>Koleksi tema</h1><div class="tools">${btn('heart', 'Tema favorit', 'favorites()', 'circle', likes)}${btn('shuffle', 'Acak tema', 'shuffle()')}${btn('undo', 'Kembali ke desain tersimpan', 'restore()')}</div></div>
 <div class="tabs">${['Paket', 'Sampul', 'Bingkai', 'Foto', 'Efek'].map((s, i) => `<button class="${tab === i ? 'on' : ''}" onclick="changeTab(${i})">${ic(['pack', 'image', 'ring', 'photo', 'spark'][i])}${s}</button>`).join('')}</div>
 ${tab <= 2 ? `<div class="pills">${categories.map((s, i) => `<button class="${cat === i ? 'on' : ''}" onclick="filterBy(${i})">${s}</button>`).join('')}</div>` : ''}
-${[1, 3].includes(tab) ? uploadUI() : ''}
+${!remote && [1, 3].includes(tab) ? uploadUI() : ''}
+${cat === 5 && tab < 3 ? `<p class="box" style="margin-bottom:10px">🏆 ${profile.stats?.done || 0}/${profile.stats?.total || 0} blok tuntas · ${profile.stats?.pct || 0}%. ${profile.stats?.terms === 2 ? 'Sem 1 + Sem 2' : 'Semester tersedia'}. Ketuk desain terkunci untuk mencoba.</p>` : ''}
 ${tab === 4 ? effectsUI() : tab === 3 ? faces() : tiles()}`;
   if (document.querySelector('.pills')) document.querySelector('.pills').scrollLeft = old;
 }
@@ -155,9 +163,10 @@ function tiles() {
   return `<div class="grid">${filtered()
     .slice(0, limit)
     .map((i) => {
+      const locked = R.locked(i, profile.stats);
       let on =
         tab === 0 ? edit.cover === i && edit.ring === i : tab === 1 ? edit.cover === i : edit.ring === i;
-      return `<div class="tile"><button class="pick ${on ? 'on' : ''}" onclick="pick(${i})" aria-pressed="${on}"><span class="thumb ${tab === 2 ? 'framebox' : ''}">${tab === 2 ? figure({ ...edit, ring: i }) : art(i)}${on ? '<span class="check">' + ic('check') + '</span>' : ''}</span><span class="caption">${names[i]}</span></button>${btn('heart', 'Favorit ' + names[i], 'like(' + i + ')', 'heart', fav.includes(i))}</div>`;
+      return `<div class="tile"><button class="pick ${locked ? 'locked' : ''} ${on ? 'on' : ''}" onclick="pick(${i})" aria-pressed="${on}"><span class="thumb ${tab === 2 ? 'framebox' : ''}">${tab === 2 ? figure({ ...edit, ring: i }) : art(i)}${on ? '<span class="check">' + ic('check') + '</span>' : ''}</span><span class="caption">${names[i]}</span>${R.goals[i] ? `<small class="lockline">${locked ? '🔒 ' + R.requirement(i) : '🏆 Terbuka'}</small>` : ''}</button>${btn('heart', 'Favorit ' + names[i], 'like(' + i + ')', 'heart', fav.includes(i))}</div>`;
     })
     .join(
       '',
@@ -203,7 +212,7 @@ function filterBy(i) {
   document.querySelectorAll('.pills button')[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function shuffle() {
-  let opts = filtered().filter((i) => i !== edit.cover);
+  let opts = filtered().filter((i) => i !== edit.cover && !R.locked(i, profile.stats));
   if (!opts.length) {
     toast('Tidak ada paket lain di filter ini.');
     return;
@@ -235,7 +244,7 @@ function enlarge() {
 }
 
 function setRole(t) {
-  if (teacher === t) return;
+  if (remote || teacher === t) return;
   if (!t) {
     bridge.lock();
     teacher = false;
@@ -264,20 +273,64 @@ function unlockTeacher() {
   window.scrollTo(0, 0);
   if (profile.request) review(true);
 }
-function requestDesign() {
-  let p = current();
-  if (!ready(p) || p.request || teacher) return;
+function askCode(statusOnly) {
+  if (!remote) return;
+  if (!statusOnly && lockId() !== undefined) {
+    toast(reason());
+    return;
+  }
   modal(
-    'Ajukan ke guru',
-    preview(edit, true) +
-      '<p>Guru akan meninjau desain ini di perangkat yang sama. Setelah disetujui, kamu bisa meminta lagi saat guru memberi kesempatan baru.</p><button class="primary" onclick="submitDesign()">Kirim permintaan</button>',
+    statusOnly ? 'Status desain' : 'Ajukan ke guru',
+    (statusOnly ? '' : preview(edit, true)) +
+      `<form id="codeForm" class="stack"><p>Untuk ${person}. Gunakan kode Studio pribadi dari guru. Jangan bagikan kode ke teman.</p>
+ <label>Kode Studio<input class="pin" id="studentCode" inputmode="numeric" autocomplete="off" type="password" pattern="[0-9]{6}" maxlength="6" required></label>
+ <p id="remoteError" role="alert"></p>
+ <button class="primary">${statusOnly ? 'Lihat status' : 'Kirim permintaan'}</button></form>`,
   );
+  $('codeForm').onsubmit = async (evt) => {
+    evt.preventDefault();
+    const code = $('studentCode').value;
+    const b = evt.currentTarget.querySelector('button');
+    b.disabled = true;
+    try {
+      const design = R.clean({ ...edit, face: Number.isInteger(edit.face) ? edit.face : null });
+      const r = await bridge.send(statusOnly ? 'status' : 'submit', code, statusOnly ? {} : { design });
+      if (!dlg.open || !b.isConnected) return;
+      const msg = {
+        saving: 'Sedang diperiksa guru. Coba lagi setelah dua menit.',
+        pending: 'Menunggu persetujuan guru. Satu permintaan saja boleh menunggu.',
+        approved: 'Disetujui guru. Muat ulang link kelas setelah jurnal tersinkron.',
+        returned: 'Dikembalikan oleh guru. Kamu boleh mengajukan lagi.',
+        empty: 'Belum ada permintaan.',
+      };
+      modal(
+        statusOnly ? 'Status desain' : 'Terkirim',
+        `<p>${msg[r.status]}</p>${r.status === 'pending' ? '<button class="ghost" id="withdraw">Tarik permintaan</button>' : ''}<button class="primary" onclick="dlg.close()">Selesai</button>`,
+      );
+      if ($('withdraw'))
+        $('withdraw').onclick = async () => {
+          try {
+            await bridge.send('withdraw', code, { ticket: r.ticket });
+            dlg.close();
+            toast('Permintaan ditarik.');
+          } catch (err) {
+            dlg.close();
+            toast(err.message);
+          }
+        };
+    } catch (err) {
+      if (b.isConnected) {
+        $('remoteError').textContent = err.message;
+        b.disabled = false;
+      }
+    }
+  };
 }
-
-async function submitDesign() {
-  if (teacher || !ready(profile) || profile.request) return;
-  if (await commitStudio('request', copy(edit), 'Diajukan. Serahkan perangkat kepada guru.'))
-    window.scrollTo(0, 0);
+function requestDesign() {
+  askCode(false);
+}
+function checkStatus() {
+  askCode(true);
 }
 function review(request) {
   let p = current();
@@ -345,31 +398,9 @@ async function saveDesign(request) {
 function removeStudio() {
   if (!teacher || profile.request) return;
   modal(
-    'Gunakan profil klasik?',
-    `<p>Sampul dan bingkai Studio dilepas. Foto, avatar dan bingkai klasik tetap tersimpan.</p>
- <button class="primary" onclick="commitStudio('remove').then(ok=>{if(ok)bridge.close()})">Gunakan profil klasik</button>`,
-  );
-}
-function award() {
-  const p = current();
-  modal(
-    'Capaian murid',
-    `<p>${person} · ${esc(profile.label)} · ${p.progress}% hafalan. Satu syarat saja cukup untuk mengajukan desain.</p>
- <label>Target permintaan <b id="out1">${p.target}%</b><input type="range" min="5" max="100" step="5" id="range1" value="${p.target}" oninput="$('out1').textContent=this.value+'%'"></label>
-<label class="line box">Sudah menyelesaikan tugas<input type="checkbox" id="done" ${p.complete ? 'checked' : ''}></label>
-<label class="line box">Apresiasi usaha atau konsistensi<input type="checkbox" id="award" ${p.praise ? 'checked' : ''}></label>
-<p>${p.request ? 'Permintaan yang sudah masuk tetap dapat ditinjau.' : p.used ? 'Kesempatan sebelumnya sudah dipakai. Beri apresiasi, tandai tugas baru atau naikkan target untuk kesempatan berikutnya.' : 'Setiap kesempatan berlaku untuk satu desain yang disetujui.'}</p>
-<button class="primary" onclick="applyAward()">Terapkan capaian</button>`,
-  );
-}
-function applyAward() {
-  if (!teacher) return;
-  let target = +$('range1').value;
-
-  commitStudio(
-    'award',
-    { target, complete: $('done').checked, praise: $('award').checked },
-    'Capaian diperbarui.',
+    'Lepas tema Studio?',
+    `<p>Sampul dan bingkai Studio dilepas. Foto atau avatar tetap tersimpan.</p>
+ <button class="primary" onclick="commitStudio('remove').then(ok=>{if(ok)bridge.close()})">Lepas tema</button>`,
   );
 }
 function uploadUI() {
@@ -416,6 +447,9 @@ if (bridge)
   };
 
 if (bridge) {
+  document.querySelector('footer span').textContent = remote
+    ? 'Semua tema bisa dicoba. Ajukan satu desain dan tunggu keputusan guru.'
+    : 'Murid mengajukan desain lewat tautan kelas. Buka Kotak Desain di Setelan untuk meninjau.';
   render();
   new IntersectionObserver(([e]) => {
     $('mini').hidden = e.isIntersecting;

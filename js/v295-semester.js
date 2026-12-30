@@ -385,7 +385,10 @@
     const turunan = Object.assign({}, sumber, {
       surahs: arc.surahs || [],
       history: arc.history || {},
-      students: (Array.isArray(arc.students) && arc.students.length) ? arc.students : (sumber.students || [])
+      students: (Array.isArray(arc.students) && arc.students.length) ? arc.students.map(m=>{
+        const now=(sumber.students||[]).find(x=>String(m.id)===String(x.id));
+        return now ? {...m,studio:now.studio,avatar:now.avatar,avatarCode:now.avatarCode} : m;
+      }) : (sumber.students || [])
     });
     return turunan;
   }
@@ -1726,19 +1729,9 @@
     return `<td class="${cls}" data-sem="${semNum}" data-stid="${v95esc(stId)}" data-surah-id="${v95esc(surahId)}" data-surah-name="${v95esc(surahName)}" data-ridx="${rIdx}" data-range="${v95esc(rangeStr)}"><span class="mark">${v95SYMBOL[val] || ''}</span></td>`;
   }
 
-  // Helper avatar + aturan bingkai & warna emas PER ROOM (v2.9.7):
-  // - Pilihan border (st.bingkai) TETAP tersimpan di data profil murid.
-  // - Namun TAMPILAN bingkai animasi & warna emas hanya muncul jika isMumtaz === true
-  //   pada room yang sedang dibuka!
-  function v95AvatarMuridHTML(st, isMumtaz) {
-    const stPhoto = (typeof getStudentPhotoSrc === 'function') ? getStudentPhotoSrc(st) : '';
-    if (!stPhoto) return '';
-    const ringStyle = isMumtaz ? 'border-color:#f59e0b; box-shadow:0 0 0 1.5px rgba(245,158,11,0.5);' : '';
-    const imgHTML = `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="" loading="lazy" decoding="async">`;
-    if (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function') {
-      return bungkusAvatarBingkai(imgHTML, st.bingkai, 30);
-    }
-    return imgHTML;
+  function v95AvatarMuridHTML(st, progress) {
+    const src=getStudentPhotoSrc(st);
+    return StudioArt.mini(st,src,progress) || (src ? `<img src="${v95esc(src)}" class="student-avatar-sm" loading="lazy" alt="">` : '');
   }
 
   // Urutan baris murid KONSISTEN di ketiga room (Sem 1, Sem 2, Semua):
@@ -1981,7 +1974,7 @@
         const pct = totalCols ? Math.round((tuntas / totalCols) * 100) : 0;
         const isMumtaz = totalCols > 0 && tuntas === totalCols;
         const att = hitungKehadiranBersih(stArsip, m.id);
-        const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
+        const avatarHTML = v95AvatarMuridHTML(m, totalCols?Math.floor(100*tuntas/totalCols):0);
 
         tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
         tbodyHTML += `<td class="num-cell">${i + 1}</td>`;
@@ -2117,7 +2110,7 @@
         const a1 = hitungKehadiranBersih(stArsip, m.id);
         const a2 = hitungKehadiranBersih(state, m.id);
         const att = { H: a1.H + a2.H, S: a1.S + a2.S, I: a1.I + a2.I, A: a1.A + a2.A, D: (a1.D || 0) + (a2.D || 0) };
-        const avatarHTML = v95AvatarMuridHTML(m, isMumtaz);
+        const avatarHTML = v95AvatarMuridHTML(m,(total1+total2)?Math.floor(100*(t1+t2)/(total1+total2)):0);
 
         tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
         tbodyHTML += `<td class="num-cell">${i + 1}</td>`;

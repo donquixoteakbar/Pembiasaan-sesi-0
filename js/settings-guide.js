@@ -156,7 +156,6 @@ function bukaSetelanIdentitas() {
 
       <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:12px;">
         <button type="button" class="btn-small" onclick="bukaPemilihAvatar('guru', null, bukaSetelanIdentitas)" ${dis}>🎭 Pilih Avatar Guru</button>
-        <button type="button" class="btn-small" onclick="bukaPemilihBingkai('guru', null, bukaSetelanIdentitas)" ${dis}>🎀 Bingkai Avatar</button>
         <button type="button" class="btn-small alt" onclick="document.getElementById('inpFotoSet').click()" ${dis}>📷 Unggah Foto</button>
         <button type="button" class="btn-small alt" onclick="document.getElementById('inpLogoSet').click()" ${dis}>🖼️ Logo Sekolah</button>
         <input type="file" id="inpLogoSet" accept="image/*" class="hidden" onchange="prosesGambar(event, 'logo')">
@@ -270,7 +269,7 @@ function bukaSetelanMurid() {
         <span style="flex:1; font-size:13px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(st.name)}</span>
         ${!isPeerReadOnlyMode ? `
           <button type="button" class="btn-small" style="padding:4px 7px;" title="Pilih Avatar" onclick="bukaPemilihAvatar('student', ${st.id}, bukaSetelanMurid)">🎭</button>
-          <button type="button" class="btn-small" style="padding:4px 7px;" title="Pilih Bingkai Avatar Animasi" onclick="bukaPemilihBingkai('murid', ${st.id}, bukaSetelanMurid)">🎀</button>
+          <button type="button" class="btn-small" title="Studio Profil" onclick="StudioProfil.open(${st.id})">✨</button>
           <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, -1)">↑</button>
           <button type="button" class="btn-small alt" style="padding:4px 6px;" onclick="geserUrutanMurid(${idx}, 1)">↓</button>
           <button type="button" class="btn-small edit" style="padding:4px 6px;" onclick="editNamaMurid(${st.id})">✏️</button>

@@ -336,7 +336,6 @@ function bukaProfilLengkapMurid(stId) {
   const roomSurahs = roomStat.surahs || state.surahs || [];
   const photoSrc = getStudentPhotoSrc(st);
   const dis = isPeerReadOnlyMode ? 'disabled' : '';
-  const bingkaiTerkunci = !isMumtaz;
 
   const rawAvatarEl = photoSrc
     ? `<img src="${photoSrc}" alt="Foto Murid" loading="lazy" decoding="async" onclick="perbesarFotoMurid(${st.id})"
@@ -344,9 +343,7 @@ function bukaProfilLengkapMurid(stId) {
     : `<div onclick="void(0)" style="width:72px; height:72px; border-radius:50%; background:var(--th-surah); color:var(--th-surah-ink); font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center; margin:0 auto;">
         ${escapeHTML((st.name || '?')[0].toUpperCase())}
       </div>`;
-  const avatarEl = (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function')
-    ? bungkusAvatarBingkai(rawAvatarEl, st.bingkai, 72)
-    : rawAvatarEl;
+  const avatarEl = rawAvatarEl;
 
   const surahSummaryHTML = roomSurahs.map(s => {
     const rList = s.ranges || [];
@@ -381,12 +378,9 @@ function bukaProfilLengkapMurid(stId) {
         <button type="button" class="btn" style="margin:12px 0 0;min-height:44px" onclick="StudioProfil.open(${st.id})">✨ Studio Profil</button>
         <div style="display:flex; gap:6px; justify-content:center; margin-top:10px; flex-wrap:wrap;">
           <button type="button" class="btn-small" style="min-height:40px;" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
-          <button type="button" class="btn-small${bingkaiTerkunci ? ' alt' : ''}" style="min-height:40px; ${bingkaiTerkunci ? 'opacity:0.65; cursor:not-allowed; border-style:dashed;' : ''}" ${bingkaiTerkunci ? 'disabled aria-disabled="true" title="Tuntaskan 100% di room ini untuk membuka bingkai"' : `onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))"`}>${bingkaiTerkunci ? '🔒 Bingkai klasik' : '🎀 Bingkai klasik'}</button>
           <button type="button" class="btn-small alt" style="min-height:40px;" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
           <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
         </div>
-        ${st.studio ? '<p style="font-size:12px">Bingkai klasik akan terlihat lagi setelah memilih Kembali ke profil klasik di Studio Profil.</p>' : ''}
-        ${bingkaiTerkunci ? `<div style="font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:6px 9px; margin-top:8px;">🔒 Bingkai klasik, mahkota &amp; warna emas terbuka setelah <b>${escapeHTML(roomStat.label || 'room ini')}</b> tuntas 100% (${done}/${totalBlok} blok).</div>` : ''}
       ` : ''}
     </div>
 
@@ -646,6 +640,8 @@ function bukaPengaturan() {
   const infoKelas = parseKelasInfo(state.kelas);
   showModal('⚙️ Pengaturan & Manajemen Jurnal', `
     ${roNotice}
+    ${isPeerReadOnlyMode?'':`<button type="button" class="settings-list-item" onclick="StudioOnline.inbox()">
+      <div class="settings-ico">🎨</div><div class="settings-txt"><b>Kotak Desain<span id="studioCount"></span></b><small>Permintaan kelas dan kode pribadi murid</small></div><span class="settings-arrow">›</span></button>`}
     <button type="button" class="settings-list-item" onclick="bukaSetelanIdentitas()">
       <div class="settings-ico">🏫</div>
       <div class="settings-txt">

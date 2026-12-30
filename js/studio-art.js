@@ -21,6 +21,10 @@ window.StudioArt = (() => {
     'murid/cowok/1797482159712.jpg',
     'murid/cowok/1797482184121.jpg',
     'murid/cowok/1797482215460.jpg',
+    'murid/cewek/studio-20.webp',
+    'murid/cowok/studio-21.webp',
+    'murid/cewek/studio-22.webp',
+    'murid/cowok/studio-23.webp',
   ];
   const avatars = files.map((_, i) => 'assets/studio/a' + i + '.webp');
   const esc = (v) =>
@@ -153,6 +157,47 @@ window.StudioArt = (() => {
     '<path d="M0 -11Q1 -1 10 0Q1 1 0 11Q-1 1 -10 0Q-1 -1 0 -11" fill="#fff8bf" stroke="#ffb637" stroke-width="1.3"/>';
   const at = (x, y, scale, shape, angle = 0) =>
     `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${shape}</g>`;
+
+  // Satu motif, warna dan kecepatan sorot untuk setiap koleksi Prestasi.
+  const prizes = [62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 94, 11];
+  const emblems = [
+    'M-10 -10H10Q10 4 0 5Q-10 4 -10 -10M0 5V10M-7 11H7M-10 -8H-15Q-15 0 -8 0M10 -8H15Q15 0 8 0',
+    'M-15 9L-5 -7 0 0 6 -12 15 9Z',
+    'M-9 -13L0 1 9 -13H3L0 -7 -3 -13ZM0 -3a8 8 0 1 0 .1 0',
+    'M-12 -8L-7 0 0 -10 7 0 12 -8 10 8H-10Z',
+    'M0 -5Q-5 -10 -13 -8V7Q-5 5 0 10Q5 5 13 7V-8Q5 -10 0 -5V10',
+    'M-10 12Q-18 -8 10 -13Q13 9 -10 12L5 -6',
+    'M-13 -4L-6 -11H6L13 -4 0 12Z M-13 -4H13M-5 -4L0 12 5 -4',
+    'M0 -14L4 -5 14 -4 6 3 9 13 0 8 -9 13 -6 3 -14 -4 -4 -5Z',
+    'M-9 13V-12Q0 -6 11 -11V2Q1 7 -9 1',
+    'M-13 10H13V-11H5V-4H-3V3H-13Z',
+    'M0 -11A11 11 0 1 0 .1 -11M0 -16V-13M0 16V13M-16 0H-13M16 0H13',
+    'M0 -15L5 -6 15 -7 9 1 13 10 3 9 0 15 -4 9 -13 10 -9 1 -15 -7 -5 -6Z',
+  ];
+  function medal(i) {
+    if (i < 0) return '';
+    const ink = [
+      '#057a77',
+      '#932a39',
+      '#1b499d',
+      '#783694',
+      '#008474',
+      '#086337',
+      '#ac123d',
+      '#384a69',
+      '#147545',
+      '#7f4314',
+      '#ac4317',
+      '#302153',
+    ][i];
+    const badge = `<circle r="19" fill="${ink}" stroke="#ac6811" stroke-width="5"/><circle r="19" fill="none" stroke="#ffeb9a" stroke-width="3"/><path d="${emblems[i]}" fill="#ffdf7c" stroke="#ffefbe" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return at(110, 190, 0.87, `<g class="medal" style="--speed:${(2 + i * 0.18).toFixed(2)}s">${badge}</g>`);
+  }
+  function aura(cover, motion) {
+    const i = prizes.indexOf(cover);
+    if (i < 0) return '';
+    return `<div aria-hidden="true" class="aura ${motion ? 'live' : ''}" style="--tone:${[170, 15, 40, 277, 205, 65, 345, 195, 138, 55, 20, 43][i]};--speed:${4 + i * 0.21}s">${Array.from({ length: 9 }, (_, j) => `<i style="left:${(11 * j + 3) % 96}%;top:${((i * 13 + j * 37) % 80) + 3}%;animation-delay:-${j * 0.69}s">${['✧', '✦', '◆', '♛', '✺', '❧', '♦', '★', '✶', '✷', '☀', '✵'][i]}</i>`).join('')}</div>`;
+  }
   function frame(theme, progress, motion) {
     const i = theme < 12 ? theme : styles[theme - 12];
     let [a, b, c] = palette[i].split(' ').map((v) => '#' + v),
@@ -208,7 +253,7 @@ window.StudioArt = (() => {
 <g fill="none"><circle cx="110" cy="110" r="80" stroke="white" stroke-width="21"/><circle cx="110" cy="110" r="80" stroke="${a}" stroke-width="15"/><circle cx="110" cy="110" r="80" stroke="${grad}" stroke-width="12"/><circle cx="110" cy="110" r="83" stroke="white" stroke-opacity=".66" stroke-width="2" stroke-dasharray="46 20 26 32"/></g>${motion ? orbit() : ''}
 ${back ? '' : pair(detail)}${i === 4 ? pair('<g class="sway">' + leaf + '</g>') : ''}
 ${i === 10 ? at(110, 27, 1, '<path d="M11 -9A15 15 0 1 0 14 9A13 13 0 0 1 11 -9" fill="#ffdd73" stroke="#976425"/>') : ''}
-${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 177, 0.82, star)) : ''}${progress >= 50 ? pair(at(79, 33, 0.68, jewel)) : ''}${progress >= 75 ? pair(at(23, 49, 1.16, '<g class="sparkle">' + star + '</g>') + at(10, 64, 0.56, star)) : ''}${progress >= 90 ? pair(at(85, 187, 0.65, star)) : ''}${progress >= 100 ? at(110, 22, 1, '<g class="royal">' + crown + '</g>') : ''}</svg>`;
+${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 177, 0.82, star)) : ''}${progress >= 50 ? pair(at(79, 33, 0.68, jewel)) : ''}${progress >= 75 ? pair(at(23, 49, 1.16, '<g class="sparkle">' + star + '</g>') + at(10, 64, 0.56, star)) : ''}${progress >= 90 ? pair(at(85, 187, 0.65, star)) : ''}${progress >= 100 ? at(110, 22, 1, '<g class="royal">' + crown + '</g>') : ''}${medal(prizes.indexOf(theme))}</svg>`;
   }
   function uploaded(o) {
     return `<div class="uploaded"><img alt="" src="${esc(safePhoto(o.src))}" style="object-position:${Number(o.x)}% ${Number(o.y)}%;transform-origin:${Number(o.x)}% ${Number(o.y)}%;transform:scale(${Number(o.z) / 100})"></div>`;
@@ -222,6 +267,28 @@ ${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 17
       : `<div class="particles" aria-hidden="true">${Array.from({ length: 15 }, (_, j) => `<span class="spot ${['', '', 'bubble', 'petal'][i]}" style="--l:${(j * 43 + 6) % 97}%;--t:${(j * 23 + 10) % 90}%;--d:-${j * 0.47}s;--sz:${11 + ((j * 7) % 16)}px">${i === 1 ? '✦' : ''}</span>`).join('')}</div>`;
   }
 
+  // Thumbnail memakai gambar vektor yang sama, tanpa animasi per baris tabel.
+  function mini(st, src, progress, size = 40) {
+    const d = st.studio;
+    if (!valid(d?.ring)) return '';
+    const photo = safePhoto(src);
+    const face = photo ? { src: photo, x: 50, y: 50, z: 100 } : null;
+    const attrs = { ring: d.ring, evolve: !!d.evolve, face, progress, letter: (st.name || '?')[0] };
+    return `<studio-mini data-item="${esc(JSON.stringify(attrs))}" aria-label="Bingkai ${names[d.ring]}" style="display:inline-block;flex:0 0 ${size}px;width:${size}px;height:${size}px;vertical-align:middle;pointer-events:none"></studio-mini>`;
+  }
+  if (window.customElements)
+    customElements.define(
+      'studio-mini',
+      class extends HTMLElement {
+        connectedCallback() {
+          if (this.shadowRoot) return;
+          const d = JSON.parse(this.dataset.item);
+          if (!valid(d.ring)) return;
+          this.attachShadow({ mode: 'open' }).innerHTML =
+            `<style>.figure{position:relative;width:94%;height:94%;margin:3%}.photo{position:absolute;inset:16%;border-radius:50%;background:white;overflow:hidden}.uploaded,.initial,img{display:grid;height:100%;width:100%;object-fit:cover;place-items:center}.frame{position:absolute;width:120%;height:120%;inset:-10%}.initial{font:700 12px sans-serif;color:#464289}</style>${figure({ ...d, motion: false }, d.progress, d.letter)}`;
+        }
+      },
+    );
   function card(st, src, progress, localCover) {
     const d = st.studio;
     if (!valid(d?.ring) || !valid(d.cover)) return '';
@@ -252,9 +319,9 @@ ${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 17
           const bg = safePhoto(d.upload) ? uploaded({ src: d.upload, x: 50, y: 50, z: 100 }) : art(d.cover);
           const style = document.createElement('link');
           style.rel = 'stylesheet';
-          style.href = 'css/studio.css?v=3.0.6';
+          style.href = 'css/studio.css?v=3.0.7';
           const root = this.attachShadow({ mode: 'open' });
-          root.innerHTML = `<div class="preview" style="visibility:hidden"><div class="cover">${bg}${quiet ? '' : effect([1, 2, 3].includes(d.fx) ? d.fx : 0)}</div>
+          root.innerHTML = `<div class="preview" style="visibility:hidden"><div class="cover">${bg}${aura(d.cover, d.motion && !quiet)}${quiet ? '' : effect([1, 2, 3].includes(d.fx) ? d.fx : 0)}</div>
    ${figure({ ...d, face, motion: d.motion && !quiet }, d.progress, d.letter)}</div>`;
           style.onload = () => {
             root.querySelector('.preview').style.visibility = '';
@@ -279,6 +346,8 @@ ${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 17
     effect,
     uploaded,
     card,
+    mini,
+    aura,
     safePhoto,
   };
 })();

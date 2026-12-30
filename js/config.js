@@ -5,13 +5,29 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.6';
-const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 21:30 WIB';
+const APP_VERSION = '3.0.7';
+const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 22:45 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.6 (Rilis Terbaru)',
+    ver: 'Versi 3.0.7 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Di tautan kelas, murid membuka namanya di Daftar Hafalan Kelas lalu mengetuk Studio Profil untuk mencoba dan mengajukan desain. Satu permintaan dapat menunggu per murid. Cek status atau tarik permintaan dengan kode Studio pribadi.',
+      'Kotak Desain di Setelan menampilkan antrean kelas, pratinjau, Setujui, Kembalikan, Kode Murid dan penggantian kode. Saat jurnal aktif dan online, pemberitahuan dalam aplikasi diperiksa berkala dan ketika kembali ke layar jurnal.',
+      'Dua belas paket Prestasi dapat dicoba sebelum terbuka. Syarat berlaku untuk sampul dan bingkai, termasuk saat dikombinasikan dengan tema biasa. Setiap Prestasi memiliki lambang dan efek khusus. Legendary Mumtaz memerlukan semua blok kedua semester tuntas.',
+      'Avatar murid kini berjumlah 24. Astronaut Ungu dan Koki Mint masing-masing tersedia untuk putri dan putra.'
+    ],
+    simplified: [
+      'Paket biasa bebas diajukan kapan saja. Capaian Prestasi dihitung dari jumlah blok tuntas dibanding seluruh blok semester yang tersedia. Nilai tidak diubah oleh pengajuan.',
+      'Bingkai lama dinonaktifkan. Bingkai Studio yang sama muncul di tabel guru, profil dan tautan kelas. Versi kecil tidak bergerak agar tabel tetap ringan. Profil yang sudah tersimpan dipertahankan.',
+      'Kode Studio dibagikan secara pribadi oleh guru. Layanan pengajuan terpisah hanya menerima pilihan katalog. Foto dan sampul pribadi tidak dikirim lewat antrean. Unggah gambar tetap di perangkat guru.',
+      'Panduan, cache offline, tampilan wali dan pengujian diperbarui. Pengajuan, pemeriksaan status dan persetujuan memerlukan internet.'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.6',
+    date: '30 Desember 2026 • Pukul 21:30 WIB',
     added: [
       'Studio Profil tersedia dari Profil Rapor Murid. Pilih 95 paket dalam kategori Feminin, Maskulin, Universal, Islami dan Prestasi. Semua kategori bebas dicoba.',
       'Pilih 20 avatar, unggah foto atau sampul, atur posisi dan perbesaran, lalu padukan bingkai, sampul dan efek. Ada favorit, acak paket, pratinjau besar dan tombol kembali ke desain tersimpan.',
@@ -558,7 +574,11 @@ const DEFAULT_AVATARS = [
   { role: 'murid', gender: 'cewek', theme: 'Muridah Gamer', file: 'murid/cewek/1797482151981.jpg' },
   { role: 'murid', gender: 'cewek', theme: 'Muridah Sains • Laboratorium', file: 'murid/cewek/1797482163832.jpg' },
   { role: 'murid', gender: 'cewek', theme: 'Muridah Paskibra', file: 'murid/cewek/1797482185499.jpg' },
-  { role: 'murid', gender: 'cewek', theme: 'Muridah Seni Lukis', file: 'murid/cewek/1797482218160.jpg' }
+  { role: 'murid', gender: 'cewek', theme: 'Muridah Seni Lukis', file: 'murid/cewek/1797482218160.jpg' },
+  {role:'murid', gender:'cewek',theme:'Astronaut Ungu',file:'murid/cewek/studio-20.webp'},
+  {role:'murid', gender:'cowok',theme:'Astronaut Ungu',file:'murid/cowok/studio-21.webp'},
+  {role:'murid', gender:'cewek',theme:'Koki Mint',file:'murid/cewek/studio-22.webp'},
+  {role:'murid', gender:'cowok',theme:'Koki Mint',file:'murid/cowok/studio-23.webp'},
 ];
 
 // Avatar guru default (fallback ketika guru belum memilih avatar / foto)
@@ -966,103 +986,6 @@ function hideLoading() {
 }
 
 // ==========================================
-// v2.9.1: BINGKAI AVATAR BERGERAK DI HALAMAN BACA-SAJA (lihat.html & wali.html)
-// Kedua halaman ini memuat config.js, sehingga CSS & mesin bingkai disuntikkan
-// dari sini (tanpa mengubah file HTML-nya), lalu avatar murid dibungkus persis
-// seperti tabel di aplikasi utama (table-simak.js).
-// ==========================================
-(function pasangBingkaiHalamanBacaSaja() {
-  const namaHalaman = (location.pathname.split('/').pop() || '').toLowerCase();
-  const isLihat = namaHalaman.indexOf('lihat.html') !== -1;
-  const isWali = namaHalaman.indexOf('wali.html') !== -1;
-  if (!isLihat && !isWali) return;
-
-  // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
-  const cssBingkai = document.createElement('link');
-  cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=3.0.6';
-  document.head.appendChild(cssBingkai);
-  const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=3.0.6';
-  jsBingkai.async = false;
-  document.head.appendChild(jsBingkai);
-
-  // 2) Cari kunci bingkai milik murid tertentu dari data jurnal yang dimuat halaman
-  function kunciBingkaiMurid(muridId) {
-    let st = null;
-    if (isWali && window._rowState) st = window._rowState;
-    else if (typeof _state !== 'undefined') st = _state;
-    if (!st || !Array.isArray(st.students)) return null;
-    const m = st.students.find(x => String(x.id) === String(muridId));
-    return (m && m.bingkai) ? m.bingkai : null;
-  }
-
-  // 3) Bungkus satu elemen avatar (idempoten — tidak dibungkus dua kali)
-  function bungkusNodeAvatar(el, size, key) {
-    if (!el || el.closest('.avb') || !key || typeof bungkusAvatarBingkai !== 'function') return;
-    const wadah = document.createElement('span');
-    wadah.innerHTML = bungkusAvatarBingkai(el.outerHTML, key, size);
-    const bingkai = wadah.firstElementChild;
-    if (bingkai && el.parentNode) el.parentNode.replaceChild(bingkai, el);
-  }
-
-  // 4) Override avatarMuridHTML agar avatar daftar/tabel ikut terbungkus bingkai
-  function pasangOverrideAvatarMurid() {
-    if (typeof window.avatarMuridHTML !== 'function' || window.avatarMuridHTML._v29Bingkai) return;
-    window.avatarMuridHTML = function (st, murid, cms, cls) {
-      const src = sumberAvatarMurid(st, murid, cms);
-      let html;
-      if (src) {
-        html = `<img class="${cls || 'student-avatar-sm'}" src="${esc(src)}" alt="Foto ${esc(murid.name)}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;avatar-inisial-sm&quot;>${esc((murid.name || '?')[0].toUpperCase())}</span>'">`;
-      } else {
-        html = `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
-      }
-      // v2.9.1: bungkus dengan bingkai bergerak pilihan murid (border animasi),
-      // persis seperti tabel di aplikasi utama (table-simak.js).
-      if (murid.bingkai && typeof bungkusAvatarBingkai === 'function') {
-        html = bungkusAvatarBingkai(html, murid.bingkai, cls === 'avatar' ? 34 : 26);
-      }
-      return html;
-    };
-    window.avatarMuridHTML._v29Bingkai = true;
-  }
-
-  // 5) Bungkus avatar besar di kepala profil (lihat: 58px, wali: 64px)
-  function terapkanBingkaiKepala() {
-    if (isLihat) {
-      let key = null;
-      try { key = kunciBingkaiMurid(typeof _profilId !== 'undefined' ? _profilId : null); } catch (e) {}
-      const el = document.querySelector('#app .card img[style*="width:58px"], #app .card .inisial-sm');
-      if (el) bungkusNodeAvatar(el, 58, key);
-    } else {
-      const key = kunciBingkaiMurid(window._wMuridId);
-      const el = document.querySelector('.murid-head img.foto, .murid-head .inisial');
-      if (el) bungkusNodeAvatar(el, 64, key);
-    }
-  }
-
-  function jalankanSemua() {
-    pasangOverrideAvatarMurid();
-    terapkanBingkaiKepala();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', jalankanSemua);
-  } else {
-    jalankanSemua();
-  }
-
-  // 6) Pengamat DOM: profil/laporan dirender ulang dinamis — bungkus ulang otomatis
-  let timerPengamat = null;
-  try {
-    new MutationObserver(() => {
-      clearTimeout(timerPengamat);
-      timerPengamat = setTimeout(jalankanSemua, 90);
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) {}
-})();
-
-// ==========================================
 // v2.9.2: KARTU INFO HARI LIBUR & JAM KOSONG + TOMBOL COBA LAGI
 // (lihat.html & wali.html) — dimuat lewat injeksi di sini agar tidak
 // mengubah file HTML halaman baca-saja. Kartu menampilkan penanda libur/
@@ -1072,7 +995,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=3.0.6';
+  s.src = 'js/v292-readonly.js?v=3.0.7';
   s.async = false;
   document.head.appendChild(s);
 })();

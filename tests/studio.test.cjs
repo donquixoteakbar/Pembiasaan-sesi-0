@@ -41,7 +41,7 @@ function fixture() {
     },
   };
   ctx.window = ctx;
-  for (const script of ['art', 'profil'])
+  for (const script of ['rules', 'art', 'profil'])
     vm.runInNewContext(fs.readFileSync('js/studio-' + script + '.js', 'utf8'), ctx);
   ctx.launch = async () => {
     await ctx.StudioProfil.open(5);
@@ -61,7 +61,7 @@ test('95 paket, 20 avatar, gambar aman dan galeri offline', () => {
       /undefined|NaN/,
     );
   }
-  assert.equal(a.files.length, 20);
+  assert.equal(a.files.length, 24);
   const sw = { self: { addEventListener: () => {} } };
   vm.runInNewContext(fs.readFileSync('sw.js', 'utf8') + ';this.core=CORE_ASSETS', sw);
   const css = fs.readFileSync('css/studio.css', 'utf8');
@@ -83,7 +83,7 @@ test('95 paket, 20 avatar, gambar aman dan galeri offline', () => {
 test('apresiasi membuka satu permintaan, hanya guru menyimpan, nilai dan bingkai lama tetap utuh', async () => {
   const c = fixture(),
     a = await c.launch();
-  const design = { ring: 11, cover: 20, motion: true, evolve: true, fx: 1 };
+  const design = { ring: 3, cover: 20, motion: true, evolve: true, fx: 1 };
   await assert.rejects(a.write('request', design), /Kesempatan/);
   assert.ok(a.unlock('0000'));
   await assert.rejects(a.write('save', { design }), /guru/);
@@ -95,7 +95,7 @@ test('apresiasi membuka satu permintaan, hanya guru menyimpan, nilai dan bingkai
   await assert.rejects(a.write('request', design), /Kesempatan/);
   a.close();
   const b = await c.launch();
-  assert.equal(b.info.request.ring, 11);
+  assert.equal(b.info.request.ring, 3);
   await b.write('withdraw');
   await b.write('request', design);
   b.unlock('1234');

@@ -509,19 +509,8 @@ function renderTabel() {
       const displayName = st.nickname ? st.nickname : st.name;
       const crownIcon = isMumtaz ? '👑 ' : isSilver ? '🥈 ' : '';
 
-      const ringStyle = isMumtaz
-        ? 'border-color:#f59e0b; box-shadow:0 0 0 1.5px rgba(245,158,11,0.5);'
-        : isSilver
-          ? 'border-color:#94a3b8;'
-          : '';
-
-      // v2.9.7: pilihan bingkai tetap tersimpan di st.bingkai, namun TAMPILAN
-      // bingkai animasi & warna emas hanya muncul jika murid tuntas 100% di room ini.
-      const avatarHTML = stPhoto
-        ? (isMumtaz && st.bingkai && typeof bungkusAvatarBingkai === 'function'
-            ? bungkusAvatarBingkai(`<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="" loading="lazy" decoding="async">`, st.bingkai, 30)
-            : `<img src="${stPhoto}" class="student-avatar-sm" style="${ringStyle}" alt="" loading="lazy" decoding="async">`)
-        : '';
+      const avatarHTML = StudioArt.mini(st,stPhoto,totalCols?Math.floor(item.done*100/totalCols):0) ||
+        (stPhoto ? `<img src="${escapeHTML(stPhoto)}" class="student-avatar-sm" alt="" loading="lazy" decoding="async">` : '');
 
       tbodyHTML += `<tr class="${isMumtaz ? 'mumtaz-row' : ''}">`;
       tbodyHTML += `<td class="num-cell">${displayIdx + 1}</td>`;
@@ -1188,9 +1177,9 @@ function bukaAbsensiHarian() {
         const curCode = String(attMap[st.id] || 'H').toUpperCase();
         const curNote = notesMap[st.id] || '';
         const stPhoto = (typeof getStudentPhotoSrc === 'function') ? getStudentPhotoSrc(st) : '';
-        const avatarHTML = stPhoto
+        const avatarHTML = (st.studio && StudioArt.mini(st,stPhoto,StudioProfil.progress(st))) || (stPhoto
           ? `<img src="${stPhoto}" class="student-avatar-sm" alt="" loading="lazy" decoding="async" style="flex-shrink:0;">`
-          : '';
+          : '');
         const btns = statusOpts.map(o => `
           <button type="button" class="abs-btn ${curCode === o.c ? o.cls : ''}"
             data-abs-st="${st.id}" data-abs-code="${o.c}" title="${escapeHTML(o.title)}"

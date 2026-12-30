@@ -58,19 +58,29 @@ const PANDUAN_BAB = [
   },
   {
     ico: '🎨',
-    title: 'Studio Profil dan Permintaan Desain Murid',
+    title: 'Studio Profil, Kotak Desain dan Kode Murid',
     langkah: [
-      'Di <b>Tabel</b>, ketuk nama murid lalu <b>Studio Profil</b>. Gunakan bersama murid di HP guru. Untuk berganti anak, kembali ke tabel dan pilih nama lain. Tautan murid, wali dan mode Pantau hanya untuk melihat.',
-      '<b>Paket</b> memasangkan sampul, bingkai dan efek. Pilih dari 95 paket dengan 12 bentuk dasar bingkai. Kategori Feminin, Maskulin, Universal, Islami dan Prestasi bebas dipilih siapa saja. Ketuk <b>Lihat lainnya</b> untuk menambah pilihan.',
-      'Buka <b>Sampul</b>, <b>Bingkai</b>, <b>Foto</b> atau <b>Efek</b> untuk memadukan sendiri. Ketuk hati pada paket untuk menandai favorit. Hati di atas menyaring favorit, panah silang mengacak paket, dan panah melingkar mengembalikan desain tersimpan. Ketuk ikon perbesar untuk melihat hasilnya.',
-      'Galeri diam agar ringan. Buka <b>Efek → Animasi bingkai</b> untuk mengatur gerak di profil. Pilih <b>Tanpa efek</b> untuk sampul diam. Bila tidak bergerak, cek Mode Hemat Animasi dan pengaturan kurangi gerakan di HP.',
-      '<b>Evolusi bingkai</b> menambah hiasan di 10%, 25%, 50%, 75%, 90% dan mahkota saat seluruh blok tuntas. Hasil mengikuti room dan tanggal yang dipilih. Mengubah desain tidak mengubah nilai.',
-      'Ketuk <b>Guru</b> dan masukkan PIN Guru. Di <b>Capaian</b>, atur target (awal 75%), tandai tugas selesai atau beri apresiasi atas usaha. Satu syarat cukup. Pilih <b>Terapkan capaian</b>, lalu kembali ke <b>Murid</b> sebelum menyerahkan HP.',
-      'Murid mengetuk <b>Ajukan desain → Kirim permintaan</b>. Guru membuka <b>Guru → Tinjau</b> di perangkat, murid dan room yang sama. Pilih <b>Setujui &amp; simpan</b> atau <b>Kembalikan untuk diperbaiki</b>. Untuk menyunting, tutup pratinjau, ubah pilihan lalu ketuk <b>Tinjau → Simpan hasil suntingan guru</b>.',
-      'Kesempatan terpakai setelah disetujui. Guru dapat memberikan apresiasi baru, menandai tugas berikutnya atau menaikkan target. Penarikan atau pengembalian tidak memakai kesempatan. Permintaan, target dan favorit bersifat lokal per murid, semester dan room. Tidak ada pesan ke luar aplikasi.',
-      'Guru bisa menyimpan langsung melalui <b>Simpan</b>. Untuk melepas sampul dan bingkai Studio, masuk sebagai Guru dan ketuk <b>Kembali ke profil klasik</b>. Selesaikan permintaan yang tertunda dahulu. Bingkai klasik terbuka ketika room tuntas.',
-      'Unggah gambar dengan izin melalui mode Guru. Gunakan JPG, PNG atau WebP hingga 15 MB. Perbesar dahulu lalu geser posisi. Foto yang disetujui mengikuti sinkronisasi jurnal dan dapat terlihat di tautan kelas. Sampul unggahan disimpan bersama media lokal dan dapat ikut dalam file cadangan. Di perangkat lain tanpa gambar atau di tautan wali dan murid, sampul mengikuti tema bingkai.',
-      'Sesudah pembaruan, buka jurnal saat online agar aset Studio tersedia offline. Periksa status sinkronisasi sebelum berganti perangkat. Jangan menghapus data situs selama ada permintaan atau perubahan lokal.'
+      'Guru membuka <b>Setelan → Kotak Desain</b>, mengetik PIN Guru lalu memilih <b>Buka Kotak Desain → Kode Murid</b>. Buka <b>Lihat kode pribadi</b> di samping nama murid. Sampaikan enam angka itu hanya kepada anak atau orang tuanya. Jangan mengirim daftar kode atau PIN Guru ke grup.',
+      'Bagikan satu tautan <b>lihat.html#hafalan</b> seperti biasa. Saat pertama membuka halaman, pilih Murid dan masukkan Kode Kelas. Kode Kelas dipakai bersama untuk melihat kelas. Kode Studio hanya untuk mengajukan dan memeriksa desain masing-masing.',
+      'Murid boleh melihat profil teman dengan mengetuk namanya. Untuk mengajukan, buka <b>namamu sendiri → Studio Profil · Ajukan desain</b>. Pilih Paket, atau padukan Sampul, Bingkai, Foto dan Efek. Ketuk <b>Lihat lainnya</b> untuk melihat lebih banyak pilihan. Semua kategori dapat dicoba.',
+      'Hati kecil menandai favorit di perangkat ini. Hati di atas menyaring favorit. Panah silang mengacak paket yang tersedia, panah melingkar mengembalikan desain tersimpan, dan ikon perbesar menampilkan pratinjau.',
+      'Ketuk <b>Ajukan desain</b>, masukkan Kode Studio lalu ketuk <b>Kirim permintaan</b>. Paket biasa bisa diajukan kapan saja. Bila ada satu yang menunggu, pilih <b>Cek status → Lihat status → Tarik permintaan</b> sebelum mengirim ulang. Bila dikembalikan, perbaiki lalu ajukan lagi.',
+      'Saat jurnal guru aktif dan online, jumlah permintaan muncul di atas tabel. Ketuk pemberitahuan itu atau buka <b>Setelan → Kotak Desain → Permintaan</b>. Tinjau semua anak dari satu layar. Ketuk <b>Setujui</b> atau <b>Kembalikan</b> per kartu. Ketuk <b>Muat ulang</b> untuk memeriksa saat itu juga. Tidak ada pemberitahuan sistem saat aplikasi tertutup.',
+      'Guru memastikan sinkronisasi jurnal selesai. Murid dapat memeriksa status lalu memuat ulang halaman kelas untuk melihat desain yang disetujui. Pengajuan tidak mengubah nilai, kehadiran atau data murid lain.',
+      'Bila kode murid tersebar, guru membuka <b>Kode Murid → Lihat kode pribadi → Ganti kode</b>. Tindakan ini membatalkan pengajuan yang menunggu untuk anak tersebut. Bila daftar belum lengkap, kirim pembaruan jurnal ke Cloud lalu buka kembali Kode Murid.',
+      'Di jurnal guru, ketuk <b>Tabel → nama murid → Studio Profil → Masuk sebagai guru</b> untuk menyimpan sendiri atau memilih <b>Lepas tema Studio</b>. Permintaan lama dari versi 3.0.6 tetap dapat ditinjau pada perangkat dan room semula. Pengajuan baru melalui link murid.',
+      'Tautan kelas memakai 24 avatar dan gambar katalog. Upload foto dan sampul hanya dari jurnal guru dengan izin. Foto yang disimpan dapat terlihat di kelas sesudah sinkronisasi. Sampul pribadi hanya di perangkat guru dan file cadangan. Tampilan kelas memakai sampul tema pengganti untuk sampul pribadi.'
+    ]
+  },
+  {
+    ico: '🏆',
+    title: 'Koleksi Prestasi dan Bingkai yang Berkembang',
+    langkah: [
+      'Pilih <b>Prestasi</b> untuk melihat syarat di setiap kartu. Pratinjau tetap tersedia. Paket, sampul atau bingkai yang terkunci belum bisa diajukan. Pilih desain biasa pada kedua bagian agar bisa mengajukan tanpa menunggu.',
+      'Persentase dihitung dari jumlah seluruh blok tuntas dibagi jumlah blok target yang sudah tersedia. Jika baru satu semester, hanya semester itu yang dihitung. Setelah semester kedua berjalan, blok Sem 1 dan Sem 2 dijumlahkan. Contohnya 12 dari 16 blok dan 8 dari 9 blok menjadi 20 dari 25 blok atau 80%.',
+      'Piala Kristal terbuka di 50%, Puncak Juara 55%, Medali Emas 60%, Mahkota Raja 65%, Buku Cahaya 70%, Daun Emas 75%, Permata Rubi 80%, Bintang Perak 85%, Garis Akhir 90%, Tangga Impian 95%, dan Senja Keemasan 100%. <b>Legendary Mumtaz</b> khusus semua blok tuntas di dua semester yang memiliki target.',
+      'Bingkai kecil di tabel mengikuti pilihan Studio pada profil dan diam agar ringan. Di <b>Efek</b>, pilih <b>Animasi bingkai</b> atau <b>Tanpa efek</b> pada sampul. Gerakan mengikuti Mode Hemat Animasi dan pengaturan perangkat. Evolusi bingkai menambah ornamen sesuai progres tampilan. Kunci Prestasi memakai progres gabungan, meskipun sedang melihat satu semester.',
+      'Bila Prestasi masih terkunci, periksa blok yang belum tuntas dan minta guru memastikan nilai telah tersinkron. Muat ulang link kelas. Hindari menghapus data situs.'
     ]
   },
   {
