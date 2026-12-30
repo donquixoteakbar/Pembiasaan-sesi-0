@@ -18,7 +18,7 @@ function fixture() {
     localStorage: {getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k)},
     setTimeout: fn => { timer=fn; }, clearTimeout:()=>{timer=null;},
     window: {addEventListener:(k,f)=>events[k]=f},
-    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.5', DEVICE_ID:'one',
+    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.6', DEVICE_ID:'one',
     isPeerReadOnlyMode:false, mediaSyncKotor:false, isCloudConfigured:()=>true,
     syncMediaToStatePayload:noop, hydrateLocalMediaFromState:noop, confirm:()=>false,
     hitungHashState:s=>JSON.stringify(s.history),
@@ -89,7 +89,7 @@ test('perubahan perangkat lain menahan pengiriman otomatis',async()=>{
 });
 test('aktivasi hanya menghapus cache jurnal usang',async()=>{
   const handlers={},removed=[];
-  const current='jurnal-hafalan-v3.0.5',old='jurnal-hafalan-v3.0.4';
+  const current='jurnal-hafalan-v3.0.6',old='jurnal-hafalan-v3.0.5';
   vm.runInNewContext(read('sw.js'),{
     self:{addEventListener:(k,f)=>handlers[k]=f,clients:{claim:noop}},
     caches:{keys:async()=>['lain',old,current],delete:k=>removed.push(k)}

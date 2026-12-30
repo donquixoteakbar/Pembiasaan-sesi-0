@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Studio Profil</title>
+    <link rel="stylesheet" href="css/studio.css?v=3.0.6" />
+  </head>
+  <body>
+    <header><nav id="head"></nav></header>
+    <main>
+      <aside id="left"></aside>
+      <section class="gallery card" id="right"></section>
+    </main>
+
+    <footer class="line">
+      <span>Gunakan bersama guru. Permintaan dan favorit tersimpan di perangkat ini.</span
+      ><button onclick="bridge.close()">Kembali ke profil</button>
+    </footer>
+    <div id="mini" hidden></div>
+    <div role="status" id="toast"></div>
+    <dialog id="dlg"></dialog>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+
+    <script src="js/studio-art.js?v=3.0.6"></script>
+    <script src="js/studio-editor.js?v=3.0.6"></script>
+  </body>
+</html>

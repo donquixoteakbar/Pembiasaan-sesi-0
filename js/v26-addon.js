@@ -367,8 +367,10 @@ function bukaProfilLengkapMurid(stId) {
 
   showModal(`👤 Profil Rapor Murid`, `
     <div class="card" style="text-align:center; ${isMumtaz ? 'background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b;' : ''}">
-      ${avatarEl}
-      ${photoSrc ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">(Ketuk foto untuk memperbesar)</div>` : ''}
+      ${window.StudioProfil && st.studio
+        ? (StudioArt.card(st,photoSrc,StudioProfil.progress(st),StudioProfil.cover(st)) || avatarEl)
+        : avatarEl}
+      ${photoSrc && st.studio ? `<button type="button" class="btn-small alt" style="min-height:40px" onclick="perbesarFotoMurid(${st.id})">Perbesar foto</button>` : photoSrc ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">(Ketuk foto untuk memperbesar)</div>` : ''}
       <h3 style="margin:6px 0 2px 0; font-size:16px; color:var(--ink);">${isMumtaz ? '👑 ' : ''}${escapeHTML(st.name)}</h3>
       <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">Room aktif: <b>${escapeHTML(roomStat.label || 'Semester Aktif')}</b></div>
       <div style="font-size:12.5px; font-weight:800; color:${isMumtaz ? '#b45309' : 'var(--green)'};">
@@ -376,13 +378,15 @@ function bukaProfilLengkapMurid(stId) {
       </div>
 
       ${!isPeerReadOnlyMode ? `
+        <button type="button" class="btn" style="margin:12px 0 0;min-height:44px" onclick="StudioProfil.open(${st.id})">✨ Studio Profil</button>
         <div style="display:flex; gap:6px; justify-content:center; margin-top:10px; flex-wrap:wrap;">
           <button type="button" class="btn-small" style="min-height:40px;" onclick="bukaPemilihAvatar('student', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))">🎭 Pilih Avatar</button>
-          <button type="button" class="btn-small${bingkaiTerkunci ? ' alt' : ''}" style="min-height:40px; ${bingkaiTerkunci ? 'opacity:0.65; cursor:not-allowed; border-style:dashed;' : ''}" ${bingkaiTerkunci ? 'disabled aria-disabled="true" title="Tuntaskan 100% di room ini untuk membuka bingkai"' : `onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))"`}>${bingkaiTerkunci ? '🔒 Bingkai' : '🎀 Bingkai'}</button>
+          <button type="button" class="btn-small${bingkaiTerkunci ? ' alt' : ''}" style="min-height:40px; ${bingkaiTerkunci ? 'opacity:0.65; cursor:not-allowed; border-style:dashed;' : ''}" ${bingkaiTerkunci ? 'disabled aria-disabled="true" title="Tuntaskan 100% di room ini untuk membuka bingkai"' : `onclick="bukaPemilihBingkai('murid', ${st.id}, () => bukaProfilLengkapMurid(${st.id}))"`}>${bingkaiTerkunci ? '🔒 Bingkai klasik' : '🎀 Bingkai klasik'}</button>
           <button type="button" class="btn-small alt" style="min-height:40px;" onclick="document.getElementById('inpFotoMurid_${st.id}').click()">📷 Unggah Foto</button>
           <input type="file" id="inpFotoMurid_${st.id}" accept="image/*" class="hidden" onchange="prosesUploadFotoMurid(event, ${st.id})">
         </div>
-        ${bingkaiTerkunci ? `<div style="font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:6px 9px; margin-top:8px;">🔒 Bingkai, mahkota &amp; warna emas terbuka setelah <b>${escapeHTML(roomStat.label || 'room ini')}</b> tuntas 100% (${done}/${totalBlok} blok).</div>` : ''}
+        ${st.studio ? '<p style="font-size:12px">Bingkai klasik akan terlihat lagi setelah memilih Kembali ke profil klasik di Studio Profil.</p>' : ''}
+        ${bingkaiTerkunci ? `<div style="font-size:11px; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:6px 9px; margin-top:8px;">🔒 Bingkai klasik, mahkota &amp; warna emas terbuka setelah <b>${escapeHTML(roomStat.label || 'room ini')}</b> tuntas 100% (${done}/${totalBlok} blok).</div>` : ''}
       ` : ''}
     </div>
 

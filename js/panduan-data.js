@@ -57,6 +57,23 @@ const PANDUAN_BAB = [
     ]
   },
   {
+    ico: '🎨',
+    title: 'Studio Profil dan Permintaan Desain Murid',
+    langkah: [
+      'Di <b>Tabel</b>, ketuk nama murid lalu <b>Studio Profil</b>. Gunakan bersama murid di HP guru. Untuk berganti anak, kembali ke tabel dan pilih nama lain. Tautan murid, wali dan mode Pantau hanya untuk melihat.',
+      '<b>Paket</b> memasangkan sampul, bingkai dan efek. Pilih dari 95 paket dengan 12 bentuk dasar bingkai. Kategori Feminin, Maskulin, Universal, Islami dan Prestasi bebas dipilih siapa saja. Ketuk <b>Lihat lainnya</b> untuk menambah pilihan.',
+      'Buka <b>Sampul</b>, <b>Bingkai</b>, <b>Foto</b> atau <b>Efek</b> untuk memadukan sendiri. Ketuk hati pada paket untuk menandai favorit. Hati di atas menyaring favorit, panah silang mengacak paket, dan panah melingkar mengembalikan desain tersimpan. Ketuk ikon perbesar untuk melihat hasilnya.',
+      'Galeri diam agar ringan. Buka <b>Efek → Animasi bingkai</b> untuk mengatur gerak di profil. Pilih <b>Tanpa efek</b> untuk sampul diam. Bila tidak bergerak, cek Mode Hemat Animasi dan pengaturan kurangi gerakan di HP.',
+      '<b>Evolusi bingkai</b> menambah hiasan di 10%, 25%, 50%, 75%, 90% dan mahkota saat seluruh blok tuntas. Hasil mengikuti room dan tanggal yang dipilih. Mengubah desain tidak mengubah nilai.',
+      'Ketuk <b>Guru</b> dan masukkan PIN Guru. Di <b>Capaian</b>, atur target (awal 75%), tandai tugas selesai atau beri apresiasi atas usaha. Satu syarat cukup. Pilih <b>Terapkan capaian</b>, lalu kembali ke <b>Murid</b> sebelum menyerahkan HP.',
+      'Murid mengetuk <b>Ajukan desain → Kirim permintaan</b>. Guru membuka <b>Guru → Tinjau</b> di perangkat, murid dan room yang sama. Pilih <b>Setujui &amp; simpan</b> atau <b>Kembalikan untuk diperbaiki</b>. Untuk menyunting, tutup pratinjau, ubah pilihan lalu ketuk <b>Tinjau → Simpan hasil suntingan guru</b>.',
+      'Kesempatan terpakai setelah disetujui. Guru dapat memberikan apresiasi baru, menandai tugas berikutnya atau menaikkan target. Penarikan atau pengembalian tidak memakai kesempatan. Permintaan, target dan favorit bersifat lokal per murid, semester dan room. Tidak ada pesan ke luar aplikasi.',
+      'Guru bisa menyimpan langsung melalui <b>Simpan</b>. Untuk melepas sampul dan bingkai Studio, masuk sebagai Guru dan ketuk <b>Kembali ke profil klasik</b>. Selesaikan permintaan yang tertunda dahulu. Bingkai klasik terbuka ketika room tuntas.',
+      'Unggah gambar dengan izin melalui mode Guru. Gunakan JPG, PNG atau WebP hingga 15 MB. Perbesar dahulu lalu geser posisi. Foto yang disetujui mengikuti sinkronisasi jurnal dan dapat terlihat di tautan kelas. Sampul unggahan disimpan bersama media lokal dan dapat ikut dalam file cadangan. Di perangkat lain tanpa gambar atau di tautan wali dan murid, sampul mengikuti tema bingkai.',
+      'Sesudah pembaruan, buka jurnal saat online agar aset Studio tersedia offline. Periksa status sinkronisasi sebelum berganti perangkat. Jangan menghapus data situs selama ada permintaan atau perubahan lokal.'
+    ]
+  },
+  {
     ico: '📖',
     title: 'Menentukan Target Surah per Semester',
     langkah: [

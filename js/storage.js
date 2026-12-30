@@ -929,8 +929,9 @@ async function saveState(skipCloud = false) {
   if (mediaSyncKotor || !state.customMediaSync) {
     await syncMediaToStatePayload();
   }
-  await JurnalDB.set('app_state_v21', state);
+  const stored = await JurnalDB.set('app_state_v21', state);
   if (!skipCloud) jadwalkanKirim(id);
+  return stored;
 }
 
 // v2.9.11: kirim data ke Cloud dengan umpan balik toast lengkap.

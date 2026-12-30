@@ -5,13 +5,28 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.5';
-const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 11:47 WIB';
+const APP_VERSION = '3.0.6';
+const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 21:30 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.5 (Rilis Terbaru)',
+    ver: 'Versi 3.0.6 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Studio Profil tersedia dari Profil Rapor Murid. Pilih 95 paket dalam kategori Feminin, Maskulin, Universal, Islami dan Prestasi. Semua kategori bebas dicoba.',
+      'Pilih 20 avatar, unggah foto atau sampul, atur posisi dan perbesaran, lalu padukan bingkai, sampul dan efek. Ada favorit, acak paket, pratinjau besar dan tombol kembali ke desain tersimpan.',
+      'Dua belas bentuk dasar bingkai memiliki variasi warna dan gerak. Evolusi menambah ornamen pada 10%, 25%, 50%, 75% dan 90%. Mahkota hanya tampil saat seluruh blok room tuntas.',
+      'Murid dapat mengajukan satu desain setelah memenuhi target awal 75%, menyelesaikan tugas atau menerima apresiasi. Guru dapat mengubah target dan meninjau, mengembalikan, menyunting atau menyimpan desain dengan PIN Guru.',
+      'Profil yang disimpan tampil di jurnal dan setelah sinkronisasi di tautan murid serta wali. Permintaan, favorit, kesempatan dan sampul unggahan tetap lokal. Tautan memakai sampul bawaan pengganti untuk gambar sampul pribadi.'
+    ],
+    simplified: [
+      'Daun emas Legendary Mumtaz diberi ruang di kedua sisi. Kilau mengikuti lingkaran sehingga tidak melintasi wajah. Animasi bingkai, efek sampul dan evolusi dapat diatur terpisah. Galeri diam dan memuat 12 paket per tahap.',
+      'Progres mengikuti room dan tanggal jurnal tanpa penggeser nilai simulasi. Profil klasik tetap tersedia. Aset Studio disertakan dalam cache offline aplikasi guru dan langkah pemakaian ditambahkan ke Buku Panduan.'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.5',
+    date: '30 Desember 2026 • Pukul 11:47 WIB',
     added: [
       'Navigasi bawah dikembalikan ke 5 tombol emoji klasik sesuai permintaan (Tabel, Simak, Kalender, Bagikan, Setelan).',
       'Menu atas lipat dirapikan & diringkas: pencarian + pencarian global, urutan + Acak + Absen dalam 1 baris, Hafalan Ekstra + Al-Qur\'an 15 Baris berdampingan, Room 1 baris rapi, dan rekap libur kompak.',
@@ -965,10 +980,10 @@ function hideLoading() {
   // 1) Muat CSS & mesin bingkai yang sama dengan aplikasi utama
   const cssBingkai = document.createElement('link');
   cssBingkai.rel = 'stylesheet';
-  cssBingkai.href = 'css/borders.css?v=2.9.7';
+  cssBingkai.href = 'css/borders.css?v=3.0.6';
   document.head.appendChild(cssBingkai);
   const jsBingkai = document.createElement('script');
-  jsBingkai.src = 'js/avatar-borders.js?v=2.9.7';
+  jsBingkai.src = 'js/avatar-borders.js?v=3.0.6';
   jsBingkai.async = false;
   document.head.appendChild(jsBingkai);
 
@@ -1057,7 +1072,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=3.0.4';
+  s.src = 'js/v292-readonly.js?v=3.0.6';
   s.async = false;
   document.head.appendChild(s);
 })();
