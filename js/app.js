@@ -38,7 +38,40 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (!navigator.connection?.saveData) precacheAllAvatarsToIDB();
     }, 800);
 
-    // Selalu buka Layar Awal Minimalis terlebih dahulu (dengan kartu Lanjut Cepat jika sudah login)
+    // v3.0.5: Muat otomatis akun terakhir yang dibuka (Guru atau Pimpinan)
+    let lastPortal = '';
+    try { lastPortal = localStorage.getItem('jhp_last_portal') || ''; } catch (e) {}
+
+    if (lastPortal === 'pimpinan' && typeof pulihkanSesiPimpinanLokal === 'function') {
+      const restored = await pulihkanSesiPimpinanLokal();
+      if (restored) {
+        renderDasborPimpinan();
+        // Segarkan data kelas pimpinan di latar belakang bila online
+        if (navigator.onLine && currentPimpinanKode && currentPimpinanAccount && currentPimpinanAccount.pin && typeof muatKelasDasborPimpinan === 'function') {
+          setTimeout(async () => {
+            try {
+              const freshMeta = typeof muatMetadataLembaga === 'function' ? await muatMetadataLembaga(currentPimpinanKode, true) : lembagaMetaCache;
+              const freshClasses = await muatKelasDasborPimpinan(currentPimpinanKode, currentPimpinanAccount.pin);
+              if (isPimpinanMode && Array.isArray(freshClasses)) {
+                pimpinanClassesCache = freshClasses;
+                if (freshMeta) lembagaMetaCache = freshMeta;
+                if (typeof simpanSesiPimpinanLokal === 'function') {
+                  await simpanSesiPimpinanLokal(currentPimpinanKode, currentPimpinanAccount, freshClasses, lembagaMetaCache);
+                }
+                renderDasborPimpinan();
+              }
+            } catch (e) { /* tetap tampilkan cache lokal bila offline/gangguan */ }
+          }, 900);
+        }
+        return;
+      }
+    }
+
+    if (lastPortal === 'guru' && state && state.setupDone) {
+      masukKeAplikasi();
+      return;
+    }
+
     renderLayarAwal();
   } catch (err) {
     console.error('Init error:', err);
@@ -247,6 +280,7 @@ function kembaliKeHalamanAwal() {
   tutupModal();
   isPeerReadOnlyMode = false;
   isPimpinanMode = false;
+  try { localStorage.removeItem('jhp_last_portal'); } catch (e) {}
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
   renderLayarAwal();
@@ -310,6 +344,9 @@ function masukKeAplikasi() {
   document.getElementById('setupScreen').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
+  if (!isPeerReadOnlyMode && !isPimpinanMode && state && state.setupDone) {
+    try { localStorage.setItem('jhp_last_portal', 'guru'); } catch (e) {}
+  }
   aktifkanFullscreenOtomatis();
 
   const roBanner = document.getElementById('readOnlyBanner');
@@ -561,7 +598,6 @@ function bukaProfilLengkapMurid(stId) {
     </div>
 
     <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
-      <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaPetaJuzMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">🗺️ Peta Juz 30</button>
       <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaGrafikMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">📈 Grafik Perkembangan</button>
       <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaLinkWaliMurid(${st.id})">🔗 Link Wali</button>
     </div>

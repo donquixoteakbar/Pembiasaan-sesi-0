@@ -20,7 +20,7 @@
     file: 'js/v304-addon.js',
     date: '30 Desember 2026 • Pukul 03:01 WIB',
     title: 'Antrean Cloud, Deteksi Konflik, Cadangan Wajib, Cache Ketat & Pengujian Otomatis',
-    active: true,
+    active: false,
     modules: ['js/storage.js', 'js/header-anims.js', 'js/panduan-data.js', 'js/settings-guide.js', 'sw.js', 'tests/jurnal.test.cjs'],
     features: [
       'Antrean pengiriman Cloud menjadwalkan kirim ulang otomatis untuk perubahan selama upload berlangsung.',

@@ -5,13 +5,37 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.4';
-const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 03:01 WIB';
+const APP_VERSION = '3.0.5';
+const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 11:47 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.4 (Rilis Terbaru)',
+    ver: 'Versi 3.0.5 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Navigasi bawah dikembalikan ke 5 tombol emoji klasik sesuai permintaan (Tabel, Simak, Kalender, Bagikan, Setelan).',
+      'Menu atas lipat dirapikan & diringkas: pencarian + pencarian global, urutan + Acak + Absen dalam 1 baris, Hafalan Ekstra + Al-Qur\'an 15 Baris berdampingan, Room 1 baris rapi, dan rekap libur kompak.',
+      'Tombol Undo & Redo melayang (#fabUndoRedo) yang bisa digeser bebas dengan jari (posisi tersimpan di perangkat), dilengkapi keterangan aksi yang dibatalkan/diulang serta kilatan penanda pada sel tabel.',
+      'Al-Qur\'an Mushaf 15 Baris offline (js/quran-mushaf15.js): unduh per Juz (1–30) langsung ke IndexedDB lokal (JurnalQuran15DB) — 0% disimpan di Cloudflare. Mendukung halaman 1–604, pilihan khat jelas gaya Cordoba (Scheherazade New, Amiri, Noto Naskh Arabic), ukuran huruf A-/A+ otomatis pas batas halaman (tanpa terpotong ke kiri), penghapusan tanda Alef Wasla yang menyerupai sukun, banner awal surah lengkap (nomor surah, arti Indonesia, jumlah ayat), mode Siang/Sepia/Malam, loncat Juz/Surah/Halaman, dan penanda halaman terakhir.',
+      'Kunci penilaian otomatis pada hari libur (Guru/Pimpinan), Jam Kosong, Sabtu, Minggu, dan Jum\'at (opsional, bawaannya libur). Dilengkapi pita status di bawah bilah tanggal, tombol 1 ketuk Aktifkan Jum\'at / Sesi Pengganti, serta tetap menjaga seluruh nilai riwayat lama.',
+      'Tampilan link murid & wali kelas (lihat.html) dirombak total menjadi ceria, penuh animasi bergerak ringan 60fps (bintang berkedip, awan melayang, kilau kartu & kilau progress bar, mahkota berdenyut, dan percikan bintang saat diketuk), huruf bulat (Fredoka & Nunito), lencana semangat, podium juara, serta pemilih semester berwarna cerah (Sem 1 / Sem 2 / Aktif).',
+      'Khusus tampilan murid di lihat.html (link tetap lihat.html#k=KODE&r=murid): fitur cetak disembunyikan dan diganti dengan Tabel Kelas Lengkap yang seluruh baris/namanya dapat diketuk langsung untuk membuka profil murid.',
+      'Riwayat Versi Aplikasi diubah menjadi daftar versi yang dapat diketuk — setiap versi membuka 1 halaman lengkap dengan navigasi Lebih Baru / Lebih Lama.',
+      'Sesi akun terakhir otomatis diingat: saat keluar/tutup aplikasi tanpa menekan tombol Keluar, membuka kembali aplikasi langsung memuat akun terakhir (Guru maupun Dasbor Pimpinan).'
+    ],
+    simplified: [
+      'Fitur Peta Juz 30 dihapus menyeluruh dari seluruh halaman (Guru, Pimpinan, Wali, dan Murid) agar antarmuka lebih ringkas dan fokus pada tabel hafalan.',
+      'Akses Absensi Harian tetap 1 ketuk dari menu atas lipat dan tombol Kalender.',
+      'Tombol Undo lama di toolbar dipindahkan sepenuhnya ke tombol Undo/Redo melayang.',
+      'Buku Panduan (js/panduan-data.js) dilengkapi & diselaraskan dengan seluruh fitur terbaru v3.0.5 (termasuk Mushaf 15 Baris offline, kunci libur/akhir pekan/Jum\'at, Undo/Redo melayang, link murid ramah anak dengan tabel kelas penuh, dan Riwayat Versi per halaman).',
+      'Seluruh jalur penulisan nilai (onCellTap, v26-addon, Mode Simak, nilai massal, semester, dan Mushaf) diproteksi oleh window.cekHariTanpaPenilaian().',
+      'Seluruh versi modul, halaman baca-saja, Service Worker (jurnal-hafalan-v3.0.5), package.json, dan pengujian otomatis diselaraskan ke v3.0.5.',
+      'Modul catatan teknis lengkap js/v305-addon.js diperbarui di akhir rantai versi.'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.4',
+    date: '30 Desember 2026 • Pukul 03:01 WIB',
     added: [
       "Antrean pengiriman. Jika guru mengubah nilai saat pengiriman pertama berlangsung, jurnal menjadwalkan pengiriman berikutnya untuk perubahan terbaru.",
       "Status sinkronisasi. Titik di dekat nama guru dan pesan di layar memberi tahu saat perubahan masih menunggu atau pengiriman gagal. Pembaca layar juga dapat membaca status.",
@@ -640,6 +664,7 @@ let lembagaMetaCache = null;
 
 let currentDate = getTodayYMD();
 let undoStack = [];
+let redoStack = [];
 let isPeerReadOnlyMode = false;
 let isPimpinanMode = false;
 let currentPimpinanAccount = null;

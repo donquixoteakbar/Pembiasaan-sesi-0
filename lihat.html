@@ -3,68 +3,83 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
-  <title>Hasil Hafalan Kelas — Murid &amp; Wali Kelas</title>
-  <meta name="description" content="Halaman baca-saja hasil hafalan kelas untuk murid dan wali kelas.">
+  <meta name="theme-color" content="#0ea5e9">
+  <title>Petualangan Hafalan Al-Qur'an — Halaman Murid &amp; Wali Kelas</title>
+  <meta name="description" content="Halaman seru dan ramah anak untuk melihat progres hafalan Al-Qur'an kelas dan murid.">
   <!-- v2.9.4: favicon PNG -->
   <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f3f6f4;
+      --bg: #eaf7ff;
+      --bg-dot: rgba(14, 165, 233, 0.10);
       --surface: #ffffff;
-      --surface-soft: #f8faf9;
-      --ink: #0f172a;
-      --muted: #52606d;
-      --line: #dde5e1;
-      --line-soft: #ebf0ed;
-      --accent: #0f766e;
-      --accent-dark: #115e59;
-      --accent-soft: #e6f4f1;
-      --green: #0284c7;
+      --surface-soft: #f5fbff;
+      --ink: #1e293b;
+      --muted: #475569;
+      --line: #bae6fd;
+      --line-soft: #e0f2fe;
+      --accent: #0ea5e9;
+      --accent-dark: #0369a1;
+      --accent-soft: #e0f2fe;
+      --green: #10b981;
       --green2: #16a34a;
       --green-soft: #dcfce7;
       --green-ink: #166534;
-      --gold: #d97706;
+      --gold: #f59e0b;
       --gold-ink: #92400e;
       --gold-soft: #fef3c7;
       --gold-line: #fcd34d;
-      --blue-soft: #e0f2fe;
-      --blue-ink: #075985;
+      --blue-soft: #dbeafe;
+      --blue-ink: #1e40af;
       --orange-soft: #ffedd5;
       --orange-ink: #9a3412;
+      --lavender-soft: #ede9fe;
+      --lavender-ink: #5b21b6;
+      --pink-soft: #ffe4e6;
       --red-soft: #fee2e2;
-      --red-ink: #991b1b;
-      --th-surah: #e6f4f1;
-      --th-surah-ink: #115e59;
-      --radius-lg: 20px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 6px 20px rgba(15, 118, 110, 0.10);
+      --red-ink: #9f1239;
+      --th-surah: #cffafe;
+      --th-surah-ink: #0e7490;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 13px;
+      --shadow-sm: 0 4px 0 rgba(14, 165, 233, 0.12), 0 8px 20px rgba(14, 116, 144, 0.08);
+      --shadow-md: 0 5px 0 rgba(14, 165, 233, 0.18), 0 12px 26px rgba(14, 116, 144, 0.14);
+      --font-display: 'Fredoka', 'Nunito', -apple-system, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: var(--bg);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(253, 224, 71, 0.30) 0%, transparent 32%),
+        radial-gradient(circle at 90% 14%, rgba(167, 243, 208, 0.42) 0%, transparent 34%),
+        radial-gradient(circle at 82% 88%, rgba(196, 181, 253, 0.28) 0%, transparent 38%),
+        radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
       color: var(--ink);
-      line-height: 1.5;
+      line-height: 1.55;
       min-height: 100dvh;
       padding:
         max(12px, env(safe-area-inset-top))
         max(12px, env(safe-area-inset-right))
-        max(24px, env(safe-area-inset-bottom))
+        max(26px, env(safe-area-inset-bottom))
         max(12px, env(safe-area-inset-left));
+    }
+
+    h1, h2, h3, .hero-title, .tag, .tile-text b, .sub-topbar-title, .hero-pct-val, .stat-box b, .btn-primary, .btn-soft {
+      font-family: var(--font-display);
     }
 
     button, input, select { font-family: inherit; }
     button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 2.5px solid var(--accent);
+      outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
     .tabular { font-variant-numeric: tabular-nums; }
@@ -84,17 +99,17 @@
     /* ===== Shared Cards & Kop ===== */
     .card {
       background: var(--surface);
-      border: 1px solid var(--line);
+      border: 2px solid var(--line);
       border-radius: var(--radius-lg);
       padding: 16px;
-      margin-top: 12px;
+      margin-top: 13px;
       box-shadow: var(--shadow-sm);
     }
     .card.compact { padding: 14px; }
     .card-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-dark);
       margin-bottom: 10px;
       display: flex;
       align-items: center;
@@ -102,74 +117,188 @@
       gap: 8px;
     }
     .tag {
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
       color: var(--accent-dark);
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 6px;
       margin-bottom: 8px;
     }
     .muted-note {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted);
       line-height: 1.55;
+      font-weight: 600;
     }
     .meta-line {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 8px;
+      font-weight: 700;
     }
-    .meta-line .sep { color: #b6c2bc; }
+    .meta-line .sep { color: #7dd3fc; }
 
-    /* ===== Hero / Home Header (ringkas 1 layar HP) ===== */
+    /* Kartu semangat ramah anak */
+    .family-note {
+      margin-top: 12px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #fef9c3 0%, #ffedd5 100%);
+      border: 2px solid #fcd34d;
+      box-shadow: 0 4px 0 rgba(245, 158, 11, 0.18);
+      color: #78350f;
+    }
+    .family-note b {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      display: block;
+      margin-bottom: 2px;
+      color: #92400e;
+    }
+    .family-note p {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .family-note small {
+      display: block;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #b45309;
+    }
+    .kid-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+      margin-right: 6px;
+      border: 2px solid transparent;
+    }
+    .kid-chip.c-gold { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .kid-chip.c-green { background: #dcfce7; border-color: #34d399; color: #065f46; }
+    .kid-chip.c-sky { background: #e0f2fe; border-color: #38bdf8; color: #075985; }
+    .kid-chip.c-peach { background: #ffedd5; border-color: #fb923c; color: #9a3412; }
+    .kid-chip.c-lav { background: #ede9fe; border-color: #a78bfa; color: #5b21b6; }
+
+    /* ===== Hero / Home Header (ceria & ramah anak) ===== */
     .home-hero {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%);
+      border: 2.5px solid #0284c7;
+      border-radius: 26px;
+      padding: 18px 16px 16px;
+      color: #ffffff;
+      box-shadow: 0 6px 0 rgba(2, 132, 199, 0.25), 0 12px 24px rgba(14, 165, 233, 0.18);
+    }
+    .home-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 55%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+      transform: translateX(-160%) skewX(-18deg);
+      animation: heroShimmer 6.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .home-hero::after {
+      content: '☁';
+      position: absolute;
+      bottom: -10px;
+      right: 36px;
+      font-size: 60px;
+      color: rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      line-height: 1;
+      animation: cloudDrift 9s ease-in-out infinite;
+    }
+    .hero-deco {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .deco-star {
+      position: absolute;
+      color: #fef08a;
+      font-weight: 700;
+      line-height: 1;
+      opacity: 0.78;
+      animation: twinkle 2.8s ease-in-out infinite;
+    }
+    .deco-star.s1 { top: 8px; right: 16px; font-size: 22px; animation-delay: 0s; }
+    .deco-star.s2 { top: 34px; right: 58px; font-size: 13px; color: #ffffff; animation-delay: 0.9s; }
+    .deco-star.s3 { top: 10px; left: 48%; font-size: 12px; color: #fde68a; animation-delay: 1.7s; }
+    .deco-cloud {
+      position: absolute;
+      top: -6px;
+      left: 56%;
+      font-size: 40px;
+      color: rgba(255, 255, 255, 0.16);
+      animation: cloudDrift 12s ease-in-out infinite reverse;
     }
     .hero-top {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       gap: 12px;
     }
     .hero-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
       object-fit: contain;
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
+      background: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.9);
       padding: 4px;
       flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      animation: kidFloat 3.6s ease-in-out infinite;
     }
     .hero-emblem {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: linear-gradient(140deg, #0f766e, #0284c7);
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #fde047, #fb923c);
+      border: 3px solid #ffffff;
       color: #fff;
-      font-size: 24px;
+      font-size: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+      animation: kidFloat 3.2s ease-in-out infinite;
     }
     .hero-avatar-wrap {
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      padding: 3px;
     }
     .hero-info { flex: 1; min-width: 0; }
     .hero-title {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.25;
-      color: var(--ink);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
       overflow: hidden;
       text-overflow: ellipsis;
       display: -webkit-box;
@@ -177,100 +306,120 @@
       -webkit-box-orient: vertical;
     }
     .hero-sub {
-      font-size: 12px;
-      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.95);
       margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .hero-progress-wrap {
+      position: relative;
+      z-index: 1;
       margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--line-soft);
+      padding: 12px 13px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--ink);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.14);
     }
     .hero-pct-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
     .hero-pct-label {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 800;
       color: var(--muted);
     }
     .hero-pct-val {
-      font-size: 22px;
-      font-weight: 800;
+      font-size: 25px;
+      font-weight: 700;
       color: var(--accent-dark);
       line-height: 1;
     }
     .hero-pct-val.is-gold { color: var(--gold-ink); }
     .bar-outer {
-      background: #e3ebe7;
+      background: #e0f2fe;
       border-radius: 999px;
-      height: 10px;
+      height: 13px;
       overflow: hidden;
+      border: 1.5px solid #bae6fd;
     }
     .bar-inner {
+      position: relative;
+      overflow: hidden;
       height: 100%;
       border-radius: 999px;
-      background: var(--accent);
-      transition: transform 0.2s ease;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .bar-inner.gold { background: linear-gradient(90deg, #d97706, #f59e0b); }
-    .bar-inner.warn { background: #ea580c; }
-    .bar-inner.danger { background: #dc2626; }
-    .bar-inner.good { background: #16a34a; }
+    .bar-inner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: barSheen 2.8s ease-in-out infinite;
+    }
+    .bar-inner.gold { background: linear-gradient(90deg, #f59e0b, #facc15); }
+    .bar-inner.warn { background: linear-gradient(90deg, #fb923c, #fbbf24); }
+    .bar-inner.danger { background: linear-gradient(90deg, #fb7185, #f43f5e); }
+    .bar-inner.good { background: linear-gradient(90deg, #10b981, #4ade80); }
 
     .hero-last-line {
       margin-top: 9px;
-      font-size: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .hero-last-line b { color: var(--ink); font-weight: 700; }
+    .hero-last-line b { color: var(--accent-dark); font-weight: 800; }
 
     .mumtaz-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       margin-top: 8px;
-      padding: 4px 10px;
+      margin-right: 6px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: var(--gold-soft);
-      border: 1px solid var(--gold-line);
+      border: 2px solid #f59e0b;
       color: var(--gold-ink);
-      font-size: 11.5px;
-      font-weight: 800;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    /* ===== Grid Menu 2x2 (4 kolom di tablet/laptop) ===== */
+    /* ===== Grid Menu 2x2 Berwarna Ceria ===== */
     .menu-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 12px;
+      gap: 11px;
+      margin-top: 13px;
     }
     @media (min-width: 768px) {
       .menu-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin-top: 14px;
+        gap: 13px;
+        margin-top: 15px;
       }
     }
     .menu-tile {
       appearance: none;
       -webkit-appearance: none;
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      padding: 16px 12px;
-      min-height: 118px;
+      border: 2.5px solid #bae6fd;
+      border-radius: 22px;
+      padding: 15px 13px;
+      min-height: 122px;
       text-align: left;
       display: flex;
       flex-direction: column;
@@ -278,38 +427,49 @@
       gap: 10px;
       cursor: pointer;
       color: var(--ink);
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      box-shadow: 0 5px 0 rgba(14, 165, 233, 0.16);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .menu-tile:hover {
-      border-color: var(--accent);
-      box-shadow: var(--shadow-md);
-    }
-    .menu-tile:active { transform: scale(0.98); }
+    .menu-tile:nth-child(1) { background: linear-gradient(160deg, #ffffff 45%, #e0f2fe 100%); border-color: #7dd3fc; box-shadow: 0 5px 0 rgba(2, 132, 199, 0.18); animation-delay: 0.04s; }
+    .menu-tile:nth-child(2) { background: linear-gradient(160deg, #ffffff 45%, #dcfce7 100%); border-color: #6ee7b7; box-shadow: 0 5px 0 rgba(16, 185, 129, 0.18); animation-delay: 0.10s; }
+    .menu-tile:nth-child(3) { background: linear-gradient(160deg, #ffffff 45%, #ffedd5 100%); border-color: #fdba74; box-shadow: 0 5px 0 rgba(234, 88, 12, 0.18); animation-delay: 0.16s; }
+    .menu-tile:nth-child(4) { background: linear-gradient(160deg, #ffffff 45%, #ede9fe 100%); border-color: #c4b5fd; box-shadow: 0 5px 0 rgba(124, 58, 237, 0.18); animation-delay: 0.22s; }
+    .menu-tile:hover { transform: translateY(-3px) scale(1.015); }
+    .menu-tile:active { transform: translateY(3px) scale(0.985); box-shadow: 0 2px 0 rgba(14, 165, 233, 0.14); }
     .tile-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
-      background: var(--accent-soft);
+      font-size: 25px;
+      background: #ffffff;
+      border: 2px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.07);
+      animation: iconBob 3.8s ease-in-out infinite;
     }
+    .menu-tile:nth-child(2) .tile-icon { animation-delay: 0.6s; }
+    .menu-tile:nth-child(3) .tile-icon { animation-delay: 1.2s; }
+    .menu-tile:nth-child(4) .tile-icon { animation-delay: 1.8s; }
+    .menu-tile:hover .tile-icon,
+    .menu-tile:active .tile-icon { animation: iconWiggle 0.45s ease-in-out; }
     .tile-icon.t-blue { background: var(--blue-soft); }
     .tile-icon.t-gold { background: var(--gold-soft); }
     .tile-icon.t-green { background: var(--green-soft); }
     .tile-icon.t-orange { background: var(--orange-soft); }
     .tile-text b {
       display: block;
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
       color: var(--ink);
-      line-height: 1.25;
+      line-height: 1.22;
     }
     .tile-text small {
       display: block;
-      font-size: 11.5px;
+      font-size: 12px;
+      font-weight: 700;
       color: var(--muted);
       margin-top: 3px;
       line-height: 1.3;
@@ -320,7 +480,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-      margin-top: 12px;
+      margin-top: 13px;
     }
     @media (min-width: 768px) {
       .home-actions {
@@ -333,33 +493,34 @@
     .btn-soft {
       appearance: none;
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      min-height: 46px;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      min-height: 48px;
       padding: 10px 14px;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
-      color: var(--ink);
+      color: var(--accent-dark);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      box-shadow: 0 4px 0 rgba(14, 165, 233, 0.14);
+      transition: transform 0.12s ease, background 0.12s ease;
     }
-    .btn-soft:hover { background: var(--surface-soft); border-color: var(--accent); }
-    .btn-soft:active { transform: scale(0.98); }
+    .btn-soft:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .btn-soft:active { transform: translateY(2px); }
     .btn-soft.full { grid-column: 1 / -1; width: 100%; }
 
     .btn-primary {
       appearance: none;
-      background: var(--accent);
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
       color: #fff;
-      border: none;
-      border-radius: var(--radius-md);
-      min-height: 48px;
+      border: 2px solid #0369a1;
+      border-radius: 18px;
+      min-height: 50px;
       padding: 12px 18px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -367,10 +528,11 @@
       justify-content: center;
       gap: 8px;
       width: 100%;
-      transition: background 0.14s ease, transform 0.14s ease;
+      box-shadow: 0 5px 0 #0369a1;
+      transition: transform 0.12s ease;
     }
-    .btn-primary:hover { background: var(--accent-dark); }
-    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #0369a1; }
 
     /* ===== Sticky Top Bar Sub-Halaman ===== */
     .sub-topbar {
@@ -381,14 +543,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
+      border: 2px solid var(--line);
+      border-radius: 18px;
       padding: 6px 10px;
-      min-height: 52px;
-      box-shadow: var(--shadow-sm);
+      min-height: 54px;
+      box-shadow: 0 4px 0 rgba(14, 165, 233, 0.12);
     }
     .btn-back-nav {
       min-height:44px; touch-action:manipulation;
@@ -446,9 +608,10 @@
     .filter-bar {
       display: flex;
       gap: 6px;
-      padding: 4px;
-      background: #e6ede9;
-      border-radius: 12px;
+      padding: 5px;
+      background: #e0f2fe;
+      border: 1.5px solid #bae6fd;
+      border-radius: 16px;
       margin-bottom: 12px;
     }
     .filter-btn {
@@ -512,12 +675,13 @@
       gap: 8px;
     }
     .pod {
-      background: linear-gradient(180deg, #fffdf5, #fef3c7);
-      border: 1px solid var(--gold-line);
-      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #fffdf0, #fef08a);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
       padding: 12px 8px;
       text-align: center;
       cursor: pointer;
+      box-shadow: 0 4px 0 rgba(245, 158, 11, 0.22);
     }
     .pod b {
       display: block;
@@ -578,13 +742,16 @@
       height: 40px;
       flex-shrink: 0;
       border-radius: 50%;
-      background: linear-gradient(135deg, #0f766e, #0284c7);
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
       color: #fff;
-      font-size: 15px;
-      font-weight: 800;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(14, 165, 233, 0.24);
     }
     .murid-row .skor { font-weight: 800; color: var(--accent-dark); font-size: 14px; }
     .murid-row .skor.gold { color: var(--gold-ink); }
@@ -695,8 +862,23 @@
     }
     .jurnal-ro th.name-head { z-index: 15; background: var(--th-surah); color: var(--th-surah-ink); cursor: default; }
     .jurnal-ro th.mark-head { z-index: 14; min-width: 60px; background: var(--th-surah); color: var(--th-surah-ink); }
+    .jurnal-ro tr.ro-click-row { cursor: pointer; }
+    .jurnal-ro tr.ro-click-row:hover td { background: #f0f9ff; }
+    .jurnal-ro tr.ro-click-row:hover td.cell.good { background: #bbf7d0; }
+    .jurnal-ro tr.ro-click-row:hover td.cell.mid { background: #bae6fd; }
+    .jurnal-ro tr.ro-click-row:hover td.cell.bad { background: #fecaca; }
+    .jurnal-ro tr.ro-click-row:active td { background: #e0f2fe; }
     .jurnal-ro tr.mumtaz-row td.name-cell,
     .jurnal-ro tr.mumtaz-row td.num-cell { background: #fffbeb; }
+    .jurnal-ro tr.mumtaz-row:hover td.name-cell,
+    .jurnal-ro tr.mumtaz-row:hover td.num-cell { background: #fef3c7; }
+    .row-arrow {
+      margin-left: auto;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0ea5e9;
+      flex-shrink: 0;
+    }
     .student-name {
       display: flex;
       align-items: center;
@@ -781,27 +963,155 @@
     .legend-ro b.b { color: #b91c1c; }
     .legend-ro b.n { color: #475569; }
 
-    /* ===== Peta Juz 30 ===== */
-    .juz-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
+    /* ===== Pemilih Semester Ramah Anak (gaya #v295SemBar) ===== */
+    #v295SemBar {
+      position: relative !important;
+      top: auto !important;
+      z-index: 25 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      padding: 9px 12px !important;
+      margin-bottom: 11px !important;
+      background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 55%, #dcfce7 100%) !important;
+      border: 2px solid #7dd3fc !important;
+      border-radius: 20px !important;
+      box-shadow: 0 4px 0 rgba(14, 165, 233, 0.16) !important;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    @media (min-width: 520px) {
-      .juz-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #v295SemBar > span {
+      font-family: var(--font-display) !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      color: #0369a1 !important;
+      white-space: nowrap !important;
     }
-    @media (min-width: 768px) {
-      .juz-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
+    #v295SemPilih {
+      flex: 1 !important;
+      min-width: 0 !important;
+      min-height: 44px !important;
+      padding: 8px 12px !important;
+      border-radius: 14px !important;
+      border: 2px solid #38bdf8 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: var(--font-display) !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      box-shadow: 0 2px 0 rgba(14, 165, 233, 0.14) !important;
     }
-    .jz {
-      border-radius: 12px;
-      padding: 10px 4px;
-      text-align: center;
-      font-size: 11.5px;
-      font-weight: 800;
-      border: 1px solid transparent;
+    #v295SemPilih:focus-visible {
+      outline: 3px solid #f59e0b !important;
+      outline-offset: 2px !important;
     }
-    .jz span { display: block; font-size: 10.5px; font-weight: 700; margin-top: 2px; opacity: 0.92; }
+
+    /* ===== Animasi Ceria 60fps (transform & opacity saja) ===== */
+    .kid-bg-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .wrap { position: relative; z-index: 1; }
+    .bg-float {
+      position: absolute;
+      font-size: 18px;
+      opacity: 0.22;
+      will-change: transform, opacity;
+      animation: bgDrift 11s ease-in-out infinite;
+    }
+    .bg-float.f1 { top: 10%; left: 4%; animation-duration: 10s; animation-delay: 0s; }
+    .bg-float.f2 { top: 28%; right: 5%; font-size: 16px; animation-duration: 12s; animation-delay: 1.5s; }
+    .bg-float.f3 { top: 62%; left: 6%; font-size: 20px; animation-duration: 13s; animation-delay: 2.8s; }
+    .bg-float.f4 { top: 78%; right: 7%; font-size: 15px; animation-duration: 11s; animation-delay: 0.7s; }
+    .bg-float.f5 { top: 44%; right: 3%; font-size: 14px; animation-duration: 9.5s; animation-delay: 3.4s; }
+    .bg-float.f6 { top: 88%; left: 16%; font-size: 16px; animation-duration: 14s; animation-delay: 1.9s; }
+
+    .card { animation: popIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .pod {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .pod:nth-child(1) { animation-delay: 0.05s; }
+    .pod:nth-child(2) { animation-delay: 0.12s; }
+    .pod:nth-child(3) { animation-delay: 0.19s; }
+    .pod:hover { transform: translateY(-4px) scale(1.03); }
+    .pod:active { transform: translateY(2px) scale(0.97); }
+    .pod-medal { display: inline-block; animation: kidFloat 2.8s ease-in-out infinite; }
+    .murid-row {
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+    .murid-row:active { transform: scale(0.985); }
+    .crown-bounce {
+      display: inline-block;
+      animation: crownPulse 2.2s ease-in-out infinite;
+    }
+    .mumtaz-badge {
+      animation: badgeFloat 3.4s ease-in-out infinite;
+    }
+    .spark-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 16px;
+      line-height: 1;
+      will-change: transform, opacity;
+      animation: sparkFly 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes kidFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(2.5deg); }
+    }
+    @keyframes iconBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes iconWiggle {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-10deg) scale(1.1); }
+      55% { transform: rotate(9deg) scale(1.12); }
+      80% { transform: rotate(-4deg) scale(1.04); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.88) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.18) rotate(14deg); }
+    }
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-14px); }
+    }
+    @keyframes heroShimmer {
+      0%, 60% { transform: translateX(-160%) skewX(-18deg); }
+      100% { transform: translateX(300%) skewX(-18deg); }
+    }
+    @keyframes barSheen {
+      0% { transform: translateX(-100%); }
+      70%, 100% { transform: translateX(100%); }
+    }
+    @keyframes crownPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.18) rotate(-6deg); }
+    }
+    @keyframes badgeFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes bgDrift {
+      0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.16; }
+      50% { transform: translateY(-16px) rotate(12deg); opacity: 0.32; }
+    }
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.7) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--tx, 20px), var(--ty, -44px)) scale(1.15) rotate(140deg); }
+    }
 
     /* ===== Aspek Nilai ===== */
     .aspek-grid {
@@ -933,25 +1243,35 @@
       .jurnal-ro thead tr:nth-child(2) th,
       .jurnal-ro th.num-head,
       .jurnal-ro th.name-head { position: static !important; }
-      .juz-grid { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; }
+      .kid-bg-stars, .hero-deco, #v295SemBar { display: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
+      .kid-bg-stars { display: none !important; }
     }
   </style>
 </head>
 <body>
+  <!-- Hiasan langit ceria 60fps (hanya transform & opacity, non-interaktif) -->
+  <div class="kid-bg-stars no-print" aria-hidden="true">
+    <span class="bg-float f1">⭐</span>
+    <span class="bg-float f2">☁️</span>
+    <span class="bg-float f3">✨</span>
+    <span class="bg-float f4">🌙</span>
+    <span class="bg-float f5">💫</span>
+    <span class="bg-float f6">🌟</span>
+  </div>
   <!-- Halaman baca-saja untuk MURID & WALI KELAS (model Menu Tombol -> Halaman Penuh).
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah halaman.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info libur). -->
-  <script src="js/config.js?v=3.0.4"></script>
-  <script src="js/ummi-data.js?v=3.0.4"></script>
-  <script src="js/v295-semester.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.5"></script>
+  <script src="js/ummi-data.js?v=3.0.5"></script>
+  <script src="js/v295-semester.js?v=3.0.5"></script>
 
   <div class="wrap">
-    <div id="app"><div class="card" style="text-align:center;">Memuat data dari Cloud...</div></div>
-    <div class="foot">Jurnal Hafalan Pro &bull; Halaman murid &amp; wali kelas (baca-saja)</div>
+    <div id="app"><div class="card" style="text-align:center; font-weight:700; color:var(--accent-dark);">✨ Sebentar ya, sedang membuka buku hafalan...</div></div>
+    <div class="foot">🌟 Jurnal Hafalan Pro &bull; Semangat menghafal Al-Qur'an setiap hari!</div>
   </div>
 
   <script>
@@ -989,13 +1309,13 @@
     return out;
   }
 
-  const VALID_SUBVIEWS = ['hafalan', 'peta', 'nilai', 'catatan', 'kelas', 'murid'];
+  const VALID_SUBVIEWS = ['hafalan', 'nilai', 'catatan', 'kelas', 'murid'];
 
   // Variabel global dipertahankan untuk kompatibilitas js/config.js & js/v292-readonly.js
   let _state = null;
   let _role = null;          // 'murid' | 'walikelas'
   let _kode = null;          // Kode Jurnal (syncId)
-  let _view = 'home';        // 'home' | 'hafalan' | 'peta' | 'nilai' | 'catatan' | 'kelas' | 'murid'
+  let _view = 'home';        // 'home' | 'hafalan' | 'nilai' | 'catatan' | 'kelas' | 'murid'
   let _profilId = null;      // null = tampilan kelas; string id = tampilan profil murid
   let _filterStatus = 'semua'; // 'semua' | 'tuntas' | 'belum'
   let _searchMurid = '';
@@ -1095,6 +1415,13 @@
     return { text: 'Belum dinilai', cls: 'st-empty', done: false };
   }
   function warnaBar(p) { return p === 100 ? 'gold' : p >= 60 ? 'good' : p >= 30 ? 'warn' : 'danger'; }
+  function badgeSemangat(p) {
+    if (p === 100) return { text: '👑 MasyaAllah Juara!', cls: 'c-gold' };
+    if (p >= 75) return { text: '🌟 Keren Banget!', cls: 'c-green' };
+    if (p >= 40) return { text: '🚀 Terus Semangat!', cls: 'c-sky' };
+    if (p > 0) return { text: '💪 Ayo Maju Terus!', cls: 'c-peach' };
+    return { text: '🌱 Yuk Mulai!', cls: 'c-lav' };
+  }
   function hitungPersenMurid(st, muridId, best) {
     const totalKolom = (st.surahs || []).reduce((a, s) => a + (s.ranges || []).length, 0);
     let tuntas = 0;
@@ -1174,14 +1501,45 @@
     return `<span class="${cls ? cls + ' avatar-inisial-sm' : 'avatar-inisial-sm'}">${esc((murid.name || '?')[0].toUpperCase())}</span>`;
   }
 
+  // ===== Efek Bintang Kilau Ringan (tanpa canvas loop) =====
+  function spawnSparkleBurst(x, y) {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const icons = ['⭐', '✨', '🌟', '💫', '🎉'];
+      const cx = (typeof x === 'number' && x > 0) ? x : (window.innerWidth / 2);
+      const cy = (typeof y === 'number' && y > 0) ? y : (window.innerHeight * 0.35);
+      for (let i = 0; i < 7; i++) {
+        const el = document.createElement('span');
+        el.className = 'spark-particle';
+        el.textContent = icons[i % icons.length];
+        const angle = (Math.PI * 2 * i) / 7 + (Math.random() * 0.45);
+        const dist = 34 + Math.random() * 44;
+        el.style.left = (cx - 8) + 'px';
+        el.style.top = (cy - 8) + 'px';
+        el.style.setProperty('--tx', Math.round(Math.cos(angle) * dist) + 'px');
+        el.style.setProperty('--ty', Math.round(Math.sin(angle) * dist - 14) + 'px');
+        document.body.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 850);
+      }
+    } catch (e) {}
+  }
+  function heroDecoHTML() {
+    return '<div class="hero-deco" aria-hidden="true"><span class="deco-star s1">✦</span><span class="deco-star s2">★</span><span class="deco-star s3">✨</span><span class="deco-cloud">☁</span></div>';
+  }
+  document.addEventListener('pointerdown', function (e) {
+    const tgt = e.target && e.target.closest ? e.target.closest('.menu-tile, .pod, .btn-primary') : null;
+    if (tgt) spawnSparkleBurst(e.clientX, e.clientY);
+  }, { passive: true });
+
   // ===== Reusable Components =====
   function subTopbarHTML(title, showPrintBtn) {
+    const allowPrint = !!showPrintBtn && _role !== 'murid';
     return `
       <div class="sub-topbar no-print">
         <button type="button" class="btn-back-nav" onclick="goBack()">← Kembali</button>
         <div class="sub-topbar-title">${esc(title)}</div>
         <div class="sub-topbar-spacer">
-          ${showPrintBtn ? '<button type="button" class="btn-icon-top" title="Cetak / Simpan PDF" onclick="window.print()">🖨️</button>' : ''}
+          ${allowPrint ? '<button type="button" class="btn-icon-top" title="Cetak / Simpan PDF" onclick="window.print()">🖨️</button>' : ''}
         </div>
       </div>
     `;
@@ -1235,12 +1593,13 @@
         return `<td class="cell${cls}"><span class="mark">${simbolPendek(v) || '&middot;'}</span></td>`;
       }).join('')).join('');
       return `
-        <tr class="${isMumtaz ? 'mumtaz-row' : ''}">
+        <tr class="ro-click-row ${isMumtaz ? 'mumtaz-row' : ''}" onclick="bukaProfil('${esc(m.id)}')">
           <td class="num-cell tabular">${i + 1}</td>
-          <td class="name-cell ${isMumtaz ? 'mumtaz' : ''}" onclick="bukaProfil('${esc(m.id)}')">
+          <td class="name-cell ${isMumtaz ? 'mumtaz' : ''}" role="button" tabindex="0" aria-label="Lihat profil ${esc(m.name)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaProfil('${esc(m.id)}');}">
             <div class="student-name">
               ${avatarMuridHTML(st, m, cms)}
-              <span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '👑 ' : ''}${esc(displayName)}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis;">${isMumtaz ? '<span class="crown-bounce">👑</span> ' : ''}${esc(displayName)}</span>
+              <span class="row-arrow" aria-hidden="true">›</span>
             </div>
             <div class="subtext">
               <span class="att-badge att-${att}">${att}</span>
@@ -1320,55 +1679,6 @@
     if (fm === 'tuntas') return '<div class="empty-state">Belum ada blok yang tuntas. Tetap semangat belajar ya!</div>';
     if (fm === 'belum') return '<div class="empty-state">MasyaAllah, semua blok hafalan sudah tuntas 100%!</div>';
     return '<div class="empty-state">Belum ada target surah pada kelas ini.</div>';
-  }
-
-  function petaJuzGridHTML(st, best, muridId) {
-    if (typeof UMMI_JUZ_DATA === 'undefined') {
-      return '<div class="empty-state">Data Peta Juz 30 belum tersedia.</div>';
-    }
-    const items = [];
-    for (let jz = 1; jz <= 30; jz++) {
-      let done = 0, total = 0;
-      (UMMI_JUZ_DATA[jz] || []).forEach(entry => {
-        const s = (st.surahs || []).find(x => x.name === entry.name);
-        (entry.ranges || []).forEach(r => {
-          total++;
-          if (s) {
-            const ri = (s.ranges || []).indexOf(r);
-            if (ri >= 0) {
-              if (muridId) {
-                const v = best[muridId + '_' + s.id + '_' + ri];
-                if (v === 'good' || v === 'mid') done++;
-              } else {
-                const stList = st.students || [];
-                const tuntasCount = stList.filter(m => {
-                  const v = best[m.id + '_' + s.id + '_' + ri];
-                  return v === 'good' || v === 'mid';
-                }).length;
-                if (stList.length && tuntasCount === stList.length) done++;
-              }
-            }
-          }
-        });
-      });
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      let bg = '#eef2f0', ink = '#334155', bd = '#dde5e1';
-      if (pct === 100) { bg = '#d97706'; ink = '#ffffff'; bd = '#b45309'; }
-      else if (pct >= 60) { bg = '#15803d'; ink = '#ffffff'; bd = '#166534'; }
-      else if (pct >= 30) { bg = '#ca8a04'; ink = '#ffffff'; bd = '#a16207'; }
-      else if (pct > 0) { bg = '#ea580c'; ink = '#ffffff'; bd = '#c2410c'; }
-      items.push(`<div class="jz tabular" style="background:${bg}; color:${ink}; border-color:${bd};">Juz ${jz}<span>${pct}%</span></div>`);
-    }
-    return `
-      <div class="juz-grid">${items.join('')}</div>
-      <div class="legend-ro" style="margin-top:12px;">
-        <span><b style="color:#b45309;">■</b> 100% Tuntas</span>
-        <span><b style="color:#15803d;">■</b> 60–99%</span>
-        <span><b style="color:#a16207;">■</b> 30–59%</span>
-        <span><b style="color:#c2410c;">■</b> 1–29%</span>
-        <span><b style="color:#64748b;">■</b> Belum dimulai</span>
-      </div>
-    `;
   }
 
   function hitungAspek(st, muridId) {
@@ -1498,34 +1808,35 @@
     const r = _role || localStorage.getItem('lh_role') || 'murid';
     document.getElementById('app').innerHTML = `
       <div class="home-hero">
+        ${heroDecoHTML()}
         <div class="hero-top">
-          <div class="hero-emblem">📖</div>
+          <div class="hero-emblem">🌟</div>
           <div class="hero-info">
-            <h1 class="hero-title">Hasil Hafalan Al-Qur'an</h1>
-            <div class="hero-sub">Halaman baca-saja untuk murid &amp; wali kelas</div>
+            <h1 class="hero-title">Halo, Pejuang Al-Qur'an!</h1>
+            <div class="hero-sub">Yuk intip bintang &amp; progres hafalanmu ✨</div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <b class="tag">Saya masuk sebagai</b>
+        <b class="tag">🎮 Aku mau masuk sebagai...</b>
         <button type="button" class="role-btn ${r === 'murid' ? 'aktif' : ''}" onclick="pilihPeran('murid')">
-          <b>Murid</b>
-          <small>Lihat capaian kelas &amp; profil hafalan sebagai penyemangat belajar dari rumah.</small>
+          <b>🧒 Murid Hebat</b>
+          <small>Lihat tabel kelas lengkap, bintang hafalan, dan profil seruku!</small>
         </button>
         <button type="button" class="role-btn ${r === 'walikelas' ? 'aktif' : ''}" onclick="pilihPeran('walikelas')">
-          <b>Wali Kelas</b>
-          <small>Pantau rata-rata kelas, kehadiran, murid menonjol &amp; yang perlu pendampingan.</small>
+          <b>👩‍🏫 Wali Kelas</b>
+          <small>Pantau perkembangan kelas, kehadiran, apresiasi juara &amp; pendampingan.</small>
         </button>
         ${pesan ? `<div style="color:#b91c1c; font-size:12.5px; font-weight:700; margin-top:6px;">${esc(pesan)}</div>` : ''}
       </div>
 
       <div class="card">
-        <b class="tag">Masukkan Kode Jurnal dari Guru</b>
-        <p class="muted-note">Kode Jurnal dibagikan guru pembimbing lewat WhatsApp (contoh: <b>SKB01-A1B2</b>).</p>
+        <b class="tag">🔑 Masukkan Kode Kelas dari Guru</b>
+        <p class="muted-note">Tanyakan kode jurnal ke ustadz/ustadzah ya (contoh: <b>SKB01-A1B2</b>).</p>
         <input type="text" id="inpKode" class="pilih" style="text-transform:uppercase; font-weight:800; letter-spacing:1px;"
-          placeholder="Kode Jurnal..." value="${esc(tersimpanKode)}" autocomplete="off">
-        <button type="button" class="btn-primary" style="margin-top:12px;" onclick="mulaiDariInput()">Lihat Hasil Hafalan</button>
+          placeholder="Ketik Kode Kelas..." value="${esc(tersimpanKode)}" autocomplete="off">
+        <button type="button" class="btn-primary" style="margin-top:12px;" onclick="mulaiDariInput()">🚀 Yuk Lihat Hafalan!</button>
       </div>
     `;
   }
@@ -1569,91 +1880,104 @@
     const allMumtaz = skor.length > 0 && mumtazCount === skor.length;
     const lastS = surahTerakhir(st, null, best);
 
+    const bdg = badgeSemangat(rata);
     const gridHTML = (_role === 'walikelas') ? `
       <div class="menu-grid screen-only">
         <button type="button" class="menu-tile" onclick="navPush('kelas', null)">
-          <span class="tile-icon t-green">📈</span>
-          <span class="tile-text"><b>Perkembangan</b><small>Podium &amp; kehadiran</small></span>
+          <span class="tile-icon t-green">🏆</span>
+          <span class="tile-text"><b>Papan Juara</b><small>Podium &amp; kehadiran</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('hafalan', null)">
-          <span class="tile-icon t-blue">📋</span>
-          <span class="tile-text"><b>Daftar Hafalan</b><small>Tabel &amp; filter</small></span>
+          <span class="tile-icon t-blue">📊</span>
+          <span class="tile-text"><b>Tabel Kelas</b><small>Tabel penuh &amp; saringan</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('murid', null)">
-          <span class="tile-icon t-orange">👥</span>
-          <span class="tile-text"><b>Daftar Murid</b><small>Profil tiap murid</small></span>
+          <span class="tile-icon t-orange">🧒</span>
+          <span class="tile-text"><b>Teman Kelas</b><small>Profil tiap murid</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('catatan', null)">
           <span class="tile-icon t-gold">🖨️</span>
-          <span class="tile-text"><b>Catatan &amp; Cetak</b><small>Info libur &amp; PDF</small></span>
+          <span class="tile-text"><b>Info &amp; Cetak</b><small>Hari libur &amp; PDF</small></span>
         </button>
       </div>
       <div class="home-actions screen-only">
-        <button type="button" class="btn-soft" onclick="navPush('peta', null)">🗺️ Peta Juz 30</button>
-        <button type="button" class="btn-soft" onclick="navPush('nilai', null)">⭐ Nilai &amp; Ekstra</button>
-        <button type="button" class="btn-soft full" onclick="gantiPeran()">🔄 Ganti Peran / Kode</button>
+        <button type="button" class="btn-soft" onclick="navPush('nilai', null)">⭐ Bintang &amp; Ekstra</button>
+        <button type="button" class="btn-soft" onclick="gantiPeran()">🔄 Ganti Peran / Kode</button>
       </div>
     ` : `
       <div class="menu-grid screen-only">
         <button type="button" class="menu-tile" onclick="navPush('hafalan', null)">
-          <span class="tile-icon t-blue">📋</span>
-          <span class="tile-text"><b>Daftar Hafalan</b><small>Tabel &amp; filter</small></span>
+          <span class="tile-icon t-blue">📊</span>
+          <span class="tile-text"><b>Tabel Kelas</b><small>Ketuk nama lihat profil!</small></span>
         </button>
-        <button type="button" class="menu-tile" onclick="navPush('peta', null)">
-          <span class="tile-icon t-green">🗺️</span>
-          <span class="tile-text"><b>Peta Juz 30</b><small>Progres per juz</small></span>
+        <button type="button" class="menu-tile" onclick="navPush('murid', null)">
+          <span class="tile-icon t-green">🧒</span>
+          <span class="tile-text"><b>Cari Namaku</b><small>Buka profil seruku</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('nilai', null)">
           <span class="tile-icon t-orange">⭐</span>
-          <span class="tile-text"><b>Nilai &amp; Ekstra</b><small>Aspek &amp; ekstra</small></span>
+          <span class="tile-text"><b>Bintang &amp; Ekstra</b><small>Nilai &amp; bonus seru</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('catatan', null)">
-          <span class="tile-icon t-gold">🖨️</span>
-          <span class="tile-text"><b>Catatan &amp; Cetak</b><small>Info libur &amp; PDF</small></span>
+          <span class="tile-icon t-gold">🎉</span>
+          <span class="tile-text"><b>Info &amp; Libur</b><small>Jadwal libur &amp; info</small></span>
         </button>
       </div>
       <div class="home-actions screen-only">
-        <button type="button" class="btn-soft" onclick="navPush('murid', null)">👥 Daftar Murid</button>
-        <button type="button" class="btn-soft" onclick="gantiPeran()">🔄 Ganti Peran</button>
+        <button type="button" class="btn-soft full" onclick="gantiPeran()">🔄 Ganti Peran</button>
       </div>
     `;
 
-    // Bagian print-only agar saat cetak dari Home tetap lengkap seluruh isi
-    const printAllHTML = `
+    // Bagian print-only hanya untuk Wali Kelas (murid tidak memakai fitur cetak)
+    const printAllHTML = (_role === 'walikelas') ? `
       <div class="print-only">
         <div class="card"><b class="tag">Tabel Capaian Kelas ${esc(st.kelas || '-')}</b>${tabelPenuhHTML(st, 'semua')}</div>
-        <div class="card"><b class="tag">Peta Juz 30 Kelas</b>${petaJuzGridHTML(st, best, null)}</div>
         <div class="card"><b class="tag">Rerata Nilai 4 Aspek</b>${aspekSectionHTML(st, null)}</div>
         <div class="card"><b class="tag">Setoran Ekstra Kelas</b>${setoranEkstraKelasHTML(st)}</div>
       </div>
-    `;
+    ` : '';
 
     return `
-      ${kopPrintHTML(st, (_role === 'murid' ? 'HASIL HAFALAN KELAS — MURID' : 'PERKEMBANGAN KELAS — WALI KELAS') + ' • ' + (st.kelas || '-'))}
+      ${_role === 'walikelas' ? kopPrintHTML(st, 'PERKEMBANGAN KELAS — WALI KELAS • ' + (st.kelas || '-')) : ''}
       <div class="home-hero">
+        ${heroDecoHTML()}
         <div class="hero-top">
-          ${cms.logo ? `<img class="hero-logo" src="${cms.logo}" alt="Logo sekolah">` : '<div class="hero-emblem">📖</div>'}
+          ${cms.logo ? `<img class="hero-logo" src="${cms.logo}" alt="Logo sekolah">` : '<div class="hero-emblem">🌟</div>'}
           <div class="hero-info">
             <h1 class="hero-title">${esc(st.kelas ? ('Kelas ' + st.kelas) : (st.sekolah || 'Kelas'))}</h1>
-            <div class="hero-sub">${esc(st.sekolah || '-')} &middot; Guru: ${esc(st.guru || '-')}</div>
+            <div class="hero-sub">${esc(st.sekolah || '-')} &middot; Ustadz/ah: ${esc(st.guru || '-')}</div>
           </div>
         </div>
 
         <div class="hero-progress-wrap">
           <div class="hero-pct-row">
-            <span class="hero-pct-label">Rata-rata kelas (${skor.length} murid)</span>
+            <span class="hero-pct-label">✨ Semangat Kelas (${skor.length} murid)</span>
             <span class="hero-pct-val tabular ${allMumtaz ? 'is-gold' : ''}">${rata}%</span>
           </div>
           <div class="bar-outer"><div class="bar-inner ${warnaBar(rata)}" style="width:${rata}%;"></div></div>
-          ${allMumtaz ? '<div class="mumtaz-badge">👑 Mumtaz 100% Emas</div>' : (mumtazCount > 0 ? `<div class="mumtaz-badge">👑 ${mumtazCount} murid tuntas 100%</div>` : '')}
-          <div class="hero-last-line">Surah terakhir: <b>${esc(lastS)}</b></div>
+          <div>
+            <span class="kid-chip ${bdg.cls}">${bdg.text}</span>
+            ${allMumtaz ? '<span class="mumtaz-badge"><span class="crown-bounce">👑</span> Semua Juara 100%!</span>' : (mumtazCount > 0 ? `<span class="mumtaz-badge">🏆 ${mumtazCount} murid juara 100%</span>` : '')}
+          </div>
+          <div class="hero-last-line">📖 Surah terbaru: <b>${esc(lastS)}</b></div>
         </div>
       </div>
 
-      <section class="family-note screen-only"><b>Memahami hasil kelas</b>
-      <p>Persentase menunjukkan rata-rata bagian hafalan yang sudah dinilai Lancar atau Baik. Pilih menu di bawah untuk melihat rinciannya.</p>
-      <small>${st.updatedAt?'Data jurnal · '+esc(new Date(st.updatedAt).toLocaleString('id-ID')):''}</small></section>
+      <section class="family-note screen-only">
+        <b>${_role === 'walikelas' ? '💡 Info untuk Wali Kelas' : '🌈 MasyaAllah, semangat terus menghafal ya!'}</b>
+        <p>${_role === 'walikelas'
+          ? 'Persentase menunjukkan rata-rata bagian hafalan yang sudah Lancar atau Baik. Yuk pilih kartu warna-warni di bawah!'
+          : 'Sedikit demi sedikit, lama-lama jadi Hafizh Al-Qur\'an! Ketuk "Tabel Kelas" untuk lihat semua teman &amp; buka profil serunya! 😊'}</p>
+        <small>${st.updatedAt ? '🕒 Terakhir diperbarui guru: ' + esc(new Date(st.updatedAt).toLocaleString('id-ID')) : ''}</small>
+      </section>
       ${gridHTML}
+      ${_role === 'murid' ? `
+        <div class="card screen-only">
+          <b class="tag">📊 Tabel Kelas Lengkap</b>
+          <div class="muted-note" style="margin-bottom:10px;">Geser tabel ke samping untuk lihat semua surah. <b>Ketuk nama temanmu</b> untuk membuka profil &amp; bintangnya!</div>
+          ${tabelPenuhHTML(st, 'semua')}
+        </div>
+      ` : ''}
       ${printAllHTML}
     `;
   }
@@ -1690,7 +2014,7 @@
         <div class="podium">
           ${top3.map((x, i) => `
             <div class="pod" onclick="bukaProfil('${esc(x.murid.id)}')">
-              <div style="font-size:22px;">${['🥇','🥈','🥉'][i]}</div>
+              <div class="pod-medal" style="font-size:24px; animation-delay:${i * 0.45}s;">${['🥇','🥈','🥉'][i]}</div>
               <b>${esc(x.murid.name)}</b>
               <small class="tabular">${x.pct}%</small>
             </div>
@@ -1720,11 +2044,11 @@
             <div class="stat-box is-warn"><b class="tabular">${bimbingan.length}</b><small>Perlu Bimbingan &lt; 50%</small></div>
           </div>
         </div>
-        <div class="card"><b class="tag">Apresiasi Tertinggi</b>${podiumHTML}</div>
+        <div class="card"><b class="tag">🏆 Papan Juara Kelas</b>${podiumHTML}</div>
         ${bimbingan.length ? `
-          <div class="card" style="background:#fef2f2; border-color:#fecaca;">
-            <b class="tag" style="color:#991b1b;">Perlu Dibimbing Lebih (&lt; 50%)</b>
-            ${bimbingan.map(x => `<div style="padding:6px 0; border-bottom:1px dashed #fecaca; font-size:13px; display:flex; justify-content:space-between; cursor:pointer;" onclick="bukaProfil('${esc(x.murid.id)}')"><span>${esc(x.murid.name)}</span><b class="tabular" style="color:#991b1b;">${x.pct}%</b></div>`).join('')}
+          <div class="card" style="background:#fff7ed; border-color:#fdba74;">
+            <b class="tag" style="color:#c2410c;">🤝 Ayo Kita Dampingi Bersama (&lt; 50%)</b>
+            ${bimbingan.map(x => `<div style="padding:7px 2px; border-bottom:1px dashed #fdba74; font-size:13px; display:flex; justify-content:space-between; cursor:pointer;" onclick="bukaProfil('${esc(x.murid.id)}')"><span>${esc(x.murid.name)}</span><b class="tabular" style="color:#c2410c;">${x.pct}%</b></div>`).join('')}
           </div>
         ` : ''}
         <div class="card">
@@ -1750,22 +2074,10 @@
       `;
     }
 
-    if (view === 'peta') {
-      return `
-        ${subTopbarHTML('Peta Juz 30 Kelas', true)}
-        ${kopPrintHTML(st, 'PETA JUZ 30 KELAS ' + (st.kelas || '-'))}
-        <div class="card">
-          <b class="tag">Progres Ketuntasan Bersama Per Juz</b>
-          <p class="muted-note" style="margin-bottom:12px;">Menampilkan persentase blok pada tiap juz yang telah dituntaskan seluruh kelas.</p>
-          ${petaJuzGridHTML(st, best, null)}
-        </div>
-      `;
-    }
-
     if (view === 'nilai') {
       return `
         ${subTopbarHTML('Nilai & Setoran Ekstra', true)}
-        ${kopPrintHTML(st, 'NILAI 4 ASPEK & EKSTRA KELAS ' + (st.kelas || '-'))}
+        ${_role === 'walikelas' ? kopPrintHTML(st, 'NILAI 4 ASPEK & EKSTRA KELAS ' + (st.kelas || '-')) : ''}
         <div class="card">
           <b class="tag">Rerata Penilaian 4 Aspek Kelas</b>
           ${aspekSectionHTML(st, null)}
@@ -1779,13 +2091,23 @@
 
     // view === 'catatan'
     return `
-      ${subTopbarHTML('Catatan & Cetak', true)}
-      ${kopPrintHTML(st, 'CATATAN & INFORMASI KELAS ' + (st.kelas || '-'))}
+      ${subTopbarHTML(_role === 'murid' ? 'Info & Jadwal Libur' : 'Catatan & Cetak', true)}
+      ${_role === 'walikelas' ? kopPrintHTML(st, 'CATATAN & INFORMASI KELAS ' + (st.kelas || '-')) : ''}
+      ${_role === 'walikelas' ? `
       <div class="card">
         <b class="tag">Cetak / Simpan Laporan PDF</b>
-        <p class="muted-note" style="margin-bottom:12px;">Unduh atau cetak seluruh capaian kelas lengkap beserta tabel hafalan, peta juz, nilai, dan informasi hari libur.</p>
+        <p class="muted-note" style="margin-bottom:12px;">Unduh atau cetak seluruh capaian kelas lengkap beserta tabel hafalan, nilai, dan informasi hari libur.</p>
         <button type="button" class="btn-primary no-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
       </div>
+      ` : `
+      <div class="family-note" style="margin-top:12px;">
+        <b>🎉 Semangat Belajar Setiap Hari!</b>
+        <p>Di bawah ini ada info jadwal libur kelas dan kapan terakhir kali ustadz/ustadzah memperbarui nilai. Yuk intip juga tabel kelas lengkap!</p>
+      </div>
+      <div style="margin-top:12px;">
+        <button type="button" class="btn-primary" onclick="navPush('hafalan', null)">📊 Buka Tabel Kelas Lengkap</button>
+      </div>
+      `}
       <div class="card">
         <b class="tag">Informasi Jurnal</b>
         <div class="meta-line" style="font-size:13px; color:var(--ink);">
@@ -1813,55 +2135,59 @@
       ? `<img style="width:58px; height:58px; border-radius:50%; object-fit:cover; border:2.5px solid ${isMumtaz ? '#d97706' : '#0f766e'};" src="${esc(srcA)}" alt="Foto ${esc(murid.name)}" onerror="this.outerHTML='<div class=&quot;inisial-sm&quot; style=&quot;width:58px; height:58px; font-size:22px;&quot;>${esc((murid.name || '?')[0].toUpperCase())}</div>'">`
       : `<div class="inisial-sm" style="width:58px; height:58px; font-size:22px;">${esc((murid.name || '?')[0].toUpperCase())}</div>`;
 
-    const printAllHTML = `
+    const printAllHTML = (_role === 'walikelas') ? `
       <div class="print-only">
         <div class="card"><b class="tag">Daftar Hafalan Per Surah</b>${rincianSurahMuridHTML(st, murid, best, 'semua')}</div>
-        <div class="card"><b class="tag">Peta Juz 30</b>${petaJuzGridHTML(st, best, murid.id)}</div>
         <div class="card"><b class="tag">Rerata Nilai 4 Aspek</b>${aspekSectionHTML(st, murid.id)}</div>
         <div class="card"><b class="tag">Setoran Ekstra Luar Target</b>${setoranEkstraMuridHTML(murid)}</div>
         ${murid.notes ? `<div class="card"><b class="tag">Catatan Guru</b><div style="font-size:13px; white-space:pre-wrap;">${esc(murid.notes)}</div></div>` : ''}
       </div>
-    `;
+    ` : '';
 
+    const bdgMurid = badgeSemangat(h.pct);
     return `
-      ${subTopbarHTML('Profil Murid', true)}
-      ${kopPrintHTML(st, 'PROFIL HAFALAN: ' + murid.name + ' • ' + (st.kelas || '-'))}
+      ${subTopbarHTML('Profil Hafalanku', true)}
+      ${_role === 'walikelas' ? kopPrintHTML(st, 'PROFIL HAFALAN: ' + murid.name + ' • ' + (st.kelas || '-')) : ''}
       <div class="home-hero card" style="margin-top:12px;">
+        ${heroDecoHTML()}
         <div class="hero-top">
           <div class="hero-avatar-wrap">${avatarHTML}</div>
           <div class="hero-info">
             <h1 class="hero-title">${esc(murid.name)}</h1>
-            <div class="hero-sub">Kelas ${esc(st.kelas || '-')} &middot; Hadir ${att.H} hari</div>
+            <div class="hero-sub">Kelas ${esc(st.kelas || '-')} &middot; Hadir ${att.H} hari 😊</div>
           </div>
         </div>
 
         <div class="hero-progress-wrap">
           <div class="hero-pct-row">
-            <span class="hero-pct-label tabular">Tuntas ${h.tuntas} dari ${h.total} blok</span>
+            <span class="hero-pct-label tabular">⭐ Tuntas ${h.tuntas} dari ${h.total} blok</span>
             <span class="hero-pct-val tabular ${isMumtaz ? 'is-gold' : ''}">${h.pct}%</span>
           </div>
           <div class="bar-outer"><div class="bar-inner ${warnaBar(h.pct)}" style="width:${h.pct}%;"></div></div>
-          ${isMumtaz ? '<div class="mumtaz-badge">👑 Mumtaz 100% Emas</div>' : ''}
-          <div class="hero-last-line">Surah terakhir: <b>${esc(lastS)}</b></div>
+          <div>
+            <span class="kid-chip ${bdgMurid.cls}">${bdgMurid.text}</span>
+            ${isMumtaz ? '<span class="mumtaz-badge"><span class="crown-bounce">👑</span> Mumtaz 100% Emas!</span>' : ''}
+          </div>
+          <div class="hero-last-line">📖 Surah terbaru: <b>${esc(lastS)}</b></div>
         </div>
       </div>
 
       <div class="menu-grid screen-only">
         <button type="button" class="menu-tile" onclick="navPush('hafalan', '${esc(murid.id)}')">
-          <span class="tile-icon t-blue">📋</span>
-          <span class="tile-text"><b>Daftar Hafalan</b><small>Surah &amp; filter blok</small></span>
+          <span class="tile-icon t-blue">📚</span>
+          <span class="tile-text"><b>Surah &amp; Ayatku</b><small>Progres hafalanku</small></span>
         </button>
-        <button type="button" class="menu-tile" onclick="navPush('peta', '${esc(murid.id)}')">
-          <span class="tile-icon t-green">🗺️</span>
-          <span class="tile-text"><b>Peta Juz 30</b><small>30 kotak juz</small></span>
+        <button type="button" class="menu-tile" onclick="navPush('hafalan', null)">
+          <span class="tile-icon t-green">📊</span>
+          <span class="tile-text"><b>Tabel Kelasku</b><small>Lihat semua teman</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('nilai', '${esc(murid.id)}')">
           <span class="tile-icon t-orange">⭐</span>
-          <span class="tile-text"><b>Nilai &amp; Ekstra</b><small>4 aspek &amp; ekstra</small></span>
+          <span class="tile-text"><b>Bintang &amp; Ekstra</b><small>Nilai &amp; bonus seru</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('catatan', '${esc(murid.id)}')">
-          <span class="tile-icon t-gold">🖨️</span>
-          <span class="tile-text"><b>Catatan &amp; Cetak</b><small>Catatan &amp; rapor</small></span>
+          <span class="tile-icon t-gold">${_role === 'murid' ? '💌' : '🖨️'}</span>
+          <span class="tile-text"><b>${_role === 'murid' ? 'Pesan Guru' : 'Catatan &amp; Cetak'}</b><small>${_role === 'murid' ? 'Kehadiran &amp; pesan' : 'Pesan guru &amp; rapor'}</small></span>
         </button>
       </div>
       ${printAllHTML}
@@ -1892,21 +2218,10 @@
       `;
     }
 
-    if (view === 'peta') {
-      return `
-        ${subTopbarHTML('Peta Juz 30 · ' + murid.name, true)}
-        ${kopPrintHTML(st, 'PETA JUZ 30: ' + murid.name)}
-        <div class="card">
-          <b class="tag">Progres Per Juz</b>
-          ${petaJuzGridHTML(st, best, murid.id)}
-        </div>
-      `;
-    }
-
     if (view === 'nilai') {
       return `
         ${subTopbarHTML('Nilai & Ekstra · ' + murid.name, true)}
-        ${kopPrintHTML(st, 'NILAI & EKSTRA: ' + murid.name)}
+        ${_role === 'walikelas' ? kopPrintHTML(st, 'NILAI & EKSTRA: ' + murid.name) : ''}
         <div class="card">
           <b class="tag">Rerata Penilaian 4 Aspek</b>
           ${aspekSectionHTML(st, murid.id)}
@@ -1924,10 +2239,10 @@
     }).sort();
 
     return `
-      ${subTopbarHTML('Catatan & Cetak', true)}
-      ${kopPrintHTML(st, 'CATATAN & RAPOR: ' + murid.name)}
+      ${subTopbarHTML(_role === 'murid' ? 'Pesan Guru & Hadir' : 'Catatan & Cetak', true)}
+      ${_role === 'walikelas' ? kopPrintHTML(st, 'CATATAN & RAPOR: ' + murid.name) : ''}
       <div class="card">
-        <b class="tag">Catatan Guru</b>
+        <b class="tag">💌 Catatan Guru</b>
         ${murid.notes ? `<div style="font-size:13.5px; line-height:1.65; white-space:pre-wrap;">${esc(murid.notes)}</div>` : '<div class="empty-state" style="padding:10px 0;">Belum ada catatan khusus dari guru.</div>'}
       </div>
       <div class="card">
@@ -1943,11 +2258,17 @@
           ${dates.slice(-14).reverse().map(d => tglPendek(d)).join(' · ') || '—'}
         </div>
       </div>
+      ${_role === 'walikelas' ? `
       <div class="card">
         <b class="tag">Cetak / Simpan PDF Rapor</b>
         <p class="muted-note" style="margin-bottom:12px;">Terakhir diperbarui guru: <b>${formatWaktuUpdate(st)}</b>.</p>
         <button type="button" class="btn-primary no-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
       </div>
+      ` : `
+      <div style="margin-top:12px;">
+        <button type="button" class="btn-primary" onclick="navPush('hafalan', null)">📊 Lihat Tabel Kelasku</button>
+      </div>
+      `}
     `;
   }
 
@@ -1979,6 +2300,15 @@
 
     app.innerHTML = html;
     if (kalNode) app.appendChild(kalNode);
+    if (_profilId && _view === 'home') {
+      const m = (stV.students || []).find(x => String(x.id) === String(_profilId));
+      if (m) {
+        const hh = hitungPersenMurid(stV, m.id, nilaiTerbaik(stV));
+        if (hh.total > 0 && hh.pct === 100) {
+          setTimeout(() => spawnSparkleBurst(window.innerWidth / 2, 160), 160);
+        }
+      }
+    }
   }
 
   async function bootstrap() {

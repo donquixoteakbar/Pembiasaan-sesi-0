@@ -2500,7 +2500,8 @@ td.pct-cell .pct-text {
 }
 
 .nav-ico {
-  font-size: 17px;
+  font-size: 20px;
+  line-height: 1.05;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2610,4 +2611,902 @@ svg.nav-ico {
   background: var(--paper2);
   color: var(--ink);
 }
+
+/* ========================================================= */
+/* v3.0.5: MENU LIPAT RAPI, UNDO/REDO MELAYANG & MUSHAF 15   */
+/* ========================================================= */
+
+/* --- 1. Menu lipat atas super rapi & hemat tempat --- */
+.menu-compact-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolbar-actions-3 {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) auto auto;
+  gap: 6px;
+  flex-wrap: nowrap !important;
+}
+
+.toolbar-actions-3 .quick-sort-sel {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+}
+
+.toolbar-quick-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.toolbar-quick-pair .btn-random-mini {
+  width: 100%;
+  justify-content: center;
+}
+
+.btn-random-mini.btn-absensi-mini {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+  box-shadow: none;
+}
+
+.btn-random-mini.btn-quran-mini {
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+  box-shadow: none;
+}
+
+/* Bar Room 1 baris rapi (tanpa wrap 2 lantai) */
+#toolbarCollapsiblePanel .v295-guru-sem-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper2);
+  align-items: stretch;
+}
+
+#toolbarCollapsiblePanel .v295-guru-sem-bar .v295-gsb-lbl {
+  display: none;
+}
+
+#toolbarCollapsiblePanel .v295-guru-sem-bar .v295-btn-mode {
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+#toolbarCollapsiblePanel .v295-guru-sem-bar .v295-btn-mode.aktif {
+  background: var(--card);
+  border-color: var(--green);
+  color: var(--th-surah-ink);
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.14);
+}
+
+/* Strip rekap libur kompak 1 baris di bawah tombol */
+#toolbarCollapsiblePanel .v292-strip-menu {
+  padding: 5px 9px !important;
+  border: none !important;
+  border-top: 1px dashed var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 10.5px !important;
+  color: var(--muted);
+}
+
+#toolbarCollapsiblePanel .v292-strip-menu .v292-chip {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+@media (min-width: 760px) {
+  .menu-compact-grid {
+    display: grid;
+    grid-template-columns: minmax(210px, 1.2fr) minmax(250px, 1.15fr) minmax(240px, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar-actions-3 .quick-sort-sel,
+  .menu-compact-grid .quick-search-inp,
+  .menu-compact-grid .btn-random-mini {
+    height: 36px;
+  }
+}
+
+/* --- 2. Tombol Undo & Redo Melayang (Draggable) --- */
+.fab-undo-redo {
+  position: fixed;
+  right: 12px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fab-undo-redo.hidden-fab {
+  display: none !important;
+}
+
+.fab-undo-redo.is-dragging {
+  opacity: 0.88;
+  transform: scale(1.04);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.36);
+}
+
+.fab-ur-btn {
+  min-width: 44px;
+  height: 38px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.fab-ur-btn small {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #bae6fd;
+  font-variant-numeric: tabular-nums;
+}
+
+.fab-ur-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.fab-ur-btn:not(:disabled):active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.fab-ur-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.fab-ur-grip {
+  width: 22px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: grab;
+  padding-right: 2px;
+}
+
+@keyframes cellUndoPulse {
+  0% { box-shadow: inset 0 0 0 3px #f59e0b; background-color: #fef3c7; }
+  55% { box-shadow: inset 0 0 0 2px #0284c7; background-color: #e0f2fe; }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+.cell-undo-flash {
+  animation: cellUndoPulse 1.35s ease-out !important;
+}
+
+/* --- 3. Al-Qur'an Mushaf 15 Baris Offline (Gaya Cordoba) --- */
+.q15-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  background: #f5efe0;
+  color: #1f2937;
+  font-family: inherit;
+}
+
+.q15-overlay.q15-theme-sepia {
+  background: #efe2c6;
+  color: #2c1e0f;
+}
+
+.q15-overlay.q15-theme-night {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+.q15-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  padding-top: max(6px, env(safe-area-inset-top));
+  background: #065f46;
+  color: #ffffff;
+  border-bottom: 2px solid #d97706;
+  flex-shrink: 0;
+}
+
+.q15-theme-night .q15-topbar {
+  background: #1e293b;
+  border-bottom-color: #334155;
+}
+
+.q15-top-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.q15-top-btn:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.q15-top-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.q15-top-title b {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.q15-top-title small {
+  font-size: 10.5px;
+  color: #d1fae5;
+}
+
+.q15-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.q15-page-wrap {
+  width: 100%;
+  max-width: 540px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.q15-page-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fdf9ee;
+  border: 2px solid #065f46;
+  outline: 1px solid #d97706;
+  outline-offset: -5px;
+  border-radius: 10px;
+  padding: 12px 10px 10px;
+  box-shadow: 0 6px 20px rgba(6, 95, 70, 0.1);
+  min-height: calc(100vh - 134px);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.q15-theme-sepia .q15-page-frame {
+  background: #f6ebd1;
+  border-color: #78350f;
+  outline-color: #b45309;
+}
+
+.q15-theme-night .q15-page-frame {
+  background: #162033;
+  border-color: #475569;
+  outline-color: #64748b;
+  box-shadow: none;
+}
+
+.q15-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #065f46;
+  padding: 0 4px 5px;
+  border-bottom: 1px solid rgba(6, 95, 70, 0.25);
+  margin-bottom: 6px;
+  direction: rtl;
+}
+
+.q15-theme-sepia .q15-page-head {
+  color: #78350f;
+  border-bottom-color: rgba(120, 53, 15, 0.25);
+}
+
+.q15-theme-night .q15-page-head {
+  color: #93c5fd;
+  border-bottom-color: rgba(148, 163, 184, 0.25);
+}
+
+.q15-lines {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  direction: rtl;
+  gap: 2px;
+  padding: 2px 2px;
+  box-sizing: border-box;
+}
+
+.q15-line {
+  font-family: var(--q15-font, 'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', serif);
+  font-size: var(--q15-size, 22px);
+  line-height: 1.62;
+  text-align: center;
+  word-spacing: 1px;
+  color: inherit;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 1.45em;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.q15-line.q15-line-center {
+  justify-content: center;
+  gap: 6px;
+}
+
+.q15-line.q15-line-autofit-wrap,
+.q15-line.q15-line-wrap {
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 4px;
+  row-gap: 2px;
+  line-height: 1.85;
+}
+
+.q15-line.q15-line-wrap {
+  text-align: justify;
+  text-align-last: center;
+  line-height: 1.95;
+}
+
+.q15-surah-head {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.08), rgba(217, 119, 6, 0.16), rgba(6, 95, 70, 0.08));
+  border-top: 1.5px solid #065f46;
+  border-bottom: 1.5px solid #065f46;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #065f46;
+  margin: 4px 0 2px;
+}
+
+.q15-surah-title {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.1px;
+}
+
+.q15-surah-meta {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: #047857;
+  line-height: 1.25;
+}
+
+.q15-theme-sepia .q15-surah-head {
+  border-color: #92400e;
+  color: #78350f;
+}
+
+.q15-theme-sepia .q15-surah-meta {
+  color: #92400e;
+}
+
+.q15-theme-night .q15-surah-head {
+  background: rgba(51, 65, 85, 0.65);
+  border-color: #93c5fd;
+  color: #e0f2fe;
+}
+
+.q15-theme-night .q15-surah-meta {
+  color: #bae6fd;
+}
+
+.q15-bismillah {
+  width: 100%;
+  text-align: center;
+  font-family: 'Amiri', 'Scheherazade New', serif;
+  font-size: 19px;
+  color: #065f46;
+  line-height: 1.5;
+}
+
+.q15-theme-night .q15-bismillah {
+  color: #fde68a;
+}
+
+.q15-ayah-end {
+  color: #065f46;
+  font-size: 0.78em;
+  font-weight: 700;
+  padding: 0 2px;
+  font-family: 'Amiri', serif;
+}
+
+.q15-theme-sepia .q15-ayah-end {
+  color: #92400e;
+}
+
+.q15-theme-night .q15-ayah-end {
+  color: #fde68a;
+}
+
+.q15-page-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 5px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(6, 95, 70, 0.22);
+  font-size: 11px;
+  font-weight: 800;
+  color: #065f46;
+  font-variant-numeric: tabular-nums;
+}
+
+.q15-theme-night .q15-page-foot {
+  border-top-color: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+}
+
+.q15-bottombar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1px solid #d1d5db;
+  flex-shrink: 0;
+}
+
+.q15-theme-night .q15-bottombar {
+  background: #1e293b;
+  border-top-color: #334155;
+}
+
+.q15-nav-btn {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.q15-theme-night .q15-nav-btn {
+  background: #334155;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+.q15-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.q15-nav-center {
+  flex: 1;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.q15-theme-night .q15-nav-center {
+  color: #e2e8f0;
+}
+
+.q15-juz-grid {
+  width: 100%;
+  max-width: 540px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+.q15-juz-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.q15-theme-night .q15-juz-card {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.q15-juz-card.is-saved {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+
+.q15-theme-night .q15-juz-card.is-saved {
+  background: #064e3b;
+  border-color: #10b981;
+}
+
+.q15-juz-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.q15-juz-head b {
+  font-size: 13px;
+}
+
+.q15-juz-head span {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.q15-theme-night .q15-juz-head span {
+  color: #cbd5e1;
+}
+
+.q15-juz-meta {
+  font-size: 10.5px;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.q15-theme-night .q15-juz-meta {
+  color: #cbd5e1;
+}
+
+.q15-juz-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: auto;
+}
+
+.q15-juz-actions button {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #065f46;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.q15-juz-actions button.btn-del {
+  flex: 0 0 38px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.q15-juz-actions button.btn-open {
+  background: #0284c7;
+  border-color: #0284c7;
+}
+
+.q15-toolbar-row {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.q15-info-note {
+  width: 100%;
+  max-width: 540px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.q15-theme-night .q15-info-note {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.q15-empty-box {
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+  padding: 24px 16px;
+  background: #fdf9ee;
+  border: 1.5px dashed #065f46;
+  border-radius: 14px;
+  margin: auto 0;
+}
+
+.q15-theme-night .q15-empty-box {
+  background: #1e293b;
+  border-color: #60a5fa;
+}
+
+/* --- 4. Banner Kunci Penilaian Hari Libur / Akhir Pekan / Jum'at Opsional --- */
+.holiday-lock-banner {
+  margin: 6px 8px 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  color: #1e3a8a;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.holiday-lock-banner.is-friday {
+  background: #fefce8;
+  border-color: #facc15;
+  color: #854d0e;
+}
+
+.holiday-lock-banner.is-empty {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.hlb-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.hlb-ico {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.hlb-text {
+  min-width: 0;
+}
+
+.hlb-text b {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.hlb-text small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  opacity: 0.92;
+  margin-top: 1px;
+}
+
+.hlb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hlb-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hlb-btn.hlb-btn-primary {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.sheet.is-day-locked td.cell {
+  cursor: not-allowed;
+  opacity: 0.82;
+}
+
+.sheet.is-day-locked td.cell:empty::after {
+  content: '·';
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+/* --- 5. Daftar Riwayat Versi (1 versi = 1 halaman) --- */
+.ver-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ver-list-item {
+  width: 100%;
+  appearance: none;
+  text-align: left;
+  background: var(--card, #ffffff);
+  border: 1.5px solid var(--line, #cbd5e1);
+  border-radius: 14px;
+  padding: 12px 13px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--ink, #0f172a);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ver-list-item:active {
+  background: var(--th-surah, #e0f2fe);
+}
+
+.ver-list-item.is-latest {
+  border-color: var(--green, #0284c7);
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.06), rgba(16, 185, 129, 0.06));
+}
+
+.ver-list-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ver-list-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ver-list-title b {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--green, #0284c7);
+}
+
+.ver-badge-latest {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.ver-list-date {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  margin-top: 2px;
+}
+
+.ver-list-counts {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink, #334155);
+  margin-top: 4px;
+}
+
+.ver-list-arrow {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted, #64748b);
+  flex-shrink: 0;
+}
+
+
+
 

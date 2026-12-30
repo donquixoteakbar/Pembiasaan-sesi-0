@@ -194,31 +194,169 @@ function hitungPersen(stId, marks, totalCols) {
   return Math.round((done / totalCols) * 100);
 }
 
-function snapshotHari(date) {
-  const rec = ensureDayHistory(date);
-  return { date, history: state.history, marks: { ...rec.marks }, attendance: { ...rec.attendance } };
+const UNDO_POS_KEY = 'jhp_undo_redo_pos';
+let _undoRedoInitDone = false;
+
+function _labelNilaiSingkat(v) {
+  if (v === 'good') return '✓';
+  if (v === 'mid') return 'B';
+  if (v === 'bad') return '-b';
+  if (v === 'note') return 'X';
+  return 'kosong';
 }
-function pushUndoSnapshot() {
+
+function snapshotHari(date, meta = null) {
+  const rec = ensureDayHistory(date);
+  return {
+    date,
+    history: state.history,
+    marks: { ...rec.marks },
+    attendance: { ...rec.attendance },
+    label: (meta && meta.label) ? String(meta.label) : '',
+    cell: (meta && meta.cell) ? meta.cell : null
+  };
+}
+
+function pushUndoSnapshot(meta = null) {
   if (isPeerReadOnlyMode) return;
-  undoStack.push(snapshotHari(currentDate));
-  if (undoStack.length > 25) undoStack.shift();
+  undoStack.push(snapshotHari(currentDate, meta));
+  if (undoStack.length > 30) undoStack.shift();
+  if (Array.isArray(redoStack)) redoStack.length = 0;
   updateUndoFab();
 }
 
-function updateUndoFab() {
-  // v2.9.6: tombol mengambang lama (#fabUndo) dihapus dari index.html — undo
-  // kini jadi ikon kecil ↩️ + angka di toolbar atas tabel (#btnUndoToolbar).
-  const fabLama = document.getElementById('fabUndo');
-  if (fabLama) fabLama.classList.add('hidden-fab');
-  const btn = document.getElementById('btnUndoToolbar');
-  if (!btn) return;
-  const cnt = document.getElementById('undoCount');
-  if (isPeerReadOnlyMode || undoStack.length === 0) {
-    btn.classList.add('hidden');
-  } else {
-    if (cnt) cnt.textContent = undoStack.length;
-    btn.classList.remove('hidden');
+function _pulihkanPosisiFabUndoRedo(fab) {
+  if (!fab) return;
+  try {
+    const raw = localStorage.getItem(UNDO_POS_KEY);
+    if (!raw) return;
+    const pos = JSON.parse(raw);
+    if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+      const w = fab.offsetWidth || 132;
+      const h = fab.offsetHeight || 46;
+      const x = Math.max(8, Math.min(window.innerWidth - w - 8, pos.x));
+      const y = Math.max(54, Math.min(window.innerHeight - h - 62, pos.y));
+      fab.style.left = x + 'px';
+      fab.style.top = y + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+    }
+  } catch (e) {}
+}
+
+function initDraggableUndoRedo() {
+  const fab = document.getElementById('fabUndoRedo');
+  if (!fab || _undoRedoInitDone) return;
+  _undoRedoInitDone = true;
+
+  const undoBtn = document.getElementById('fabUndoBtn');
+  const redoBtn = document.getElementById('fabRedoBtn');
+  let dragging = false;
+  let moved = false;
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  if (undoBtn) {
+    undoBtn.addEventListener('click', (e) => {
+      if (moved) { e.preventDefault(); e.stopPropagation(); return; }
+      undoLastAction();
+    });
   }
+  if (redoBtn) {
+    redoBtn.addEventListener('click', (e) => {
+      if (moved) { e.preventDefault(); e.stopPropagation(); return; }
+      redoLastAction();
+    });
+  }
+
+  const startDrag = (cx, cy) => {
+    const rect = fab.getBoundingClientRect();
+    dragging = true;
+    moved = false;
+    startX = cx;
+    startY = cy;
+    origLeft = rect.left;
+    origTop = rect.top;
+  };
+
+  const moveDrag = (cx, cy, evt) => {
+    if (!dragging) return;
+    const dx = cx - startX;
+    const dy = cy - startY;
+    if (!moved && Math.hypot(dx, dy) < 7) return;
+    moved = true;
+    fab.classList.add('is-dragging');
+    if (evt && evt.cancelable) evt.preventDefault();
+    const w = fab.offsetWidth || 132;
+    const h = fab.offsetHeight || 46;
+    const nx = Math.max(8, Math.min(window.innerWidth - w - 8, origLeft + dx));
+    const ny = Math.max(54, Math.min(window.innerHeight - h - 62, origTop + dy));
+    fab.style.left = nx + 'px';
+    fab.style.top = ny + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+  };
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    fab.classList.remove('is-dragging');
+    if (moved) {
+      const rect = fab.getBoundingClientRect();
+      try {
+        localStorage.setItem(UNDO_POS_KEY, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) }));
+      } catch (e) {}
+      setTimeout(() => { moved = false; }, 120);
+    }
+  };
+
+  fab.addEventListener('pointerdown', (e) => {
+    startDrag(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', (e) => moveDrag(e.clientX, e.clientY, e), { passive: false });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('resize', () => _pulihkanPosisiFabUndoRedo(fab));
+
+  _pulihkanPosisiFabUndoRedo(fab);
+}
+
+function _sorotSelUndoRedo(cellInfo) {
+  if (!cellInfo || cellInfo.stId === undefined || !cellInfo.surahId) return;
+  setTimeout(() => {
+    try {
+      const safeSurah = String(cellInfo.surahId).replace(/"/g, '\\"');
+      const sel = `td.cell[data-stid="${cellInfo.stId}"][data-surah-id="${safeSurah}"][data-ridx="${cellInfo.rIdx}"]`;
+      const td = document.querySelector(sel);
+      if (!td) return;
+      td.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      td.classList.remove('cell-undo-flash');
+      void td.offsetWidth;
+      td.classList.add('cell-undo-flash');
+      setTimeout(() => td.classList.remove('cell-undo-flash'), 1400);
+    } catch (e) {}
+  }, 80);
+}
+
+function updateUndoFab() {
+  initDraggableUndoRedo();
+  const fab = document.getElementById('fabUndoRedo');
+  if (!fab) return;
+  const rStack = Array.isArray(redoStack) ? redoStack : [];
+  const undoBtn = document.getElementById('fabUndoBtn');
+  const redoBtn = document.getElementById('fabRedoBtn');
+  const undoCnt = document.getElementById('undoCount');
+  const redoCnt = document.getElementById('redoCount');
+
+  if (isPeerReadOnlyMode || (undoStack.length === 0 && rStack.length === 0)) {
+    fab.classList.add('hidden-fab');
+    return;
+  }
+  if (undoCnt) undoCnt.textContent = undoStack.length;
+  if (redoCnt) redoCnt.textContent = rStack.length;
+  if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+  if (redoBtn) redoBtn.disabled = rStack.length === 0;
+  fab.classList.remove('hidden-fab');
+  _pulihkanPosisiFabUndoRedo(fab);
 }
 
 async function undoLastAction() {
@@ -226,17 +364,49 @@ async function undoLastAction() {
   const snap = undoStack.pop();
   if (snap.history !== state.history) {
     undoStack.length = 0;
+    if (Array.isArray(redoStack)) redoStack.length = 0;
     updateUndoFab();
     return showToast('Riwayat jurnal sudah berubah.');
   }
+  // Simpan kondisi sekarang ke redoStack agar bisa diulang kembali
+  if (Array.isArray(redoStack)) {
+    redoStack.push(snapshotHari(snap.date, { label: snap.label, cell: snap.cell }));
+    if (redoStack.length > 30) redoStack.shift();
+  }
   currentDate = snap.date;
-  Object.assign(state.history[currentDate], { marks: snap.marks, attendance: snap.attendance, touched: true });
+  const rec = ensureDayHistory(currentDate);
+  Object.assign(rec, { marks: snap.marks, attendance: snap.attendance, touched: true });
   updateUndoFab();
   perbaruiHeaderUI();
   renderTabel();
   await saveState(false);
-  showToast('↩️ Perubahan terakhir dibatalkan.');
+  _sorotSelUndoRedo(snap.cell);
+  showToast(snap.label ? `↩️ Dibatalkan: ${snap.label}` : '↩️ Perubahan terakhir dibatalkan.');
 }
+
+async function redoLastAction() {
+  if (isPeerReadOnlyMode || !Array.isArray(redoStack) || redoStack.length === 0) return;
+  const snap = redoStack.pop();
+  if (snap.history !== state.history) {
+    redoStack.length = 0;
+    updateUndoFab();
+    return showToast('Riwayat jurnal sudah berubah.');
+  }
+  undoStack.push(snapshotHari(snap.date, { label: snap.label, cell: snap.cell }));
+  if (undoStack.length > 30) undoStack.shift();
+  currentDate = snap.date;
+  const rec = ensureDayHistory(currentDate);
+  Object.assign(rec, { marks: snap.marks, attendance: snap.attendance, touched: true });
+  updateUndoFab();
+  perbaruiHeaderUI();
+  renderTabel();
+  await saveState(false);
+  _sorotSelUndoRedo(snap.cell);
+  showToast(snap.label ? `↪️ Diulang: ${snap.label}` : '↪️ Perubahan diulang kembali.');
+}
+
+window.initDraggableUndoRedo = initDraggableUndoRedo;
+window.redoLastAction = redoLastAction;
 
 // ==========================================
 // RENDER TABEL PENILAIAN UTAMA & GESTUR SENTUH
@@ -561,9 +731,15 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
     showToast('👁️ Mode Pantau Rekan (Read-Only): Nilai tidak dapat diubah.');
     return;
   }
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
 
   tambahRipple(tdEl, pointEvt);
-  pushUndoSnapshot();
 
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
@@ -574,6 +750,14 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
   const curVal = mergedBefore[key] || '';
   const nextIdx = (MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length;
   const nextVal = MARK_CYCLE[nextIdx];
+
+  const stObj = (state.students || []).find(s => s.id === stId);
+  const sObj = (state.surahs || []).find(s => s.id === surahId);
+  const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
+  pushUndoSnapshot({
+    label: `${stObj ? stObj.name : 'Murid'} • ${sObj ? sObj.name : ''}${rngTxt} (${_labelNilaiSingkat(curVal)} → ${_labelNilaiSingkat(nextVal)})`,
+    cell: { stId, surahId, rIdx }
+  });
 
   // Simpan hanya pada tanggal aktif tanpa menghapus/mengubah riwayat tanggal lama
   dayRec.marks[key] = nextVal || '';
@@ -609,7 +793,16 @@ function bukaNilaiMassalKolom(surahId, rIdx) {
         onclick="tutupModal(); bukaMushafModal(this.getAttribute('data-surah-name'), this.getAttribute('data-range'), null, '${escapeHTML(surahId)}', ${rIdx})">📖 Buka Mushaf Tajwid</button>
     </div>
 
-    ${!isPeerReadOnlyMode ? `
+    ${(() => {
+      if (isPeerReadOnlyMode) return '';
+      const lock = (typeof window.cekHariTanpaPenilaian === 'function') ? window.cekHariTanpaPenilaian(currentDate) : null;
+      if (lock && lock.blocked) {
+        return `<div class="card" style="background:#fef3c7; border-color:#f59e0b; color:#92400e; font-size:12px;">
+          <b>🔒 Penilaian Dikunci</b>
+          <p style="margin:4px 0 0; line-height:1.45;">${escapeHTML(lock.reason || 'Hari libur — tidak ada penilaian baru.')}</p>
+        </div>`;
+      }
+      return `
       <div class="card">
         <b style="font-size:13px; color:var(--green); display:block; margin-bottom:4px;">⚡ Isi Nilai Massal (Seluruh Murid Hadir)</b>
         <p style="font-size:11px; color:var(--muted); margin:0 0 10px 0;">
@@ -621,14 +814,23 @@ function bukaNilaiMassalKolom(surahId, rIdx) {
           <button type="button" class="btn danger" style="margin:0; font-size:12px;" onclick="terapkanNilaiMassal('${escapeHTML(surahId)}', ${rIdx}, 'bad')">-b Belum Lancar</button>
           <button type="button" class="btn alt" style="margin:0; font-size:12px;" onclick="hapusNilaiMassal('${escapeHTML(surahId)}', ${rIdx})">🧹 Kosongkan Kolom</button>
         </div>
-      </div>
-    ` : ''}
+      </div>`;
+    })()}
   `, { center: true });
 }
 
 async function terapkanNilaiMassal(surahId, rIdx, val) {
   if (isPeerReadOnlyMode) return;
-  pushUndoSnapshot();
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
+  const sObj = (state.surahs || []).find(s => s.id === surahId);
+  const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
+  pushUndoSnapshot({ label: `Massal ${sObj ? sObj.name : 'Kolom'}${rngTxt} → ${_labelNilaiSingkat(val)}` });
   const dayRec = ensureDayHistory(currentDate);
   const attMap = dayRec.attendance || {};
 
@@ -648,7 +850,16 @@ async function terapkanNilaiMassal(surahId, rIdx, val) {
 
 async function hapusNilaiMassal(surahId, rIdx) {
   if (isPeerReadOnlyMode) return;
-  pushUndoSnapshot();
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
+  const sObj = (state.surahs || []).find(s => s.id === surahId);
+  const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
+  pushUndoSnapshot({ label: `Kosongkan kolom ${sObj ? sObj.name : ''}${rngTxt}` });
   const dayRec = ensureDayHistory(currentDate);
   state.students.forEach(st => {
     dayRec.marks[`${st.id}_${surahId}_${rIdx}`] = '';
@@ -755,10 +966,16 @@ async function ketukSimakKotak(idx, surahId, rIdx) {
     showToast('👁️ Mode Pantau Rekan (Read-Only).');
     return;
   }
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
   const st = state.students[idx];
   if (!st) return;
 
-  pushUndoSnapshot();
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
   const mergedBefore = getAllMarksMerged(state, currentDate);
@@ -767,6 +984,12 @@ async function ketukSimakKotak(idx, surahId, rIdx) {
   const key = `${st.id}_${surahId}_${rIdx}`;
   const curVal = mergedBefore[key] || '';
   const nextVal = MARK_CYCLE[(MARK_CYCLE.indexOf(curVal) + 1) % MARK_CYCLE.length];
+  const sObj = (state.surahs || []).find(s => s.id === surahId);
+  const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
+  pushUndoSnapshot({
+    label: `${st.name} • ${sObj ? sObj.name : ''}${rngTxt} (${_labelNilaiSingkat(curVal)} → ${_labelNilaiSingkat(nextVal)})`,
+    cell: { stId: st.id, surahId, rIdx }
+  });
   dayRec.marks[key] = nextVal || '';
   dayRec.touched = true;
 

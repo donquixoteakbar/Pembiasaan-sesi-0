@@ -261,6 +261,13 @@ function playMushafAudio(globalAyahNum) {
 
 async function nilaiLangsungDariMushaf(stId, surahId, rIdx, val) {
   if (isPeerReadOnlyMode) return;
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
   pushUndoSnapshot();
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);

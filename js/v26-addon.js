@@ -387,7 +387,6 @@ function bukaProfilLengkapMurid(stId) {
     </div>
 
     <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
-      <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaPetaJuzMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">🗺️ Peta Juz 30</button>
       <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaGrafikMuridDari(state, ${st.id}, 'Kelas ${escapeHTML((typeof parseKelasInfo === 'function' ? parseKelasInfo(state.kelas).shortLabel : state.kelas) || '')}')">📈 Grafik Perkembangan</button>
       <button type="button" class="btn alt" style="margin:0; flex:1; font-size:11.5px; min-width:104px;" onclick="bukaLinkWaliMurid(${st.id})">🔗 Link Wali</button>
     </div>
@@ -444,6 +443,13 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
     showToast('👁️ Mode Pantau Rekan (Read-Only): Nilai tidak dapat diubah.');
     return;
   }
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
 
   tambahRipple(tdEl, pointEvt);
   pushUndoSnapshot();
@@ -488,6 +494,13 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
 // ==========================================
 async function nilaiLangsungDariMushaf(stId, surahId, rIdx, val) {
   if (isPeerReadOnlyMode) return;
+  if (typeof window.cekHariTanpaPenilaian === 'function') {
+    const lock = window.cekHariTanpaPenilaian(currentDate);
+    if (lock && lock.blocked) {
+      showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+      return;
+    }
+  }
   pushUndoSnapshot();
   const cols = getAllCols();
   const dayRec = ensureDayHistory(currentDate);
@@ -514,141 +527,6 @@ async function nilaiLangsungDariMushaf(stId, surahId, rIdx, val) {
   } else {
     showToast('✅ Nilai setoran berhasil disimpan!');
   }
-}
-
-// ==========================================
-// G. OVERRIDE: PETA JUZ 30 (setoran ekstra + juz 100% bercahaya)
-// ==========================================
-function bukaPetaJuzMuridDari(cls, stId, subJudul = '') {
-  const st = (cls.students || []).find(x => x.id === stId);
-  if (!st) { showToast('Murid tidak ditemukan.'); return; }
-  window._petaJuzSrcCls = cls;
-  window._petaJuzSrcSub = subJudul;
-  const peta = hitungPetaJuzDari(cls, stId);
-
-  const gridHTML = [];
-  for (let j = 1; j <= 30; j++) {
-    const p = peta.perJuz[j];
-    const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
-    const warna = pct === 100 ? '#f59e0b' : pct >= 60 ? '#22c55e' : pct >= 30 ? '#facc15' : pct > 0 ? '#fb923c' : '#e2e8f0';
-    const ink = pct >= 30 ? '#fff' : '#475569';
-    gridHTML.push(`
-      <button type="button" style="border:none; border-radius:10px; background:${warna}; color:${ink};
-        font-family:inherit; font-weight:900; font-size:11px; padding:9px 0; cursor:pointer; position:relative;"
-        class="${pct === 100 ? 'juz-gold-anim' : ''}"
-        onclick="bukaPetaJuzDetail(${j}, ${stId})">
-        ${j}
-        <span style="display:block; font-size:9px; font-weight:800;">${pct}%</span>
-        ${peta.coveredJuz[j] ? '<span style="position:absolute; top:2px; right:4px; font-size:7px;">🎯</span>' : ''}
-      </button>
-    `);
-  }
-
-  const ekstra = (typeof window.kumpulkanEkstraMuridGabungan === 'function')
-    ? window.kumpulkanEkstraMuridGabungan(cls, stId)
-    : ambilEkstraMurid(st);
-  const ekstraHTML = ekstra.length > 0 ? `
-    <div class="card" style="border-color:#f59e0b;">
-      <b style="font-size:12px; color:#b45309; display:block; margin-bottom:4px;">🚀 Setoran Ekstra Luar Target (${ekstra.length})</b>
-      ${ekstra.map(ex => `<div style="font-size:11px; color:#92400e; padding:2px 0;">
-        ${escapeHTML(ex.surahName)} ${escapeHTML(ex.rangeStr)} — ${EKSTRA_LABEL[ex.status] || ''}
-        <small style="color:var(--muted);">• ${escapeHTML(ex.tgl || '')}</small>
-      </div>`).join('')}
-      <div style="font-size:9.5px; color:var(--muted); margin-top:4px;">Hafalan di luar target semester — dilampaui murid, Alhamdulillah ✨</div>
-    </div>
-  ` : '';
-
-  const customList = Array.isArray(peta.customSurahs) ? peta.customSurahs : [];
-  const customHTML = customList.length > 0 ? `
-    <div class="card" style="border-color:#60a5fa; background:#eff6ff;">
-      <b style="font-size:12px; color:#1e40af; display:block; margin-bottom:6px;">📌 Surah Target / Pulihan Lainnya (${customList.length})</b>
-      ${customList.map(cs => {
-        const cpct = cs.total ? Math.round((cs.done / cs.total) * 100) : 0;
-        const chips = cs.blocks.map(b => {
-          const w = warnaPetaJuz(b.val);
-          return `<span style="display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border-radius:6px; font-size:9.5px; font-weight:800; background:${w.bg}; color:${w.ink};">${escapeHTML(b.range)} ${w.lbl || '—'}</span>`;
-        }).join('');
-        return `
-          <div style="padding:6px 0; border-bottom:1px dashed #bfdbfe;">
-            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#1e3a8a; margin-bottom:4px;">
-              <span>${escapeHTML(cs.name)}${cs.pulihan ? ' <small style="color:#b45309;">(Pulihan)</small>' : ''}</span>
-              <span>${cs.done}/${cs.total} (${cpct}%)</span>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:4px;">${chips}</div>
-          </div>`;
-      }).join('')}
-      <div style="font-size:9.5px; color:#1e40af; margin-top:4px;">Ubah nama surat pulihan di Setelan → Target Surah agar otomatis terpetakan ke Juz.</div>
-    </div>
-  ` : '';
-
-  showModal(`🗺️ Peta Juz 30 — ${escapeHTML(st.name)}`, `
-    ${subJudul ? `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${escapeHTML(subJudul)}</div>` : ''}
-    <div class="card" style="background:var(--th-surah); border-color:var(--green);">
-      <b style="font-size:12px; color:var(--th-surah-ink);">📖 Capaian Keseluruhan 30 Juz</b>
-      <div style="font-size:11px; color:var(--ink); margin-top:3px;">
-        <b>${peta.totalDone}</b> dari <b>${peta.totalCells}</b> blok UMMI tersebar di seluruh juz
-        (${peta.totalCells ? Math.round((peta.totalDone / peta.totalCells) * 100) : 0}%)
-      </div>
-      <div style="font-size:11px; color:var(--ink); margin-top:2px;">
-        Target kelas (gabungan semester): <b>${peta.coveredDone}</b> dari <b>${peta.coveredTotal}</b> blok tuntas
-        (${peta.coveredTotal ? Math.round((peta.coveredDone / peta.coveredTotal) * 100) : 0}%)
-      </div>
-      <div style="font-size:9.5px; color:var(--muted); margin-top:4px;">🎯 = juz yang ada di target kelas &bull; Warna: 🟡 ≥30% &bull; 🟢 ≥60% &bull; 👑 100%</div>
-    </div>
-    ${customHTML}
-    ${ekstraHTML}
-    <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-top:8px;">${gridHTML.join('')}</div>
-    <p style="font-size:10px; color:var(--muted); margin:10px 0 0 0;">Ketuk salah satu juz untuk melihat rincian blok per surah.</p>
-  `);
-}
-
-function bukaPetaJuzDetail(juz, stId) {
-  let cls = window._petaJuzSrcCls || null;
-  let subJudul = window._petaJuzSrcSub || '';
-  if (!cls && Array.isArray(window.pimpinanClassesCache)) {
-    cls = window.pimpinanClassesCache.find(c => (c.students || []).some(x => x.id === stId)) || null;
-  }
-  if (!cls) cls = state;
-  const st = (cls.students || []).find(x => x.id === stId);
-  if (!st) return;
-  const peta = hitungPetaJuzDari(cls, stId);
-  const p = peta.perJuz[juz];
-  const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
-
-  const chipsHTML = p.cells.map(c => {
-    const w = warnaPetaJuz(c.val);
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; border-radius:9px;
-        background:${w.bg}; color:${w.ink}; font-size:11px; font-weight:800;">
-        <span>${escapeHTML(c.name)} ${escapeHTML(c.range)} ${c.covered ? '🎯' : ''}</span>
-        <b>${w.lbl || '—'}</b>
-      </div>
-    `;
-  }).join('');
-
-  const ekstraSemua = (typeof window.kumpulkanEkstraMuridGabungan === 'function')
-    ? window.kumpulkanEkstraMuridGabungan(cls, stId)
-    : ambilEkstraMurid(st);
-  const ekstraJuz = ekstraSemua.filter(ex => cariJuzSurahName(ex.surahName) === juz);
-  const ekstraChipsHTML = ekstraJuz.map(ex => `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; border-radius:9px;
-      background:#fde68a; color:#92400e; font-size:11px; font-weight:800; border:1px dashed #f59e0b;">
-      <span>🚀 ${escapeHTML(ex.surahName)} ${escapeHTML(ex.rangeStr)}</span>
-      <b>${ex.status === 'good' ? '✓' : ex.status === 'mid' ? 'B' : '-b'}</b>
-    </div>
-  `).join('');
-
-  showModal(`🗺️ Juz ${juz} — ${escapeHTML(st.name)} (${pct}%)`, `
-    ${subJudul ? `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${escapeHTML(subJudul)}</div>` : ''}
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">${chipsHTML}</div>
-    ${ekstraChipsHTML ? `
-      <div style="margin-top:10px;">
-        <b style="font-size:11px; color:#b45309; display:block; margin-bottom:4px;">🚀 Setoran Ekstra di Juz Ini</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">${ekstraChipsHTML}</div>
-      </div>
-    ` : ''}
-    <p style="font-size:10px; color:var(--muted); margin:10px 0 0 0;">🎯 = blok ini ada di target tabel kelas &bull; ✓ Lancar &bull; B Baik &bull; -b Belum lancar</p>
-  `, { onBack: () => bukaPetaJuzMuridDari(cls, stId, subJudul) });
 }
 
 // ==========================================

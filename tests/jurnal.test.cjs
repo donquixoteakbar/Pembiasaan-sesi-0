@@ -18,7 +18,7 @@ function fixture() {
     localStorage: {getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k)},
     setTimeout: fn => { timer=fn; }, clearTimeout:()=>{timer=null;},
     window: {addEventListener:(k,f)=>events[k]=f},
-    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.4', DEVICE_ID:'one',
+    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.5', DEVICE_ID:'one',
     isPeerReadOnlyMode:false, mediaSyncKotor:false, isCloudConfigured:()=>true,
     syncMediaToStatePayload:noop, hydrateLocalMediaFromState:noop, confirm:()=>false,
     hitungHashState:s=>JSON.stringify(s.history),
@@ -89,7 +89,7 @@ test('perubahan perangkat lain menahan pengiriman otomatis',async()=>{
 });
 test('aktivasi hanya menghapus cache jurnal usang',async()=>{
   const handlers={},removed=[];
-  const current='jurnal-hafalan-v3.0.4',old='jurnal-hafalan-v3.0.3';
+  const current='jurnal-hafalan-v3.0.5',old='jurnal-hafalan-v3.0.4';
   vm.runInNewContext(read('sw.js'),{
     self:{addEventListener:(k,f)=>handlers[k]=f,clients:{claim:noop}},
     caches:{keys:async()=>['lain',old,current],delete:k=>removed.push(k)}
@@ -134,11 +134,15 @@ test('riwayat semua rilis dan panduan dapat dibaca pada versi aktif',()=>{
   assert.equal(ctx.CHANGELOG_DATA[0].ver,'Versi '+ctx.APP_VERSION+' (Rilis Terbaru)');
   assert.equal(ctx.CHANGELOG_DATA.filter(x=>x.ver.includes('Rilis Terbaru')).length,1);
   ctx.bukaRiwayatVersi();
-  for(const r of ctx.CHANGELOG_DATA){
-    assert.ok(ctx.html.includes(r.ver));
+  const listHtml = ctx.html;
+  for(let i=0; i<ctx.CHANGELOG_DATA.length; i++){
+    const r = ctx.CHANGELOG_DATA[i];
+    assert.ok(listHtml.includes(r.ver), 'daftar versi tidak memuat ' + r.ver);
+    ctx.bukaDetailVersi(i);
+    assert.ok(ctx.html.includes(r.ver), 'detail versi tidak memuat ' + r.ver);
     for(const list of [r.added,r.simplified]){
       assert.ok(Array.isArray(list),r.ver);
-      for(const item of list) assert.ok(ctx.html.includes(item));
+      for(const item of list) assert.ok(ctx.html.includes(item), 'detail ' + r.ver + ' tidak memuat: ' + item);
     }
   }
   for(const bab of ctx.PANDUAN_BAB) assert.ok(bab.title && bab.langkah.length);

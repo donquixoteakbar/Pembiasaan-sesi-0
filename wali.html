@@ -629,28 +629,6 @@
     .legend-ro b.b { color: #b91c1c; }
     .legend-ro b.n { color: #475569; }
 
-    /* ===== Peta Juz 30 ===== */
-    .juz-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (min-width: 520px) {
-      .juz-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    }
-    @media (min-width: 768px) {
-      .juz-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
-    }
-    .jz {
-      border-radius: 12px;
-      padding: 10px 4px;
-      text-align: center;
-      font-size: 11.5px;
-      font-weight: 800;
-      border: 1px solid transparent;
-    }
-    .jz span { display: block; font-size: 10.5px; font-weight: 700; margin-top: 2px; opacity: 0.92; }
-
     /* ===== Aspek Nilai ===== */
     .aspek-grid {
       display: grid;
@@ -756,9 +734,9 @@
        Data diambil langsung dari Cloudflare Worker (?action=load) tanpa request ulang saat berpindah menu.
        Menjaga privasi keluarga: bagian "Perlu Dibimbing Lebih" pada Perkembangan Kelas hanya menampilkan jumlah murid.
        Kompatibel penuh dengan js/config.js (bingkai avatar bergerak) dan js/v292-readonly.js (info hari libur). -->
-  <script src="js/config.js?v=3.0.4"></script>
-  <script src="js/ummi-data.js?v=3.0.4"></script>
-  <script src="js/v295-semester.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.5"></script>
+  <script src="js/ummi-data.js?v=3.0.5"></script>
+  <script src="js/v295-semester.js?v=3.0.5"></script>
 
   <div class="wrap">
     <div id="tabWali" style="display:none;"></div>
@@ -1009,46 +987,6 @@
     return '<div class="empty-state">Belum ada target surah yang ditetapkan guru.</div>';
   }
 
-  function petaJuzHTML(st, best, muridId) {
-    if (typeof UMMI_JUZ_DATA === 'undefined') {
-      return '<div class="empty-state">Data Peta Juz 30 belum tersedia.</div>';
-    }
-    const items = [];
-    for (let jz = 1; jz <= 30; jz++) {
-      let d = 0, t = 0;
-      (UMMI_JUZ_DATA[jz] || []).forEach(entry => {
-        const s = (st.surahs || []).find(x => x.name === entry.name);
-        (entry.ranges || []).forEach(r => {
-          t++;
-          if (s) {
-            const ri = (s.ranges || []).indexOf(r);
-            if (ri >= 0) {
-              const v = best[muridId + '_' + s.id + '_' + ri];
-              if (v === 'good' || v === 'mid') d++;
-            }
-          }
-        });
-      });
-      const p = t ? Math.round((d / t) * 100) : 0;
-      let bg = '#eef2f0', ink = '#334155', bd = '#dde5e1';
-      if (p === 100) { bg = '#d97706'; ink = '#fff'; bd = '#b45309'; }
-      else if (p >= 60) { bg = '#15803d'; ink = '#fff'; bd = '#166534'; }
-      else if (p >= 30) { bg = '#ca8a04'; ink = '#fff'; bd = '#a16207'; }
-      else if (p > 0) { bg = '#ea580c'; ink = '#fff'; bd = '#c2410c'; }
-      items.push(`<div class="jz tabular" style="background:${bg}; color:${ink}; border-color:${bd};">Juz ${jz}<span>${p}%</span></div>`);
-    }
-    return `
-      <div class="juz-grid">${items.join('')}</div>
-      <div class="legend-ro" style="margin-top:12px;">
-        <span><b style="color:#b45309;">■</b> 100% Tuntas</span>
-        <span><b style="color:#15803d;">■</b> 60–99%</span>
-        <span><b style="color:#a16207;">■</b> 30–59%</span>
-        <span><b style="color:#c2410c;">■</b> 1–29%</span>
-        <span><b style="color:#64748b;">■</b> Belum dimulai</span>
-      </div>
-    `;
-  }
-
   function aspekNilaiHTML(st, muridId) {
     const tot = { t: 0, m: 0, k: 0, h: 0 }, cnt = { t: 0, m: 0, k: 0, h: 0 };
     const prefix = String(muridId) + '_';
@@ -1250,7 +1188,7 @@
 
       <div class="card">
         <b class="tag">Pilih Nama Ananda</b>
-        <p class="muted-note">Pilih nama putra/putri Anda untuk melihat ringkasan hafalan, peta juz, nilai, dan catatan guru.</p>
+        <p class="muted-note">Pilih nama putra/putri Anda untuk melihat ringkasan hafalan, nilai, dan catatan guru.</p>
         ${opts ? `<select class="pilih" id="selMurid" onchange="pilihAnakWali(this)"><option value="">— Pilih nama ananda —</option>${opts}</select>` : '<div class="empty-state">Belum ada daftar murid.</div>'}
       </div>
 
@@ -1289,7 +1227,6 @@
     const printAllHTML = `
       <div class="print-only">
         <div class="card"><b class="tag">Daftar Hafalan Per Surah</b>${rincianSurahHTML(st, murid, best, 'semua')}</div>
-        <div class="card"><b class="tag">Peta Juz 30</b>${petaJuzHTML(st, best, murid.id)}</div>
         <div class="card"><b class="tag">Rerata Nilai 4 Aspek</b>${aspekNilaiHTML(st, murid.id)}</div>
         <div class="card"><b class="tag">Setoran Ekstra Luar Target</b>${ekstraMuridHTML(murid)}</div>
         ${murid.notes ? `<div class="card"><b class="tag">Catatan Guru</b><div style="font-size:13px; white-space:pre-wrap;">${esc(murid.notes)}</div></div>` : ''}
@@ -1328,13 +1265,13 @@
           <span class="tile-icon t-blue">📋</span>
           <span class="tile-text"><b>Daftar Hafalan</b><small>Lihat ayat yang perlu diulang</small></span>
         </button>
-        <button type="button" class="menu-tile" onclick="navPush('peta', false)">
-          <span class="tile-icon t-green">🗺️</span>
-          <span class="tile-text"><b>Peta Juz 30</b><small>30 kotak juz</small></span>
-        </button>
         <button type="button" class="menu-tile" onclick="navPush('nilai', false)">
           <span class="tile-icon t-orange">⭐</span>
           <span class="tile-text"><b>Hasil penilaian</b><small>Empat aspek dan setoran tambahan</small></span>
+        </button>
+        <button type="button" class="menu-tile" onclick="navPush('kelas', false)">
+          <span class="tile-icon t-green">🏫</span>
+          <span class="tile-text"><b>Perkembangan Kelas</b><small>Ringkasan kelas ananda</small></span>
         </button>
         <button type="button" class="menu-tile" onclick="navPush('catatan', false)">
           <span class="tile-icon t-gold">🖨️</span>
@@ -1343,8 +1280,7 @@
       </div>
 
       <div class="home-actions screen-only">
-        <button type="button" class="btn-soft" onclick="navPush('kelas', false)">🏫 Perkembangan Kelas</button>
-        <button type="button" class="btn-soft" onclick="kembaliPilihAnak()">🔄 Ganti Anak</button>
+        <button type="button" class="btn-soft full" onclick="kembaliPilihAnak()">🔄 Ganti Anak</button>
       </div>
       ${printAllHTML}
     `;
@@ -1370,17 +1306,6 @@
             <button type="button" class="filter-btn ${_filterStatus === 'belum' ? 'active' : ''}" onclick="setFilterStatus('belum')">Belum (${tot - done})</button>
           </div>
           ${rincianSurahHTML(st, murid, best, _filterStatus)}
-        </div>
-      `;
-    }
-
-    if (view === 'peta') {
-      return `
-        ${subTopbarHTML('Peta Juz 30', true)}
-        ${kopPrintHTML(st, 'PETA JUZ 30: ' + murid.name)}
-        <div class="card">
-          <b class="tag">Kemajuan Hafalan Per Juz</b>
-          ${petaJuzHTML(st, best, murid.id)}
         </div>
       `;
     }

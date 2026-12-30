@@ -1123,6 +1123,9 @@ async function eksekusiDaftarPimpinan() {
     currentPimpinanAccount = newLeader;
     isPimpinanMode = true;
     activePimpinanTab = 'kelas';
+    if (typeof simpanSesiPimpinanLokal === 'function') {
+      await simpanSesiPimpinanLokal(kodeLembaga, newLeader, pimpinanClassesCache, lembagaMetaCache);
+    }
 
     hideLoading();
     tutupModal();
@@ -1223,6 +1226,9 @@ async function eksekusiLoginPimpinan() {
     currentPimpinanAccount = matchedLeader;
     isPimpinanMode = true;
     activePimpinanTab = 'kelas';
+    if (typeof simpanSesiPimpinanLokal === 'function') {
+      await simpanSesiPimpinanLokal(kode, matchedLeader, matchedClasses, lembagaMetaCache);
+    }
 
     hideLoading();
     tutupModal();
@@ -1561,7 +1567,7 @@ function renderHasilCariMuridPimpinan(keyword = '') {
   }
 
   const shown = matches.slice(0, 40);
-  window._pimCariCache = shown; // dipakai tombol Peta Juz / Grafik / Link Wali (pimPetaJuz, dst.)
+  window._pimCariCache = shown; // dipakai tombol Grafik / Link Wali (pimGrafik, dst.)
   box.innerHTML = shown.map(({ item, sd }, i) => `
     <div class="card" style="padding:10px 12px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
@@ -1577,7 +1583,6 @@ function renderHasilCariMuridPimpinan(keyword = '') {
         <span style="font-size:15px; font-weight:900; color:${sd.pct === 100 ? '#d97706' : 'var(--green)'};">${sd.pct}%</span>
       </div>
       <div style="display:flex; gap:5px; margin-top:7px; flex-wrap:wrap;">
-        <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimPetaJuz(${i})">🗺️ Peta Juz</button>
         <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimGrafik(${i})">📈 Grafik</button>
         <button type="button" class="btn-small alt" style="padding:3px 9px; font-size:10px;" onclick="pimWali(${i})">🔗 Link Wali</button>
       </div>
@@ -1827,8 +1832,6 @@ function bukaDetailKelasPimpinan(idx) {
         </div>
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <span style="font-size:14px; font-weight:900; color:${pct === 100 ? '#d97706' : 'var(--green)'};">${pct}%</span>
-          <button type="button" class="btn-small alt" style="padding:3px 8px; font-size:10px;"
-            onclick="bukaPetaJuzMuridDari(pimpinanClassesCache[${idx}], ${st.id}, 'Kelas ${escapeHTML(infoKelas.shortLabel)}')">🗺️</button>
         </div>
       </div>
     `;
@@ -1896,10 +1899,61 @@ function eksporBackupGabunganLembaga() {
   unduhManualBlob(blob, `Backup_Lembaga_${currentPimpinanKode}_${getTodayYMD()}.json`, '📦 Backup gabungan seluruh kelas berhasil diunduh!');
 }
 
-function keluarDariPimpinan() {
+const PIMPINAN_SESSION_KEY = 'pimpinan_session_v1';
+const LAST_PORTAL_KEY = 'jhp_last_portal';
+
+async function simpanSesiPimpinanLokal(kode, account, classes, meta) {
+  try {
+    if (!kode || !account) return;
+    localStorage.setItem(LAST_PORTAL_KEY, 'pimpinan');
+    if (typeof JurnalDB !== 'undefined' && typeof JurnalDB.set === 'function') {
+      await JurnalDB.set(PIMPINAN_SESSION_KEY, {
+        kode: String(kode),
+        account: { ...account },
+        classes: Array.isArray(classes) ? classes : [],
+        meta: meta || null,
+        savedAt: Date.now()
+      });
+    }
+  } catch (e) {}
+}
+
+async function hapusSesiPimpinanLokal() {
+  try {
+    localStorage.removeItem(LAST_PORTAL_KEY);
+    localStorage.removeItem('JH_V21_' + PIMPINAN_SESSION_KEY);
+    if (typeof JurnalDB !== 'undefined' && typeof JurnalDB.set === 'function') {
+      await JurnalDB.set(PIMPINAN_SESSION_KEY, null);
+    }
+  } catch (e) {}
+}
+
+async function pulihkanSesiPimpinanLokal() {
+  try {
+    if (typeof JurnalDB === 'undefined' || typeof JurnalDB.get !== 'function') return false;
+    const sesi = await JurnalDB.get(PIMPINAN_SESSION_KEY);
+    if (!sesi || !sesi.kode || !sesi.account) return false;
+    currentPimpinanKode = String(sesi.kode);
+    currentPimpinanAccount = { ...sesi.account };
+    pimpinanClassesCache = Array.isArray(sesi.classes) ? sesi.classes : [];
+    if (sesi.meta) lembagaMetaCache = sesi.meta;
+    isPimpinanMode = true;
+    activePimpinanTab = 'kelas';
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+window.simpanSesiPimpinanLokal = simpanSesiPimpinanLokal;
+window.hapusSesiPimpinanLokal = hapusSesiPimpinanLokal;
+window.pulihkanSesiPimpinanLokal = pulihkanSesiPimpinanLokal;
+
+async function keluarDariPimpinan() {
   isPimpinanMode = false;
   currentPimpinanAccount = null;
   pimpinanClassesCache = [];
+  await hapusSesiPimpinanLokal();
   kembaliKeHalamanAwal();
 }
 

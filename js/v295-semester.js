@@ -1789,6 +1789,16 @@
     }
     const arc = (state.arsipSemester || [])[0];
     if (semNum === 1 && !arc) return;
+    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate)))
+      ? String(currentDate)
+      : v95HariIni();
+    if (typeof window.cekHariTanpaPenilaian === 'function') {
+      const lock = window.cekHariTanpaPenilaian(activeDate);
+      if (lock && lock.blocked) {
+        if (typeof showToast === 'function') showToast('🔒 ' + (lock.reason || 'Hari libur — penilaian dikunci.'));
+        return;
+      }
+    }
     if (typeof tambahRipple === 'function') tambahRipple(tdEl, pointEvt);
     if (typeof pushUndoSnapshot === 'function') pushUndoSnapshot();
 
@@ -1798,9 +1808,6 @@
     const targetSurahs = semNum === 1 ? (arc.surahs || []) : (state.surahs || []);
     const key = stId + '_' + surahId + '_' + rIdx;
 
-    const activeDate = (typeof currentDate !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate)))
-      ? String(currentDate)
-      : v95HariIni();
     const terbaikSebelum = nilaiTerbaikGabungan(state, activeDate);
     const curVal = terbaikSebelum[key] || '';
     const nextIdx = (v95CYCLE.indexOf(curVal) + 1) % v95CYCLE.length;

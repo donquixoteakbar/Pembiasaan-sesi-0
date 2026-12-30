@@ -85,6 +85,15 @@ function bukaPengaturan() {
       <span class="settings-arrow">›</span>
     </button>
 
+    <button type="button" class="settings-list-item" onclick="bukaQuranMushaf15()">
+      <div class="settings-ico">📖</div>
+      <div class="settings-txt">
+        <b>Al-Qur'an Mushaf 15 Baris (Offline)</b>
+        <small>Unduh per Juz ke memori perangkat (tidak dikirim ke Cloudflare)</small>
+      </div>
+      <span class="settings-arrow">›</span>
+    </button>
+
     <button type="button" class="settings-list-item" onclick="bukaBukuPanduan()">
       <div class="settings-ico">📘</div>
       <div class="settings-txt">
@@ -1238,22 +1247,67 @@ async function ubahFontPanduan(delta) {
 }
 
 function bukaRiwayatVersi() {
-  const html = CHANGELOG_DATA.map(item => `
-    <div class="card">
-      <b style="font-size:14px; color:var(--green);">${escapeHTML(item.ver)}</b>
-      <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">Dirilis: ${escapeHTML(item.date)}</div>
-      <div style="font-size:12px; font-weight:800; color:var(--green); margin-bottom:4px;">✨ Fitur Baru:</div>
-      <ul style="margin:0 0 8px 0; padding-left:18px; font-size:12px; line-height:1.5;">
-        ${(item.added || []).map(a => `<li>${escapeHTML(a)}</li>`).join('')}
-      </ul>
-      <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;">🔧 Penyempurnaan:</div>
-      <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.5;">
-        ${(item.simplified || item.fixed || []).map(s => `<li>${escapeHTML(s)}</li>`).join('')}
-      </ul>
-    </div>
-  `).join('');
+  const list = Array.isArray(CHANGELOG_DATA) ? CHANGELOG_DATA : [];
+  const rowsHTML = list.map((item, idx) => {
+    const isLatest = idx === 0;
+    const addCount = (item.added || []).length;
+    const fixCount = (item.simplified || item.fixed || []).length;
+    return `
+      <button type="button" class="ver-list-item ${isLatest ? 'is-latest' : ''}" onclick="bukaDetailVersi(${idx})">
+        <div class="ver-list-main">
+          <div class="ver-list-title">
+            <b>${escapeHTML(item.ver)}</b>
+            ${isLatest ? '<span class="ver-badge-latest">Terbaru</span>' : ''}
+          </div>
+          <div class="ver-list-date">Dirilis: ${escapeHTML(item.date || '-')}</div>
+          <div class="ver-list-counts">✨ ${addCount} fitur baru &bull; 🔧 ${fixCount} penyempurnaan</div>
+        </div>
+        <span class="ver-list-arrow" aria-hidden="true">›</span>
+      </button>
+    `;
+  }).join('');
 
   showModal('✨ Riwayat Versi Aplikasi', `
-    <button type="button" class="btn alt" style="min-height:44px;margin-bottom:10px" onclick="bukaBukuPanduan()">📘 Buka Buku Panduan</button>
-    ${html}`, { onBack: () => bukaPengaturan() });
+    <button type="button" class="btn alt" style="min-height:44px; margin-bottom:10px;" onclick="bukaBukuPanduan()">📘 Buka Buku Panduan</button>
+    <p style="font-size:11.5px; color:var(--muted); margin:0 0 10px 0;">Ketuk salah satu versi untuk membuka catatan pembaruan lengkap (1 versi = 1 halaman).</p>
+    <div class="ver-list-wrap">${rowsHTML}</div>
+  `, { onBack: () => bukaPengaturan() });
 }
+
+function bukaDetailVersi(idx) {
+  const list = Array.isArray(CHANGELOG_DATA) ? CHANGELOG_DATA : [];
+  const i = Math.max(0, Math.min(list.length - 1, Number(idx) || 0));
+  const item = list[i];
+  if (!item) { bukaRiwayatVersi(); return; }
+  const added = item.added || [];
+  const simplified = item.simplified || item.fixed || [];
+  const hasNewer = i > 0;
+  const hasOlder = i < list.length - 1;
+
+  showModal(`📌 ${item.ver}`, `
+    <div class="card" style="margin-top:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <b style="font-size:15px; color:var(--green);">${escapeHTML(item.ver)}</b>
+        <span style="font-size:11px; font-weight:700; color:var(--muted); background:var(--bg); padding:3px 8px; border-radius:999px;">Versi ${i + 1} dari ${list.length}</span>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:12px;">Dirilis: ${escapeHTML(item.date || '-')}</div>
+
+      <div style="font-size:12.5px; font-weight:800; color:var(--green); margin-bottom:6px;">✨ Fitur Baru (${added.length})</div>
+      <ul style="margin:0 0 14px 0; padding-left:18px; font-size:12.5px; line-height:1.58;">
+        ${added.length ? added.map(a => `<li style="margin-bottom:4px;">${escapeHTML(a)}</li>`).join('') : '<li style="color:var(--muted);">Tidak ada penambahan fitur baru.</li>'}
+      </ul>
+
+      <div style="font-size:12.5px; font-weight:800; color:#0284c7; margin-bottom:6px;">🔧 Penyempurnaan (${simplified.length})</div>
+      <ul style="margin:0; padding-left:18px; font-size:12.5px; line-height:1.58;">
+        ${simplified.length ? simplified.map(s => `<li style="margin-bottom:4px;">${escapeHTML(s)}</li>`).join('') : '<li style="color:var(--muted);">Tidak ada catatan penyempurnaan.</li>'}
+      </ul>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <button type="button" class="btn alt" style="margin:0; min-height:44px; ${hasNewer ? '' : 'opacity:0.45;'}" ${hasNewer ? `onclick="bukaDetailVersi(${i - 1})"` : 'disabled'}>‹ Lebih Baru</button>
+      <button type="button" class="btn alt" style="margin:0; min-height:44px; ${hasOlder ? '' : 'opacity:0.45;'}" ${hasOlder ? `onclick="bukaDetailVersi(${i + 1})"` : 'disabled'}>Lebih Lama ›</button>
+    </div>
+    <button type="button" class="btn" style="margin-top:8px; min-height:44px;" onclick="bukaRiwayatVersi()">◀ Daftar Versi</button>
+  `, { onBack: () => bukaRiwayatVersi() });
+}
+

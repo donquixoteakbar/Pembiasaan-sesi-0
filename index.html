@@ -10,28 +10,28 @@
   <meta property="og:description" content="Buku Digital Tahfidz & Tilawah Al-Qur'an untuk pencatatan capaian hafalan, presensi, mushaf digital, dan laporan wali murid.">
 
   <!-- v2.9.4: PWA — manifest, ikon aplikasi & favicon (aktifkan Install App di Chrome Android) -->
-  <link rel="manifest" href="manifest.json?v=3.0.4">
+  <link rel="manifest" href="manifest.json?v=3.0.5">
   <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
 
-  <!-- Font Arab Utsmani Bawaan -->
+  <!-- Font Arab Utsmani & Cordoba (Jelas & Nyaman Dibaca) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 
   <!-- Pustaka Pendukung: html2canvas (JPG), jsPDF (PDF), QRCode -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=3.0.4">
-  <link rel="stylesheet" href="css/print.css?v=3.0.4">
-  <link rel="stylesheet" href="css/export-fix.css?v=3.0.4">
-  <link rel="stylesheet" href="css/borders.css?v=3.0.4">
-  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.4">
-  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.4">
-  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.4">
-  <link rel="stylesheet" href="css/header-anims.css?v=3.0.4">
+  <link rel="stylesheet" href="css/main.css?v=3.0.5">
+  <link rel="stylesheet" href="css/print.css?v=3.0.5">
+  <link rel="stylesheet" href="css/export-fix.css?v=3.0.5">
+  <link rel="stylesheet" href="css/borders.css?v=3.0.5">
+  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.5">
+  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.5">
+  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.5">
+  <link rel="stylesheet" href="css/header-anims.css?v=3.0.5">
   <style>
     #syncDot.pending { background:#f59e0b }
     .btn-modal-close,.btn-modal-back,#inpQuickSearch,.btn-random-mini { min-height:44px; min-width:44px }
@@ -110,7 +110,7 @@ window.onerror = function(msg, src, line) {
       <div id="wizardContainer" class="hidden"></div>
 
       <div class="app-watermark">
-        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.4</span>
+        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.5</span>
       </div>
     </div>
   </div>
@@ -199,21 +199,24 @@ window.onerror = function(msg, src, line) {
 
       <div id="toolbarCollapsiblePanel" class="toolbar-collapsible">
         <div class="toolbar-collapsible-inner">
-          <div class="search-sort-row">
+          <div class="menu-compact-grid">
             <div class="toolbar-search-line">
               <input type="search" aria-label="Cari nama murid" id="inpQuickSearch" class="quick-search-inp" placeholder="🔍 Cari nama murid..." oninput="renderTabel()">
               <button type="button" class="btn-random-mini btn-search-global" title="Pencarian Global (murid, surah, catatan, tanggal)" aria-label="Pencarian Global" onclick="bukaPencarianGlobal()">🌐</button>
             </div>
-            <div class="toolbar-actions-line">
+            <div class="toolbar-actions-line toolbar-actions-3">
               <select id="selQuickSort" class="quick-sort-sel" aria-label="Urutkan daftar murid" onchange="renderTabel()">
                 <option value="default">Urut Absen</option>
-                <option value="pct_desc">Capaian Tertinggi</option>
+                <option value="pct_desc">Tertinggi</option>
                 <option value="pct_asc">Perlu Bimbingan</option>
                 <option value="name_asc">Abjad A–Z</option>
               </select>
               <button type="button" class="btn-random-mini" onclick="bukaRodaAcak()">🎲 Acak</button>
-              <button type="button" class="btn-random-mini btn-ekstra-mini" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Ekstra</button>
-              <button type="button" id="btnUndoToolbar" class="btn-undo-mini hidden" title="Urungkan perubahan terakhir" onclick="undoLastAction()">↩️ <span id="undoCount">0</span></button>
+              <button type="button" class="btn-random-mini btn-absensi-mini" title="Absensi Harian (H/S/I/A/D)" onclick="bukaAbsensiHarian()">📝 Absen</button>
+            </div>
+            <div class="toolbar-quick-pair">
+              <button type="button" class="btn-random-mini btn-ekstra-mini" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Hafalan Ekstra</button>
+              <button type="button" class="btn-random-mini btn-quran-mini" title="Baca Al-Qur'an Mushaf 15 Baris Offline" onclick="bukaQuranMushaf15()">📖 Al-Qur'an 15 Baris</button>
             </div>
           </div>
         </div>
@@ -256,34 +259,43 @@ window.onerror = function(msg, src, line) {
       </div>
     </main>
 
-    <!-- v2.9.6: tombol mengambang Undo (#fabUndo) dihapus — pindah ke ikon kecil
-         ↩️ di toolbar atas tabel (#btnUndoToolbar) agar tidak menutupi sel tabel -->
+    <!-- v3.0.5: Tombol Undo & Redo Melayang (bisa digeser bebas, posisi tersimpan di perangkat) -->
+    <div id="fabUndoRedo" class="fab-undo-redo hidden-fab" role="group" aria-label="Urungkan atau ulangi perubahan">
+      <button type="button" id="fabUndoBtn" class="fab-ur-btn" title="Urungkan perubahan terakhir" aria-label="Urungkan perubahan terakhir" disabled>
+        <span aria-hidden="true">↩️</span><small id="undoCount">0</small>
+      </button>
+      <span class="fab-ur-sep" aria-hidden="true"></span>
+      <button type="button" id="fabRedoBtn" class="fab-ur-btn" title="Ulangi perubahan yang dibatalkan" aria-label="Ulangi perubahan yang dibatalkan" disabled>
+        <span aria-hidden="true">↪️</span><small id="redoCount">0</small>
+      </button>
+      <span class="fab-ur-grip" title="Geser posisi tombol" aria-hidden="true">⋮</span>
+    </div>
 
     <!-- Tombol Keluar Layar Penuh (Bisa Digeser Bebas) -->
     <button type="button" id="btnExitFullscreenFloat" class="fab-exit-fs hidden" title="Keluar Layar Penuh" onclick="toggleFullscreenMode()">
       ✕
     </button>
 
-    <!-- Navigasi Bawah (v3.0.2: 5 tombol simetris termasuk Absensi Harian) -->
+    <!-- Navigasi Bawah (v3.0.5: kembali ke 5 tombol emoji klasik sesuai SS) -->
     <nav class="bottom-nav">
-      <button type="button" class="nav-item active" onclick="fokusKeTabel()">
-        <svg class="nav-ico" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4H21V20H3ZM3 10H21M9 10V20"/></svg>
+      <button type="button" id="navTabel" class="nav-item active" onclick="fokusKeTabel()">
+        <span class="nav-ico" aria-hidden="true">📋</span>
         <span class="nav-lbl">Tabel</span>
       </button>
-      <button type="button" class="nav-item" onclick="bukaModeSimak(0)">
-        <svg class="nav-ico" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17V22M8 22H16"/></svg>
+      <button type="button" id="navSimak" class="nav-item" onclick="bukaModeSimak(0)">
+        <span class="nav-ico" aria-hidden="true">🎤</span>
         <span class="nav-lbl">Simak</span>
       </button>
-      <button type="button" id="navAbsensi" class="nav-item" onclick="bukaAbsensiHarian()">
-        <svg class="nav-ico" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5H20V21H4ZM8 3V7M16 3V7M8 14l3 3 5-6"/></svg>
-        <span class="nav-lbl">Absensi</span>
+      <button type="button" id="navKalender" class="nav-item" onclick="bukaKalenderRekap()">
+        <span class="nav-ico" aria-hidden="true">📅</span>
+        <span class="nav-lbl">Kalender</span>
       </button>
-      <button type="button" class="nav-item" onclick="bukaMenuBagikan()">
-        <svg class="nav-ico" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V2M7 7l5-5 5 5M4 12V21H20V12"/></svg>
+      <button type="button" id="navBagikan" class="nav-item" onclick="bukaMenuBagikan()">
+        <span class="nav-ico" aria-hidden="true">📤</span>
         <span class="nav-lbl">Bagikan</span>
       </button>
       <button type="button" id="navSetelan" class="nav-item" onclick="bukaPengaturan()">
-        <svg class="nav-ico" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6H8M12 6H21M3 18H12M16 18H21M8 3H12V9H8ZM12 15H16V21H12Z"/></svg>
+        <span class="nav-ico" aria-hidden="true">⚙️</span>
         <span class="nav-lbl">Setelan</span>
       </button>
     </nav>
@@ -312,42 +324,44 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=3.0.4"></script>
-  <script src="js/ummi-data.js?v=3.0.4"></script>
-  <script src="js/avatar-borders.js?v=3.0.4"></script>
-  <script src="js/storage.js?v=3.0.4"></script>
-  <script src="js/mushaf.js?v=3.0.4"></script>
-  <script src="js/table-simak.js?v=3.0.4"></script>
-  <script src="js/export-print.js?v=3.0.4"></script>
-  <script src="js/panduan-data.js?v=3.0.4"></script>
-  <script src="js/settings-guide.js?v=3.0.4"></script>
-  <script src="js/auth-portals.js?v=3.0.4"></script>
-  <script src="js/fitur-tambahan.js?v=3.0.4"></script>
-  <script src="js/app.js?v=3.0.4"></script>
-  <script src="js/v26-addon.js?v=3.0.4"></script>
-  <script src="js/v27-addon.js?v=3.0.4"></script>
-  <script src="js/v28-addon.js?v=3.0.4"></script>
-  <script src="js/v29-addon.js?v=3.0.4"></script>
-  <script src="js/v292-addon.js?v=3.0.4"></script>
-  <script src="js/v293-addon.js?v=3.0.4"></script>
-  <script src="js/v294-addon.js?v=3.0.4"></script>
-  <script src="js/nav-guard.js?v=3.0.4"></script>
-  <script src="js/v295-semester.js?v=3.0.4"></script>
-  <script src="js/v296-addon.js?v=3.0.4"></script>
-  <script src="js/v297-addon.js?v=3.0.4"></script>
-  <script src="js/v2910-addon.js?v=3.0.4"></script>
-  <script src="js/v300-addon.js?v=3.0.4"></script>
-  <script src="js/v301-addon.js?v=3.0.4"></script>
-  <script src="js/v302-addon.js?v=3.0.4"></script>
-  <script src="js/v303-addon.js?v=3.0.4"></script>
-  <script src="js/v304-addon.js?v=3.0.4"></script>
-  <script src="js/header-anims.js?v=3.0.4"></script>
+  <script src="js/config.js?v=3.0.5"></script>
+  <script src="js/ummi-data.js?v=3.0.5"></script>
+  <script src="js/avatar-borders.js?v=3.0.5"></script>
+  <script src="js/storage.js?v=3.0.5"></script>
+  <script src="js/mushaf.js?v=3.0.5"></script>
+  <script src="js/quran-mushaf15.js?v=3.0.5"></script>
+  <script src="js/table-simak.js?v=3.0.5"></script>
+  <script src="js/export-print.js?v=3.0.5"></script>
+  <script src="js/panduan-data.js?v=3.0.5"></script>
+  <script src="js/settings-guide.js?v=3.0.5"></script>
+  <script src="js/auth-portals.js?v=3.0.5"></script>
+  <script src="js/fitur-tambahan.js?v=3.0.5"></script>
+  <script src="js/app.js?v=3.0.5"></script>
+  <script src="js/v26-addon.js?v=3.0.5"></script>
+  <script src="js/v27-addon.js?v=3.0.5"></script>
+  <script src="js/v28-addon.js?v=3.0.5"></script>
+  <script src="js/v29-addon.js?v=3.0.5"></script>
+  <script src="js/v292-addon.js?v=3.0.5"></script>
+  <script src="js/v293-addon.js?v=3.0.5"></script>
+  <script src="js/v294-addon.js?v=3.0.5"></script>
+  <script src="js/nav-guard.js?v=3.0.5"></script>
+  <script src="js/v295-semester.js?v=3.0.5"></script>
+  <script src="js/v296-addon.js?v=3.0.5"></script>
+  <script src="js/v297-addon.js?v=3.0.5"></script>
+  <script src="js/v2910-addon.js?v=3.0.5"></script>
+  <script src="js/v300-addon.js?v=3.0.5"></script>
+  <script src="js/v301-addon.js?v=3.0.5"></script>
+  <script src="js/v302-addon.js?v=3.0.5"></script>
+  <script src="js/v303-addon.js?v=3.0.5"></script>
+  <script src="js/v304-addon.js?v=3.0.5"></script>
+  <script src="js/v305-addon.js?v=3.0.5"></script>
+  <script src="js/header-anims.js?v=3.0.5"></script>
 
   <!-- v2.9.4: PWA — daftarkan Service Worker agar aplikasi bisa diinstall & dibuka offline -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=3.0.4', {updateViaCache:'none'}).catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=3.0.5', {updateViaCache:'none'}).catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

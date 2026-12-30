@@ -169,8 +169,9 @@
       f && (!jenis || f.jenis === jenis) && v292DalamRentang(ymd, f.mulai, f.selesai)) || null;
   }
 
-  // Status satu tanggal (dua lapis: guru + pimpinan).
+  // Status satu tanggal (dua lapis: guru + pimpinan + libur akhir pekan & Jum'at opsional).
   // Prioritas: Sesi Pengganti (guru) > Libur (guru/madrasah) > Jam Kosong (guru)
+  //            > Sabtu/Minggu (akhir pekan) > Jum'at (opsional, default libur)
   //            > Hari Non-Sesi rutin mingguan (pimpinan) > Efektif.
   function v292StatusTanggal(ymd) {
     const kal = v292KalenderGuru();
@@ -189,14 +190,88 @@
     const jamGuru = v292CariEntri(kal.libur, ymd, 'jamkosong');
     if (jamGuru) return { status: 'jamkosong', jenis: 'jamkosong', alasan: jamGuru.alasan || '', entri: jamGuru, sumber: 'Guru' };
 
-    const nonSesi = meta && meta.nonSesi && Array.isArray(meta.nonSesi.hari) ? meta.nonSesi.hari : [];
     const dow = new Date(ymd + 'T00:00:00').getDay();
+    if (dow === 6 || dow === 0) {
+      return {
+        status: 'libur',
+        jenis: 'libur',
+        alasan: 'Libur Akhir Pekan (' + V292_HARI[dow] + ')',
+        rutin: true,
+        akhirPekan: true,
+        sumber: 'Rutin'
+      };
+    }
+    if (dow === 5) {
+      return {
+        status: 'libur',
+        jenis: 'libur',
+        alasan: 'Hari Jum\'at (libur opsional)',
+        rutin: true,
+        isJumat: true,
+        sumber: 'Opsional'
+      };
+    }
+
+    const nonSesi = meta && meta.nonSesi && Array.isArray(meta.nonSesi.hari) ? meta.nonSesi.hari : [];
     if (nonSesi.indexOf(dow) !== -1) {
       return { status: 'jamkosong', jenis: 'jamkosong', alasan: 'Hari non-sesi rutin (' + V292_HARI[dow] + ')', rutin: true, sumber: 'Pimpinan' };
     }
 
     return { status: 'efektif', jenis: '', alasan: '' };
   }
+
+  // API terpadu pengecekan kunci penilaian (dipakai table-simak.js & v295-semester.js)
+  window.cekHariTanpaPenilaian = function (ymd) {
+    const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? String(ymd) : (typeof currentDate !== 'undefined' ? currentDate : getTodayYMD());
+    const st = v292StatusTanggal(tgl);
+    const blocked = st.status === 'libur' || st.status === 'jamkosong';
+    let reason = '';
+    if (blocked) {
+      if (st.isJumat) reason = 'Hari Jum\'at (libur opsional) — aktifkan penilaian jika ada sesi hari ini.';
+      else if (st.akhirPekan) reason = st.alasan + ' — tidak ada penilaian.';
+      else if (st.status === 'libur') reason = (st.sumber === 'Pimpinan' ? 'Libur Madrasah' : 'Hari Libur') + (st.alasan ? ': ' + st.alasan : '') + ' — tidak ada penilaian.';
+      else reason = 'Jam Kosong' + (st.alasan ? ': ' + st.alasan : '') + ' — tidak ada penilaian.';
+    }
+    return {
+      blocked,
+      status: st.status,
+      jenis: st.jenis || '',
+      alasan: st.alasan || '',
+      reason,
+      isJumat: !!st.isJumat,
+      akhirPekan: !!st.akhirPekan,
+      rutin: !!st.rutin,
+      sumber: st.sumber || ''
+    };
+  };
+
+  // Aktifkan penilaian 1 ketuk (mis. Hari Jum'at / sesi pengganti) tanpa menghapus riwayat apa pun
+  window.v292AktifkanPenilaianHariIni = async function (ymd) {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      if (typeof showToast === 'function') showToast('👁️ Mode Pantau (Read-Only).');
+      return;
+    }
+    const target = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? String(ymd) : currentDate;
+    const st = v292StatusTanggal(target);
+    const kal = v292KalenderGuru();
+    const labelDefault = st.isJumat ? 'Sesi Penilaian Jum\'at' : (st.akhirPekan ? 'Sesi Pengganti Akhir Pekan' : 'Sesi Pengganti');
+    if (st.sumber === 'Pimpinan' && !st.isJumat && !st.akhirPekan) {
+      const ok = confirm('Tanggal ini ditandai "' + (st.alasan || 'Libur Madrasah') + '" oleh Pimpinan.\n\nAktifkan sebagai Sesi Pengganti khusus kelas ini?');
+      if (!ok) return;
+    }
+    if (!kal.libur.some(f => f && f.jenis === 'ganti' && v292DalamRentang(target, f.mulai, f.selesai))) {
+      kal.libur.push({
+        id: 'gnt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        jenis: 'ganti',
+        mulai: target,
+        selesai: '',
+        alasan: labelDefault
+      });
+    }
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof saveState === 'function') await saveState(false);
+    if (typeof showToast === 'function') showToast('✅ Penilaian diaktifkan untuk ' + formatTanggalIndo(target) + ' (' + labelDefault + ').', 'online');
+  };
 
   // Rekap satu bulan: { efektif, libur, jamkosong }
   function v292RekapBulan(y, m) {
@@ -216,6 +291,8 @@
     const hari = V292_HARI[new Date(ymd + 'T00:00:00').getDay()];
     const tgl = formatTanggalIndo(ymd);
     if (st.jenis === 'ganti') return '🔁 Sesi Pengganti' + (st.alasan ? ': ' + st.alasan : '');
+    if (st.isJumat) return '🕌 Hari Jum\'at (Libur Opsional)';
+    if (st.akhirPekan) return '🏖️ ' + (st.alasan || 'Libur Akhir Pekan');
     if (st.status === 'libur') {
       const src = st.sumber === 'Pimpinan' ? 'Libur Madrasah (Pimpinan)' : 'Hari Libur (Guru)';
       return '🌸 ' + src + (st.alasan ? ' — ' + st.alasan : '');
@@ -284,6 +361,44 @@
         panelInner.appendChild(menuStrip);
       }
       menuStrip.innerHTML = stripHTML;
+    }
+
+    // Banner kunci penilaian di bawah #toolbarStrip saat hari libur / jam kosong / akhir pekan / Jum'at opsional
+    const isLockedDay = st.status === 'libur' || st.status === 'jamkosong';
+    sheet.classList.toggle('is-day-locked', isLockedDay);
+
+    const toolbar = document.getElementById('toolbarStrip');
+    let lockBanner = document.getElementById('holidayLockBanner');
+    if (isLockedDay && toolbar) {
+      if (!lockBanner) {
+        lockBanner = document.createElement('div');
+        lockBanner.id = 'holidayLockBanner';
+        lockBanner.className = 'holiday-lock-banner no-print';
+        toolbar.insertAdjacentElement('afterend', lockBanner);
+      }
+      const canActivate = typeof isPeerReadOnlyMode === 'undefined' || !isPeerReadOnlyMode;
+      const icon = st.isJumat ? '🕌' : (st.akhirPekan ? '🏖️' : (st.status === 'jamkosong' ? '⏰' : '🌸'));
+      const titleTxt = st.isJumat
+        ? 'Hari Jum\'at — Penilaian Dikunci (Opsional)'
+        : (st.akhirPekan
+          ? escapeHTML(st.alasan) + ' — Penilaian Dikunci'
+          : (st.status === 'jamkosong' ? 'Jam Kosong — Penilaian Dikunci' : 'Hari Libur — Penilaian Dikunci'));
+      const descTxt = st.isJumat
+        ? 'Biasanya Jum\'at tidak ada penilaian. Aktifkan bila hari ini ada sesi setoran.'
+        : (st.alasan && !st.akhirPekan ? escapeHTML(st.alasan) + ' • Nilai lama tetap aman & dapat dilihat.' : 'Tidak ada penilaian baru pada hari ini. Nilai lama tetap aman & dapat dilihat.');
+      const activateLabel = st.isJumat ? '✅ Aktifkan Jum\'at' : '🔁 Sesi Pengganti';
+      lockBanner.className = 'holiday-lock-banner no-print' + (st.isJumat ? ' is-friday' : (st.status === 'jamkosong' ? ' is-empty' : ''));
+      lockBanner.innerHTML =
+        '<div class="hlb-info">' +
+          '<span class="hlb-ico">' + icon + '</span>' +
+          '<div class="hlb-text"><b>' + titleTxt + '</b><small>' + descTxt + '</small></div>' +
+        '</div>' +
+        '<div class="hlb-actions">' +
+          (canActivate ? '<button type="button" class="hlb-btn hlb-btn-primary" onclick="v292AktifkanPenilaianHariIni(\'' + currentDate + '\')">' + activateLabel + '</button>' : '') +
+          '<button type="button" class="hlb-btn" onclick="if(typeof bukaKalenderRekap===\'function\')bukaKalenderRekap()">📅 Kalender</button>' +
+        '</div>';
+    } else if (lockBanner) {
+      lockBanner.remove();
     }
   }
 
@@ -408,6 +523,7 @@
         <b style="font-size:14px; color:var(--green);">${V292_BULAN[calViewMonth]} ${calViewYear}</b>
         <button type="button" class="btn-small alt" onclick="bukaKalenderRekap(${calViewYear}, ${calViewMonth + 1})">Bulan Depan ▶</button>
       </div>
+      <button type="button" class="btn-small alt" style="width:100%; min-height:40px; margin-bottom:8px; justify-content:center;" onclick="bukaAbsensiHarian()">📝 Buka Absensi Harian (H / S / I / A / D)</button>
 
       ${chipsRekap}
 
@@ -456,9 +572,10 @@
       ${infoHTML}
       ${isFilled ? '<div class="card"><b style="font-size:12px; color:var(--green);">📋 Tanggal ini juga punya catatan nilai</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">Buka untuk melihat atau menghapus catatannya.</div></div>' : ''}
       <button type="button" class="btn" style="margin-bottom:0;" onclick="pilihTanggalKalender('${ymd}')">📋 Buka Tanggal Ini</button>
+      ${(bolehUbah && st.status !== 'efektif') ? '<button type="button" class="btn success" style="margin-bottom:0;" onclick="tutupModal(); v292AktifkanPenilaianHariIni(\'' + ymd + '\')">' + (st.isJumat ? '✅ Aktifkan Penilaian Jum\'at' : '🔁 Aktifkan Sesi Pengganti') + '</button>' : ''}
       ${(st.entri && st.entri.id && (st.sumber === 'Guru' || st.jenis === 'ganti')) ? '<button type="button" class="btn alt" style="margin-bottom:0;" onclick="v292HapusPenandaId(\'' + st.entri.id + '\')">🗑️ Hapus Penanda ' + j.emoji + ' ' + j.label + '</button>' : ''}
       ${isFilled ? '<button type="button" class="btn danger" style="margin-bottom:0;" onclick="hapusTanggalKalender(\'' + ymd + '\')">🗑️ Hapus Catatan Tanggal Ini</button>' : ''}
-      <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Penanda libur/jam kosong tidak menghapus catatan nilai — hanya menandai kalender &amp; laporan.</p>
+      <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Penanda libur/jam kosong tidak menghapus catatan nilai — hanya mengunci penilaian baru &amp; menandai kalender.</p>
     `);
   };
 

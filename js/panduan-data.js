@@ -38,7 +38,7 @@ const PANDUAN_BAB = [
     title: 'Tombol di Layar Awal, Daftar Baru & Memilih Semester',
     langkah: [
       'Saat pertama kali membuka aplikasi, ada beberapa tombol utama yang langsung terlihat di layar awal. Pilih sesuai kebutuhan ustadz/ustadzah agar tidak bingung.',
-      'Ketuk <b>Masuk ke Jurnal Kelas</b> jika kelas sudah pernah dibuat sebelumnya. Cukup ketik <b>Kode Jurnal</b> dan <b>PIN Guru</b> yang dulu dibuat. Jika HP ini sudah pernah dipakai masuk, biasanya muncul kartu pintas <b>Lanjut</b> di layar awal — cukup ketuk sekali untuk langsung masuk tanpa mengetik ulang.',
+      'Ketuk <b>Masuk ke Jurnal Kelas</b> jika kelas sudah pernah dibuat sebelumnya. Cukup ketik <b>Kode Jurnal</b> dan <b>PIN Guru</b> yang dulu dibuat. Jika HP ini sudah pernah dipakai masuk tanpa menekan tombol <b>Keluar</b>, membuka ulang aplikasi akan <b>langsung memuat akun terakhir yang dibuka</b> — baik akun <b>Guru</b> maupun <b>Dasbor Pimpinan</b>.',
       'Ketuk <b>Buat Jurnal Kelas Baru</b> kalau ustadz/ustadzah baru pertama kali membuat jurnal untuk sebuah kelas. Aplikasi akan memandu pelan-pelan dalam beberapa langkah mudah: mengisi nama sekolah & Kode Lembaga, nama guru, daftar nama murid, <b>Tahun Ajaran</b>, pilihan <b>Semester 1 (Ganjil)</b> atau <b>Semester 2 (Genap)</b>, sampai membuat Kode Jurnal dan PIN sendiri.',
       'Kalau kelas tersebut merupakan kelanjutan dari kelas sebelumnya (misalnya murid baru naik kelas dan sekarang dipegang ustadz/ustadzah baru), manfaatkan pilihan <b>Lanjutkan dari Kelas / Semester Sebelumnya</b> di dalam formulir pendaftaran. Cara lengkapnya kami jelaskan khusus di bab Kenaikan Kelas.',
       'Ketuk <b>Pantau Rekan Guru</b> kalau ingin melihat perkembangan kelas rekan sesama guru yang memang membuka izin pantau (sifatnya hanya bisa dilihat, tidak bisa mengubah nilai). Daftarnya muncul berdasarkan Kode Lembaga sekolah yang sama. Jika ingin jurnal sendiri juga bisa dilihat rekan, aktifkan saklar <b>Izinkan Rekan Guru Memantau</b> di menu Setelan Cloud & Keamanan; kalau mau pribadi lagi, tinggal matikan kapan saja.',
@@ -75,18 +75,18 @@ const PANDUAN_BAB = [
       'Agar jari tidak mudah salah ketuk kolom, setiap pergantian surah diberi <b>sekat antar-surah</b> berupa <b>garis vertikal tipis berwarna abu-abu</b> yang tegas (baik di bagian judul atas maupun di baris murid). Jadi batas akhir satu surah dengan awal surah berikutnya langsung kelihatan jelas.',
       'Kalau kelas sudah pernah menutup minimal satu semester, tombol pilihan <b>Room: Sem 1 | Sem 2 | Semua (Sem 1 | Sem 2)</b> tersedia rapi di dalam <b>menu lipat (≡)</b> di atas tabel supaya layar penilaian di HP tetap lega. Di tombol menu lipat juga tampil penanda singkat room yang sedang aktif (contoh: <b>Sem 2</b>).',
       'Pada tampilan gabungan <b>Semua (Sem 1 | Sem 2)</b>, perbedaan batasnya dibuat sangat mencolok: garis tipis abu-abu artinya <b>pindah surah</b>, sedangkan <b>sekat garis tebal berwarna emas</b> dengan tulisan <b>SEM 1 ▏SEM 2</b> artinya <b>pindah semester</b>. Di ketiga room nilai dapat diketuk langsung dan tersimpan aman ke semester pemiliknya.',
-      'Di dalam <b>menu lipat (≡)</b> juga tersedia tombol tanggal aktif, kotak <b>Cari nama murid</b>, pilihan urutan, serta ringkasan <b>Hari Libur &amp; Rekap</b>. Pastikan tanggal aktif sesuai dengan hari setoran sebelum mulai mengisi nilai.'
+      'Di dalam <b>menu lipat atas (≡)</b> susunannya sudah diringkas agar rapi dan hemat layar: baris pertama berisi <b>Cari nama murid</b> &amp; <b>Pencarian Global (🌐)</b>, baris kedua berisi <b>Urutkan</b>, <b>🎲 Acak</b>, dan <b>📝 Absen</b> dalam satu baris, baris ketiga berisi <b>🚀 Hafalan Ekstra</b> dan <b>📖 Al-Qur\'an 15 Baris</b> berdampingan, lalu baris <b>Room (Sem 1 | Sem 2 | Semua)</b> dan strip ringkas <b>Hari Libur &amp; Rekap</b>.'
     ]
   },
   {
     ico: '✍️',
-    title: 'Menilai Setoran Harian, Isi Cepat, Auto Fullscreen & Tombol Urungkan',
+    title: 'Menilai Setoran Harian, Isi Cepat, Auto Fullscreen & Undo/Redo Melayang',
     langkah: [
       'Untuk memberi nilai setoran seorang murid, cukup ketuk kotak kosong pada baris nama murid dan kolom blok ayat yang baru disetorkan. Urutan nilai pada setiap ketukan kini lebih ringkas tanpa simbol <b>X</b>: <b>kosong → ✓ (Lancar) → B (Baik) → -b (Belum lancar) → kosong</b>. Legenda keterangan nilai untuk laporan cetak juga hanya menampilkan <b>✓</b>, <b>B</b>, dan <b>-b</b>.',
       'Perlu diingat: aplikasi hanya menghitung kotak yang berstatus <b>Lancar (✓)</b> atau <b>Baik (B)</b> sebagai blok yang sudah tuntas. Kalau seluruh blok di target semester aktif sudah tuntas semua, baris murid tersebut otomatis berubah jadi <b>warna emas (Mumtaz 100%)</b> lengkap dengan mahkota 👑 (dan tombol pilih <b>Bingkai</b> ikut terbuka untuk room tersebut).',
       'Kalau pada satu blok ayat banyak murid yang hasilnya sama (misalnya hampir sekelas sudah Lancar), gunakan fitur <b>Isi Cepat Satu Kolom</b> dengan mengetuk judul kolom ayat di bagian atas agar tidak perlu mengetuk satu per satu.',
       '<b>Auto Fullscreen di Mode Penilaian:</b> saat ustadz/ustadzah sudah berada di halaman <b>Tabel</b> atau <b>Mode Simak</b>, mengetuk tombol atau kotak penilaian otomatis mengaktifkan <b>Mode Layar Penuh</b> (jika browser/HP mengizinkan) agar area penilaian makin luas. Ketuk tombol silang mengambang (<b>✕</b>) kapan saja untuk keluar dari layar penuh.',
-      'Salah tekan nilai? Tidak perlu panik! Saat ada perubahan terbaru, tombol <b>Urungkan (Undo)</b> muncul kecil di toolbar atas (<b>↩️</b>) agar tidak menutupi kotak nilai. Ketuk tombol itu untuk membatalkan ketukan terakhir dengan aman.'
+      '<b>Tombol Undo &amp; Redo Melayang:</b> salah tekan nilai? Gunakan tombol <b>↩️ Undo / ↪️ Redo</b> melayang yang muncul otomatis saat ada perubahan. Tombol ini <b>bisa digeser bebas</b> ke sisi layar mana pun dengan jari (posisinya tersimpan di perangkat). Setiap kali menekan Undo/Redo, muncul pemberitahuan aksi mana yang dibatalkan/diulang dan sel tabelnya berkedip sebentar sebagai penanda.'
     ]
   },
   {
@@ -97,6 +97,16 @@ const PANDUAN_BAB = [
       'Di tampilan ayat ini tersedia penanda warna <b>tajwid</b> agar mudah mengingatkan murid saat panjang-pendek atau dengungnya belum pas. Tersedia juga tombol putar <b>audio bacaan</b> untuk mencontohkan irama dan makhraj yang benar (membutuhkan koneksi internet saat memutar audio).',
       'Ada fitur seru dan sangat membantu saat ujian atau muroja\'ah, yaitu <b>Tutup Kata</b>. Saat diaktifkan, sebagian kata dalam ayat akan tertutup sehingga guru bisa mengetes apakah murid benar-benar hafal atau hanya membaca layar.',
       'Ketuk tombol tutup/kembali kapan saja untuk pulang lagi ke tabel penilaian dan langsung mencentang hasil setoran murid tersebut.'
+    ]
+  },
+  {
+    ico: '📗',
+    title: 'Al-Qur\'an Mushaf 15 Baris Offline (Tanpa Aplikasi Tambahan)',
+    langkah: [
+      'Sekarang ustadz/ustadzah tidak perlu memasang aplikasi Al-Qur\'an terpisah. Buka tombol <b>📖 Al-Qur\'an 15 Baris</b> di <b>menu lipat atas (≡)</b> atau dari menu <b>Setelan</b>.',
+      '<b>Unduh per Juz &amp; Simpan Lokal (Bukan di Cloud):</b> pilih Juz yang ingin dibaca (Juz 1–30), lalu ketuk <b>⬇️ Unduh</b>. Data Al-Qur\'an disimpan langsung di memori HP (<b>IndexedDB lokal</b>) sehingga bisa dibaca offline dan <b>tidak dikirim ke Cloudflare</b>. Jika ganti atau hilang HP, cukup unduh ulang Juz yang dibutuhkan.',
+      '<b>Tampilan 15 Baris Jelas &amp; Pas Batas:</b> tersedia pilihan khat yang nyaman dibaca seperti <b>Khat Cordoba</b>, <b>Utsmani</b>, dan <b>Naskh</b>. Ukuran huruf (<b>A- / A+</b>) otomatis menyesuaikan lebar bingkai halaman supaya tulisan Arab tidak pernah terpotong ke kiri atau keluar garis.',
+      '<b>Info Surah &amp; Tampilan Bersih:</b> tiap awal surah menampilkan <b>nomor surah, nama, arti bahasa Indonesia, dan jumlah ayat</b>. Tanda kecil yang kerap menyerupai sukun pada huruf alif awal kata sudah dibersihkan agar lebih nyaman dibaca. Tersedia juga tema <b>Siang</b>, <b>Sepia</b>, dan <b>Malam</b>, serta geser layar untuk berpindah halaman (1–604).'
     ]
   },
   {
@@ -111,10 +121,10 @@ const PANDUAN_BAB = [
   },
   {
     ico: '🏅',
-    title: 'Profil Murid, Peta Juz 30, Grafik & Piagam Penghargaan',
+    title: 'Profil Murid, Grafik Capaian & Piagam Penghargaan',
     langkah: [
       'Ketuk <b>nama atau foto murid</b> di tabel kapan saja untuk membuka halaman <b>Profil Lengkap Murid</b>. Di sana ustadz/ustadzah bisa melihat rangkuman perkembangan anak tersebut dari awal sampai sekarang.',
-      'Di dalam profil terdapat <b>Peta Juz 30</b> berupa kotak-kotak surah yang berubah warna sesuai capaian murid — sangat enak dilihat karena orang tua dan guru langsung paham bagian mana yang sudah kuat, mana yang sedang dihafal, dan mana yang masih kosong.',
+      'Di dalam profil terdapat ringkasan capaian per surah dan blok ayat lengkap dengan warna status agar orang tua dan guru langsung paham bagian mana yang sudah kuat, mana yang sedang dihafal, dan mana yang masih kosong.',
       'Tersedia juga <b>grafik capaian</b>, rata-rata 4 aspek, catatan pribadi guru untuk murid tersebut (misalnya: <i>"perhatikan mad wajib di ayat 4"</i>), serta tombol khusus untuk membuka atau membagikan <b>Link Wali</b> khusus anak tersebut.',
       'Untuk murid yang sudah <b>tuntas 100% (Mumtaz Emas 👑)</b>, ustadz/ustadzah bisa langsung mengetuk tombol <b>Cetak Piagam / Rapor Murid (JPG)</b> agar sertifikat apresiasi cantik langsung jadi dan siap dibagikan ke grup wali murid atau dicetak di kertas.'
     ]
@@ -125,7 +135,7 @@ const PANDUAN_BAB = [
     langkah: [
       'Dalam satu kelas pasti ada murid yang semangatnya luar biasa dan hafalannya melesat melebihi target semester teman-temannya. Jangan sampai semangat mereka tertahan — gunakan fitur <b>Setoran Ekstra</b>.',
       'Ketuk tombol <b>Ekstra</b> di bagian atas tabel, atau buka <b>Profil Murid → Catat Setoran Ekstra</b>. Di sini guru bisa mencatat surah/blok tambahan yang berada di luar target wajib kelas saat ini.',
-      'Nilai ekstra akan diberi penanda khusus (ikon roket 🚀) di bawah nama murid dan tampil rapi di Peta Juz 30 serta laporan orang tua, <b>tanpa mengganggu perhitungan persentase wajib</b> bagi murid-murid lain di kelas. Angka pada badge ekstra dihitung unik per surah yang belum masuk target room aktif.',
+      'Nilai ekstra akan diberi penanda khusus (ikon roket 🚀) di bawah nama murid dan tampil rapi di profil murid serta laporan orang tua, <b>tanpa mengganggu perhitungan persentase wajib</b> bagi murid-murid lain di kelas. Angka pada badge ekstra dihitung unik per surah yang belum masuk target room aktif.',
       '<b>Promosi Otomatis ke Tabel Utama (Universal):</b> jika guru menambahkan surah baru ke target kelas (berlaku untuk semua kelas &amp; semua surah), catatan murid yang sebelumnya tersimpan di <b>Setoran Ekstra</b> otomatis dicocokkan berdasarkan nomor atau nama surah. Apabila gabungan rentang ayat di Setoran Ekstra sudah mencakup penuh satu kolom blok ayat, nilainya otomatis terisi ke tabel utama tanpa pernah menimpa nilai manual guru.',
       'Catatan penting: jika yang terlanjur disetor adalah <b>surah wajib semester depan</b> (misalnya di kelas 3 surah <b>Al-Fajr</b> sudah disetor murid saat masih Semester 1), gunakan fitur <b>Pindahkan Surah ke Semester Berikutnya</b> di menu Manajemen Semester supaya nanti otomatis berpindah rapi ke kolom Semester 2.'
     ]
@@ -141,24 +151,24 @@ const PANDUAN_BAB = [
   },
   {
     ico: '📅',
-    title: 'Absensi, Hari Libur (Guru & Madrasah) & Jam Kosong',
+    title: 'Navigasi Bawah, Absensi, Hari Libur, Akhir Pekan & Kunci Penilaian',
     langkah: [
-      'Navigasi bawah kini memiliki <b>5 tab seimbang</b>: <b>Tabel</b>, <b>Simak</b>, <b>Absensi</b>, <b>Bagikan</b>, dan <b>Setelan</b>. Ketuk tab <b>Absensi</b> di tengah bilah bawah untuk mencatat kehadiran harian sesuai tanggal aktif.',
-      'Di halaman <b>Absensi Harian</b>, status awal setiap murid otomatis <b>H (Hadir)</b> sehingga guru cukup menandai murid yang tidak hadir atau dispensasi. Pilihan status lengkap meliputi: <b>H</b> (Hadir), <b>S</b> (Sakit), <b>I</b> (Izin), <b>A</b> (Tanpa Keterangan / Alpha), dan <b>D</b> (Dispensasi / Tidak Ikut TM — misalnya masuk sekolah tetapi sedang dipanggil kantor atau dihukum wali kelas).',
-      'Setiap murid juga memiliki kolom <b>catatan singkat opsional</b> per tanggal (misalnya alasan dispensasi atau izin). Semua perubahan langsung tersimpan dan otomatis memperbarui ringkasan <b>H • S • I • A</b> (serta <b>• D</b> bila ada) di bawah nama murid pada tabel utama, Sem 1, Sem 2, Semua, maupun laporan cetak.',
-      'Untuk membuka <b>Kalender Pertemuan</b>, ketuk tombol tanggal <b>Hari Ini (...)</b> di atas tabel atau tombol <b>Kalender</b> di halaman Absensi. Ringkasan <b>Hari Libur (Guru) &amp; Rekap</b> juga tersimpan rapi di dalam <b>menu lipat (≡)</b> di atas tabel.',
-      'Ada dua lapis penanda hari libur: <b>Hari Libur (Madrasah/Lembaga)</b> yang berlaku untuk seluruh kelas (diatur oleh pimpinan), dan <b>Hari Libur (Guru)</b> untuk libur atau izin khusus kelas ustadz/ustadzah sendiri. Jika sesi 0 tetap masuk sekolah tetapi terpakai kegiatan lain (seperti latihan upacara atau istighosah), tandai sebagai <b>Jam Kosong</b>. Hari libur tidak mengurangi persentase kehadiran murid dan tidak merusak streak.'
+      'Navigasi bawah memakai <b>5 tombol emoji klasik</b> yang ringkas dan akrab: <b>📋 Tabel</b>, <b>🎤 Simak</b>, <b>📅 Kalender</b>, <b>📤 Bagikan</b>, dan <b>⚙️ Setelan</b>. Untuk mencatat kehadiran harian, buka <b>📝 Absen</b> dari <b>menu lipat atas (≡)</b> atau dari tombol <b>Buka Absensi Harian</b> di dalam modal <b>Kalender</b>.',
+      'Di halaman <b>Absensi Harian</b>, status awal setiap murid otomatis <b>H (Hadir)</b> sehingga guru cukup menandai murid yang tidak hadir atau dispensasi: <b>H</b> (Hadir), <b>S</b> (Sakit), <b>I</b> (Izin), <b>A</b> (Alpha), dan <b>D</b> (Dispensasi / Tidak Ikut TM) beserta catatan singkat opsional per tanggal.',
+      '<b>Kunci Penilaian Otomatis di Hari Tanpa Sesi:</b> pada <b>Hari Libur</b> (Guru maupun Pimpinan), <b>Jam Kosong</b>, <b>Sabtu</b>, <b>Minggu</b>, dan <b>Jum\'at (opsional — bawaannya libur)</b>, penilaian dikunci agar guru tidak salah mengisi nilai. Akan muncul pita pemberitahuan di bawah bilah tanggal. Nilai lama dari tanggal sebelumnya tetap aman dan tetap bisa dilihat.',
+      '<b>Cara Mengaktifkan Penilaian Hari Jum\'at / Sesi Pengganti:</b> jika pada hari Jum\'at atau hari libur tertentu ternyata ada sesi setoran, cukup ketuk tombol <b>✅ Aktifkan Jum\'at</b> (atau <b>🔁 Sesi Pengganti</b>) pada pita pemberitahuan atau dari dalam modal <b>Kalender</b>.',
+      'Ada dua lapis penanda hari libur: <b>Hari Libur (Madrasah/Lembaga)</b> yang diatur pimpinan untuk seluruh kelas, dan <b>Hari Libur (Guru)</b> / <b>Jam Kosong</b> khusus kelas sendiri. Hari libur tidak mengurangi persentase kehadiran murid dan tidak merusak streak.'
     ]
   },
   {
     ico: '👨‍👩‍👧',
-    title: 'Bagikan Link untuk Murid & Orang Tua (Tampilan Baru Ramah Keluarga)',
+    title: 'Bagikan Link untuk Murid & Orang Tua (Tampilan Ceria Ramah Anak)',
     langkah: [
       'Untuk membagikan perkembangan hafalan ke orang tua atau murid tanpa membuat mereka bingung dengan tombol guru, buka menu <b>Bagikan</b> di bagian bawah layar. Salin dan kirimkan link khusus tersebut ke grup WhatsApp atau pesan pribadi orang tua.',
-      'Link untuk murid/umum (<b>lihat.html</b>) dan link untuk orang tua/wali kelas (<b>wali.html</b>) bersifat <b>hanya bisa dilihat</b> — jadi orang tua tidak mungkin tidak sengaja menghapus atau mengubah nilai.',
-      'Sejak pembaruan terbaru, tampilannya sudah tidak memanjang ke bawah lagi! Begitu dibuka di HP, orang tua langsung disambut ringkasan capaian anak dan <b>tombol menu besar</b> (seperti <b>Daftar Hafalan</b>, <b>Peta Juz 30</b>, <b>Nilai & Ekstra</b>, dan <b>Catatan & Cetak</b>). Saat ditekan, tiap menu membuka <b>1 halaman penuh</b> yang lega dengan tombol <b>← Kembali</b> di atas.',
-      'Jika kelas sudah memiliki arsip semester sebelumnya, di bagian atas halaman orang tua & murid juga tersedia <b>pilihan Semester</b> untuk melihat rapor Semester Aktif maupun arsip semester yang sudah ditutup.',
-      'Khusus untuk menjaga kenyamanan dan perasaan keluarga di <b>halaman Wali (wali.html)</b>, bagian <b>Perlu Dibimbing Lebih (&lt; 50%)</b> sengaja hanya menampilkan <b>jumlah muridnya saja</b> tanpa membuka daftar nama anak orang lain.'
+      'Link untuk murid/umum (<b>lihat.html</b>) dan link untuk orang tua/wali kelas (<b>wali.html</b>) bersifat <b>hanya bisa dilihat</b> — jadi tidak mungkin ada nilai yang terhapus atau berubah tidak sengaja.',
+      'Tampilan <b>lihat.html</b> untuk murid kini sudah <b>dirombak ceria, penuh animasi bergerak yang ringan &amp; ramah anak</b> dengan warna cerah, huruf bulat yang nyaman dibaca, efek kilau bintang saat mengetuk menu, sapaan penyemangat (seperti <i>"MasyaAllah, semangat terus menghafal ya!"</i>), lencana pencapaian berwarna, serta <b>Tabel Kelas Lengkap</b> di mana setiap nama murid dapat diketuk langsung untuk membuka profilnya. Fitur cetak disembunyikan khusus untuk murid agar tampilannya lebih ringkas dan menyenangkan (tetap tersedia untuk Wali Kelas).',
+      'Di bagian atas halaman murid &amp; orang tua tersedia <b>pilihan Semester</b> berwarna cerah agar mudah berpindah antara Semester Aktif dan arsip semester sebelumnya (misalnya Sem 1 / Sem 2).',
+      'Khusus untuk menjaga kenyamanan keluarga di <b>halaman Wali (wali.html)</b>, bagian <b>Perlu Dibimbing Lebih (&lt; 50%)</b> sengaja hanya menampilkan <b>jumlah muridnya saja</b> tanpa membuka daftar nama anak orang lain.'
     ]
   },
   {
@@ -221,7 +231,7 @@ const PANDUAN_BAB = [
     langkah: [
       '<b>Muncul pesan "Gagal terhubung ke server: Failed to fetch"?</b> Biasanya bukan aplikasinya yang rusak, melainkan jaringan paket data seluler sedang kurang stabil menuju server Cloud. Coba <b>pindah sementara ke Wi-Fi</b> lalu tekan masuk lagi. Jika memang sedang di luar dengan kuota seluler, nyalakan <b>DNS Pribadi</b> di Setelan HP dengan alamat <b>1dot1dot1dot1.cloudflare-dns.com</b>.',
       '<b>Tampilan di HP tiba-tiba kecil sekali seperti layar komputer?</b> Matikan centang <b>Situs desktop</b> di menu titik tiga (⋮) Google Chrome, lalu muat ulang atau buka ulang aplikasinya.',
-      `<b>Masih melihat versi lama?</b> Pastikan jaringan aktif, tutup semua tab jurnal dan buka kembali. Lihat <b>Setelan → Catatan Pembaruan &amp; Versi Aplikasi</b>. Versi halaman ini <b>v${APP_VERSION}</b>. Hindari menghapus data situs karena cadangan lokal bisa hilang.`,
+      `<b>Masih melihat versi lama?</b> Pastikan jaringan aktif, tutup semua tab jurnal dan buka kembali. Lihat <b>Setelan → Catatan Pembaruan &amp; Versi Aplikasi</b> (kini tampil sebagai <b>daftar versi yang bisa diketuk</b> — 1 versi membuka 1 halaman lengkap dengan navigasi lebih baru/lebih lama). Versi halaman ini <b>v${APP_VERSION}</b>. Hindari menghapus data situs karena cadangan lokal bisa hilang.`,
       '<b>Lupa PIN Guru?</b> Minta bantuan Kepala Sekolah/Pimpinan Lembaga untuk mengecek atau mengatur ulang melalui admin/pengelola, atau masuk kembali dari perangkat yang masih tersimpan sesi loginnya.',
       '<b>Tombol atau tulisan terasa terlalu kecil untuk mata?</b> Di dalam halaman <b>Buku Panduan</b> ini ada tombol <b>A-</b> dan <b>A+</b> di bagian atas untuk mengecilkan atau membesarkan ukuran huruf sesuai kenyamanan mata ustadz/ustadzah. Di halaman murid/orang tua, layar juga sudah bebas di-zoom menggunakan dua jari.'
     ]
@@ -232,7 +242,7 @@ const PANDUAN_BAB = [
     langkah: [
       "Pilih tanggal di atas tabel, lalu periksa semester. Contohnya, nilai yang baru dicatat hari Jumat tidak muncul saat membuka hari Kamis. Nilai lama yang masih berlaku dapat terbawa ke hari berikutnya.",
       "Mengubah atau mengosongkan sel berlaku pada tanggal aktif. Periksa kembali lewat tabel, Mode Simak dan profil murid. Perhatikan juga tanggal asal setoran ekstra ketika surah masuk target.",
-      "Setelah memeriksa riwayat, kembalikan tanggal ke hari ini sebelum mencatat setoran baru. Gunakan tab <b>Absensi</b> untuk kehadiran, terpisah dari nilai hafalan."
+      "Setelah memeriksa riwayat, kembalikan tanggal ke hari ini sebelum mencatat setoran baru. Gunakan tombol <b>📝 Absen</b> (di menu lipat atas atau Kalender) untuk mencatat kehadiran, terpisah dari nilai hafalan."
     ]
   },
   {
