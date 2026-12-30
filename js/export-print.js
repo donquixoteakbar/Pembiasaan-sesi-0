@@ -449,9 +449,7 @@ async function cetakPiagamMurid(stId) {
   c.height = 850;
   const ctx = c.getContext('2d');
 
-  const [paper,foil,ink] = [
-    ['#fffdf7','#b45309','#15803d'], ['#f4f9ff','#1e40af','#0e7490'], ['#f0fdfa','#047857','#134e4a']
-  ][J305.value('diploma')];
+  const paper = '#fffdf7', foil = '#b45309', ink = '#15803d';
   // Latar belakang krem & bingkai emas ganda
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1200, 850);

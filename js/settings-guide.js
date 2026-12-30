@@ -1242,11 +1242,11 @@ function bukaRiwayatVersi() {
     <div class="card">
       <b style="font-size:14px; color:var(--green);">${escapeHTML(item.ver)}</b>
       <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">Dirilis: ${escapeHTML(item.date)}</div>
-      <span class="jtag">Fitur baru · ${(item.added||[]).length}</span>
+      <div style="font-size:12px; font-weight:800; color:var(--green); margin-bottom:4px;">✨ Fitur Baru:</div>
       <ul style="margin:0 0 8px 0; padding-left:18px; font-size:12px; line-height:1.5;">
         ${(item.added || []).map(a => `<li>${escapeHTML(a)}</li>`).join('')}
       </ul>
-      <span class="jtag blue">Penyempurnaan · ${(item.simplified||[]).length}</span>
+      <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;">🔧 Penyempurnaan:</div>
       <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.5;">
         ${(item.simplified || item.fixed || []).map(s => `<li>${escapeHTML(s)}</li>`).join('')}
       </ul>
@@ -1255,5 +1255,5 @@ function bukaRiwayatVersi() {
 
   showModal('✨ Riwayat Versi Aplikasi', `
     <button type="button" class="btn alt" style="min-height:44px;margin-bottom:10px" onclick="bukaBukuPanduan()">📘 Buka Buku Panduan</button>
-    <div class="jtimeline">${html}</div>`, { onBack: () => bukaPengaturan() });
+    ${html}`, { onBack: () => bukaPengaturan() });
 }

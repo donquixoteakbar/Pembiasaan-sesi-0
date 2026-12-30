@@ -14,8 +14,12 @@
 
 @media (max-width: 480px) {
   .app-header {
-    min-height: 74px;
-    height: 76px;
+    min-height: 86px;
+    height: auto;
+  }
+  .app-header .header-glass-overlay {
+    padding: 7px 10px;
+    min-height: 86px;
   }
 }
 

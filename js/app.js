@@ -35,7 +35,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // Pre-cache seluruh 20 gambar avatar ke IndexedDB di latar belakang (0 egress berulang)
     setTimeout(() => {
-      if (!J305.value('data') && !navigator.connection?.saveData) precacheAllAvatarsToIDB();
+      if (!navigator.connection?.saveData) precacheAllAvatarsToIDB();
     }, 800);
 
     // Selalu buka Layar Awal Minimalis terlebih dahulu (dengan kartu Lanjut Cepat jika sudah login)
@@ -310,7 +310,6 @@ function masukKeAplikasi() {
   document.getElementById('setupScreen').classList.add('hidden');
   document.getElementById('pimpinanApp').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
-  J305.enter();
   aktifkanFullscreenOtomatis();
 
   const roBanner = document.getElementById('readOnlyBanner');
@@ -699,7 +698,6 @@ async function simpanCatatanProfilMurid(stId) {
 // 5. ANIMASI KONFETI PERAYAAN MUMTAZ 100%
 // ==========================================
 function triggerConfetti() {
-  if (J305.light()) return;
   const colors = ['#f59e0b', '#10b981', '#0284c7', '#ef4444', '#8b5cf6'];
   for (let i = 0; i < 36; i++) {
     const piece = document.createElement('div');

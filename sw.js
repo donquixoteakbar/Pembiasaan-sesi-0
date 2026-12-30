@@ -1,5 +1,5 @@
 // ==========================================
-// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.5)
+// SERVICE WORKER — JURNAL HAFALAN AL-QUR'AN PRO (v3.0.4)
 // ==========================================
 // Tujuan: mengaktifkan "Instal Aplikasi" (PWA) di Chrome Android/desktop
 // dan membuat aplikasi tetap terbuka saat koneksi internet terputus.
@@ -21,7 +21,7 @@
 // otomatis dibuang saat activate, sehingga tidak menumpuk di perangkat.
 // ==========================================
 
-const CACHE_NAME = 'jurnal-hafalan-v3.0.5';
+const CACHE_NAME = 'jurnal-hafalan-v3.0.4';
 
 // Aset inti yang dipasang sejak awal agar aplikasi guru bisa dibuka offline.
 // (Halaman baca-saja lihat.html & wali.html tidak di-precache karena hanya
@@ -41,21 +41,17 @@ const CORE_ASSETS = [
   'css/v26-addon.css',
   'css/v28-addon.css',
   'css/header-anims.css',
-  'js/config.js?v=3.0.5',
+  'js/config.js?v=3.0.4',
   'js/ummi-data.js',
   'js/avatar-borders.js',
   'js/storage.js',
   'js/mushaf.js',
   'js/table-simak.js',
   'js/export-print.js',
-  'js/panduan-data.js?v=3.0.5',
-  'js/settings-guide.js?v=3.0.5',
+  'js/panduan-data.js?v=3.0.4',
+  'js/settings-guide.js?v=3.0.4',
   'js/profile-rekap.js',
   'js/fitur-tambahan.js',
-  'css/jurnal305.css',
-  'css/keluarga.css',
-  'js/pojok.js',
-  'js/jurnal305.js',
   'js/app.js',
   'js/auth-portals.js',
   'js/v26-addon.js',
@@ -64,7 +60,17 @@ const CORE_ASSETS = [
   'js/v29-addon.js',
   'js/v292-addon.js',
   'js/v292-readonly.js',
+  'js/v293-addon.js',
+  'js/v294-addon.js',
   'js/v295-semester.js',
+  'js/v296-addon.js',
+  'js/v297-addon.js',
+  'js/v2910-addon.js',
+  'js/v300-addon.js',
+  'js/v301-addon.js',
+  'js/v302-addon.js',
+  'js/v303-addon.js',
+  'js/v304-addon.js',
   'js/nav-guard.js',
   'js/header-anims.js',
   'assets/header-anims/index.json'

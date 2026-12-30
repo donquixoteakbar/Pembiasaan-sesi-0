@@ -1,6 +1,6 @@
 {
   "name": "jurnal-hafalan-al-quran-pro",
-  "version": "3.0.5",
+  "version": "3.0.4",
   "private": true,
   "description": "Buku Digital Tahfidz & Tilawah Al-Qur'an",
   "main": "server.js",

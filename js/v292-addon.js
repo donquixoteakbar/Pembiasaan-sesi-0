@@ -1,7 +1,8 @@
 // ==========================================
-// V2.9.2 ADD-ON — DIMUAT PALING AKHIR (SETELAH v29-addon.js)
+// V2.9.2 ADD-ON — DIMUAT PALING AKHIR DALAM RANTAI ADD-ON (v2.6 → v3.0.4)
+// Status katalog versi aplikasi aktif: v3.0.4 (30 Desember 2026 • Pukul 03:01 WIB)
 // ==========================================
-// Isi modul (19 Desember 2026):
+// Isi inti modul v2.9.2 (19 Desember 2026):
 //   1. KALENDER v2.9.2: 3 status sel ramah mata (WCAG AA) — hijau pertemuan
 //      tercatat, biru libur, oranye jam kosong, titik ungu sesi pengganti —
 //      plus chip rekap hari Efektif / Libur / Jam Kosong tiap bulan.
@@ -22,6 +23,48 @@
 //   6. MODE HEMAT ANIMASI (+ hormati prefers-reduced-motion) + fallback
 //      variabel warna --paper2 / --green2.
 //   7. Pengingat validasi peran sisi Worker pada tab 👔 Tim dasbor pimpinan.
+//
+// ==========================================
+// KATALOG LENGKAP RANTAI ADD-ON & VERSI (v2.6.0 – v3.0.4)
+// ==========================================
+//  • v26-addon.js      (v2.6.0) : Setoran Ekstra, unduh awal ayat target ke
+//                                 IndexedDB, perayaan surah selesai & Buku Panduan.
+//  • v27-addon.js      (v2.7.0) : Kartu Setoran Ekstra berbentuk tabel rapi &
+//                                 tautan baca-saja murid/wali kelas (lihat.html).
+//  • v28-addon.js      (v2.8.0) : Simak Hafalan Ekstra berbentuk tabel kotak
+//                                 (Bank Ummi, Preset Saya & input manual).
+//  • v29-addon.js      (v2.9.1) : Penjaga Setelan mode pantau rekan, Preset
+//                                 Custom guru, hapus tanggal/tabel ekstra,
+//                                 target custom wizard & hapus akun pimpinan.
+//  • v292-addon.js     (v2.9.2) : Kalender 3 status, libur 2 lapis (guru &
+//                                 pimpinan), strip rekap tanggal, toast Urungkan,
+//                                 mode hemat animasi & fallback warna.
+//  • v292-readonly.js  (v2.9.2) : Kartu info hari libur & tombol Coba Lagi di
+//                                 halaman baca-saja lihat.html & wali.html.
+//  • v295-semester.js  (v2.9.5) : Manajemen semester, arsip read-only,
+//                                 carry-over, deduplikasi surah Sem 1/Sem 2 &
+//                                 sinkronisasi otomatis extraSetoran universal.
+//  • v2.9.6 – v2.9.10           : 3 room semester (Sem 1/Sem 2/Semua) bisa
+//                                 diedit, aturan ketat bingkai/mahkota/emas per
+//                                 room, menu lipat atas tabel & standar HP-first.
+//  • v3.0.0                     : Sinkronisasi otomatis extraSetoran universal,
+//                                 badge ekstra unik per room & aturan versi desimal.
+//  • v3.0.1                     : Unduh Tanda Tangan (PNG transparan), perapian
+//                                 ornamen bingkai, Auto Fullscreen & strip rekap
+//                                 dipindah ke menu lipat.
+//  • v3.0.2                     : Auto Fullscreen di Tabel/Simak, hapus simbol
+//                                 X/note, tab Absensi Harian (H/S/I/A/D+catatan),
+//                                 anti-duplikat placeholder & tombol Hapus surah,
+//                                 8 opsi Jabatan di Lembaga pimpinan.
+//  • v3.0.3                     : Perbaikan darurat riwayat progres per tanggal
+//                                 (ymd <= activeDate), penghentian hapus nilai
+//                                 retroaktif & pengamanan tanggal extraSetoran.
+//  • v3.0.4 (Aktif)             : Antrean pengiriman Cloud & kirim ulang otomatis,
+//                                 status sinkronisasi (dot & pembaca layar),
+//                                 pratinjau Tarik dari Cloud, deteksi konflik
+//                                 antarperangkat, cadangan lokal wajib sebelum
+//                                 timpa, 2 opsi unduh cadangan/konflik, cache
+//                                 offline ketat, zoom 2 jari & perluasan Panduan.
 // ==========================================
 
 (function v292Addon() {
@@ -1037,6 +1080,20 @@
       try {
         window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { try { v292TerapkanHemat(); } catch (e) {} });
       } catch (e) { /* abaikan */ }
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    const reg = Array.isArray(window.JURNAL_ADDON_REGISTRY) ? window.JURNAL_ADDON_REGISTRY : [];
+    window.JURNAL_ADDON_REGISTRY = reg;
+    if (!reg.some((item) => item && item.version === '2.9.2')) {
+      reg.push({
+        version: '2.9.2',
+        file: 'js/v292-addon.js',
+        date: '19 Desember 2026 • Pukul 01:45 WIB',
+        title: 'Kalender 3 Status, Libur Dua Lapis, Strip Rekap & Mode Hemat Animasi',
+        active: true
+      });
     }
   }
 

@@ -1488,6 +1488,25 @@ body.fullscreen-mode .ro-banner {
 
 .nav-ico {
   font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+svg.nav-ico {
+  width: 22px;
+  height: 22px;
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-item.active svg.nav-ico {
+  stroke-width: 2.2;
 }
 
 .nav-lbl {
@@ -2480,7 +2499,26 @@ td.pct-cell .pct-text {
   transition: background 0.15s, color 0.15s;
 }
 
-.nav-ico { font-size: 17px; }
+.nav-ico {
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+svg.nav-ico {
+  width: 22px;
+  height: 22px;
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-item.active svg.nav-ico {
+  stroke-width: 2.2;
+}
 .nav-lbl { font-size: 10px; letter-spacing: 0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* --- 9. Tab Absensi Harian (v3.0.2) --- */

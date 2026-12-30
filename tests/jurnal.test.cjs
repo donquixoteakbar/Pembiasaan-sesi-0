@@ -18,7 +18,7 @@ function fixture() {
     localStorage: {getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k)},
     setTimeout: fn => { timer=fn; }, clearTimeout:()=>{timer=null;},
     window: {addEventListener:(k,f)=>events[k]=f},
-    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.5', DEVICE_ID:'one',
+    syncDebounceTimer:null, localMedia:{}, APP_VERSION:'3.0.4', DEVICE_ID:'one',
     isPeerReadOnlyMode:false, mediaSyncKotor:false, isCloudConfigured:()=>true,
     syncMediaToStatePayload:noop, hydrateLocalMediaFromState:noop, confirm:()=>false,
     hitungHashState:s=>JSON.stringify(s.history),
@@ -89,7 +89,7 @@ test('perubahan perangkat lain menahan pengiriman otomatis',async()=>{
 });
 test('aktivasi hanya menghapus cache jurnal usang',async()=>{
   const handlers={},removed=[];
-  const current='jurnal-hafalan-v3.0.5',old='jurnal-hafalan-v3.0.3';
+  const current='jurnal-hafalan-v3.0.4',old='jurnal-hafalan-v3.0.3';
   vm.runInNewContext(read('sw.js'),{
     self:{addEventListener:(k,f)=>handlers[k]=f,clients:{claim:noop}},
     caches:{keys:async()=>['lain',old,current],delete:k=>removed.push(k)}
@@ -144,61 +144,4 @@ test('riwayat semua rilis dan panduan dapat dibaca pada versi aktif',()=>{
   for(const bab of ctx.PANDUAN_BAB) assert.ok(bab.title && bab.langkah.length);
   const text=JSON.stringify(ctx.PANDUAN_BAB);
   for(const label of ['Kirim ke Cloud','Tarik dari Cloud','Unduh cadangan sebelum perubahan','Unduh versi Cloud sebelum konflik','Pulihkan File','v'+ctx.APP_VERSION]) assert.ok(text.includes(label),label);
-});
-
-test('30 juz mencakup 604 halaman, termasuk empat batas di tengah halaman',()=>{
-  const pages=vm.runInNewContext(read('js/pojok.js')+'\nPojok.pages');
-  const all=Array.from({length:30},(_,i)=>pages(i+1)).flat();
-  assert.deepEqual([...new Set(all)],Array.from({length:604},(_,i)=>i+1));
-  assert.deepEqual(all.filter((n,i)=>i && all[i-1]===n),[62,121,201,502]);
-  assert.equal(pages(30)[0],582);
-  assert.equal(pages(30).at(-1),604);
-  assert.doesNotMatch(read('sw.js').split('const CORE_ASSETS = [')[1].split('];')[0],/quran_pages_svg/);
-});
-
-test('periode melintasi pergantian tahun, Senin dan tahun kabisat',()=>{
-  const js=read('js/jurnal305.js');
-  const period=vm.runInNewContext(js.slice(js.indexOf('function period('),js.indexOf('function progress('))+'period');
-  assert.equal(period('2026-01-01',0),'2025-12-31');
-  assert.equal(period('2024-03-01',2),'2024-02-29');
-  assert.equal(period('2026-12-28',1),'2026-12-27');
-  assert.equal(period('2027-01-03',1),'2026-12-27');
-});
-
-test('fitur rilis dan pilihan tampilan tercakup dalam panduan',()=>{
-  const guide=read('js/panduan-data.js').toLowerCase();
-  const version=read('js/config.js').split('const CHANGELOG_DATA = [')[1].split("ver: 'Versi 3.0.4")[0].toLowerCase();
-  for(const name of ['al-qur’an pojok','hybrid premium','bingkai guru','progres kelas','redo','aksi cepat','piagam','ringkasan pribadi','latihan di rumah','hemat baterai','hemat kuota','chrome','lini masa']){
-    assert.ok(guide.includes(name),'Panduan: '+name);
-    assert.ok(version.includes(name),'Riwayat: '+name);
-  }
-  const source=read('js/jurnal305.js');
-  const menu=vm.runInNewContext(source.slice(source.indexOf('const choices='),source.indexOf('const prefs='))+'choices');
-  for(const [name] of Object.values(menu)) assert.ok(guide.includes(name.toLowerCase()),name);
-});
-
-test('batal massal, undo dan redo melindungi aspek serta data jurnal pengganti',async()=>{
-  const src=read('js/table-simak.js');
-  const date='2026-12-29';
-  const rec={marks:{},attendance:{2:'S'},aspek:{1:'tartil'}};
-  const ctx={isPeerReadOnlyMode:false,undoStack:[],currentDate:date,
-    state:{students:[{id:1,name:'A'},{id:2,name:'B'}],surahs:[{id:3,name:'A',ranges:['1-3']}],history:{[date]:rec}},
-    ensureDayHistory:()=>rec,confirm:()=>false,document:{getElementById:()=>null},
-    perbaruiHeaderUI:noop,tutupModal:noop,renderTabel:noop,saveState:noop,showToast:noop};
-  vm.runInNewContext(src.slice(src.indexOf('const redoStack'),src.indexOf('// RENDER TABEL PENILAIAN'))+
-    src.slice(src.indexOf('async function terapkanNilaiMassal'),src.indexOf('// MODE SIMAK SATU PER SATU')),ctx);
-  await ctx.terapkanNilaiMassal(3,0,'good');
-  assert.equal(ctx.undoStack.length,0);
-  ctx.confirm=()=>true;
-  await ctx.terapkanNilaiMassal(3,0,'good');
-  assert.equal(rec.marks['1_3_0'],'good');
-  assert.equal(rec.marks['2_3_0'],undefined);
-  await ctx.undoLastAction();
-  assert.equal(rec.marks['1_3_0'],undefined);
-  await ctx.redoLastAction();
-  assert.equal(rec.marks['1_3_0'],'good');
-  assert.equal(rec.aspek[1],'tartil');
-  ctx.state.history={};
-  await ctx.undoLastAction();
-  assert.deepEqual(ctx.state.history,{});
 });

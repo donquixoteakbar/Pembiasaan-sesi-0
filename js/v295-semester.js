@@ -2341,4 +2341,17 @@
   window.v295AturPembagianSurah = aturPembagianSurah;
   window.v295PindahSurahAntarSem = pindahSurahAntarSem;
   window.v295HapusSurahSemester = hapusSurahSemester;
+  if (typeof window !== 'undefined') {
+    const reg = Array.isArray(window.JURNAL_ADDON_REGISTRY) ? window.JURNAL_ADDON_REGISTRY : [];
+    window.JURNAL_ADDON_REGISTRY = reg;
+    if (!reg.some((item) => item && item.version === '2.9.5')) {
+      reg.push({
+        version: '2.9.5',
+        file: 'js/v295-semester.js',
+        date: '20 Desember 2026 • Pukul 07:35 WIB',
+        title: 'Manajemen Semester, Arsip Read-Only, Carry-Over & Migrasi Aman',
+        active: true
+      });
+    }
+  }
 })();
