@@ -99,7 +99,7 @@ window.StudioProfil = (() => {
       e.preventDefault();
       close();
     };
-    el.src = 'studio.html?v=3.0.8';
+    el.src = 'studio.html?v=3.0.9';
     dialog.append(el);
     document.body.append(dialog);
     dialog.showModal();
