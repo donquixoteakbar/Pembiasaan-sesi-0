@@ -822,8 +822,10 @@ async function jalankanBackupOtomatis() {
 // 7. FITUR 12 — LINK LAPORAN UNTUK WALI MURID (halaman wali.html baca-saja)
 // ==========================================
 function bangunUrlWali(syncId, muridId) {
-  const dasar = (location.origin + location.pathname).replace(/[^/]*$/, '');
-  return dasar + 'wali.html#w=' + encodeURIComponent(String(syncId || '').toUpperCase()) + '&m=' + encodeURIComponent(muridId);
+  // v3.0.9: tautan pendek laporan wali murid via Cloudflare Worker "murid"
+  // (/o/<KODE>/<ID-Murid>) — tetap mendarat di wali.html GitHub Pages.
+  const kode = encodeURIComponent(String(syncId || '').toUpperCase());
+  return 'https://murid.donquixoteakbar70.workers.dev/o/' + kode + '/' + encodeURIComponent(String(muridId));
 }
 
 function bukaLinkWaliMurid(stId, clsState = null, subJudul = '') {
