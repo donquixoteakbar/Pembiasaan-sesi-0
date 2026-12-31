@@ -3,34 +3,71 @@
 // ==========================================
 const JurnalDB = {
   db: null,
+  _openPromise: null,
   async open() {
     if (this.db) return this.db;
-    return new Promise((resolve) => {
+    if (this._openPromise) return this._openPromise;
+    this._openPromise = new Promise((resolve) => {
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (!val) this._openPromise = null;
+        resolve(val);
+      };
+      const timer = setTimeout(() => {
+        console.warn('[JurnalDB] open timeout — beralih ke localStorage');
+        done(null);
+      }, 2500);
       try {
-        if (!window.indexedDB) { resolve(null); return; }
+        if (!window.indexedDB) { done(null); return; }
         const req = indexedDB.open('JurnalHafalanProDB_v21', 1);
         req.onupgradeneeded = (e) => {
           const d = e.target.result;
           if (!d.objectStoreNames.contains('store')) d.createObjectStore('store');
         };
-        req.onsuccess = (e) => { this.db = e.target.result; resolve(this.db); };
-        req.onerror = () => resolve(null);
+        req.onsuccess = (e) => {
+          this.db = e.target.result;
+          this.db.onversionchange = () => {
+            try { this.db.close(); } catch (_) {}
+            this.db = null;
+            this._openPromise = null;
+          };
+          done(this.db);
+        };
+        req.onerror = () => done(null);
+        req.onblocked = () => {
+          console.warn('[JurnalDB] open blocked — beralih ke localStorage');
+          done(null);
+        };
       } catch (e) {
-        resolve(null);
+        done(null);
       }
     });
+    return this._openPromise;
   },
   async get(key) {
     const d = await this.open();
     if (d) {
       return new Promise((resolve) => {
+        let settled = false;
+        const done = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => done(this._getLS(key)), 2500);
         try {
           const tx = d.transaction('store', 'readonly');
+          tx.onabort = () => done(this._getLS(key));
+          tx.onerror = () => done(this._getLS(key));
           const req = tx.objectStore('store').get(key);
-          req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
-          req.onerror = () => resolve(this._getLS(key));
+          req.onsuccess = () => done(req.result !== undefined ? req.result : null);
+          req.onerror = () => done(this._getLS(key));
         } catch (e) {
-          resolve(this._getLS(key));
+          done(this._getLS(key));
         }
       });
     }
@@ -41,13 +78,22 @@ const JurnalDB = {
     const d = await this.open();
     if (d) {
       return new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = setTimeout(() => done(false), 3000);
         try {
           const tx = d.transaction('store', 'readwrite');
           tx.objectStore('store').put(val, key);
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
+          tx.oncomplete = () => done(true);
+          tx.onerror = () => done(false);
+          tx.onabort = () => done(false);
         } catch (e) {
-          resolve(false);
+          done(false);
         }
       });
     }
@@ -143,46 +189,64 @@ async function prefetchAvatarZoom(relPath) {
   }
 }
 
+let _avatarPreloadPromise = null;
 async function preloadDefaultAvatarsToIDB(forceRefresh = false) {
-  await muatCacheAvatarDariIDB();
-  const list = typeof DEFAULT_AVATARS !== 'undefined' ? DEFAULT_AVATARS : [];
-  if (list.length === 0) return;
+  if (_avatarPreloadPromise && !forceRefresh) return _avatarPreloadPromise;
+  const run = async () => {
+    await muatCacheAvatarDariIDB();
+    const list = typeof DEFAULT_AVATARS !== 'undefined' ? DEFAULT_AVATARS : [];
+    if (list.length === 0) return;
 
-  const missing = forceRefresh
-    ? list
-    : list.filter(item => !cachedDefaultAvatars[item.file]);
+    const missing = forceRefresh
+      ? list
+      : list.filter(item => !cachedDefaultAvatars[item.file]);
 
-  if (missing.length === 0) return;
+    if (missing.length === 0) return;
 
-  let updated = false;
-  for (const item of missing) {
-    try {
-      const dataUrl = await new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const size = 320;
-          const c = document.createElement('canvas');
-          c.width = size;
-          c.height = size;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, size, size);
-          ctx.drawImage(img, 0, 0, size, size);
-          resolve(c.toDataURL('image/jpeg', 0.85));
-        };
-        img.onerror = () => resolve('');
-        img.src = 'assets/avatars/' + item.file;
-      });
-      if (dataUrl) {
-        cachedDefaultAvatars[item.file] = dataUrl;
-        updated = true;
-      }
-    } catch (e) { /* lanjutkan item berikutnya */ }
-  }
+    let updated = false;
+    for (const item of missing) {
+      try {
+        const dataUrl = await new Promise((resolve) => {
+          let done = false;
+          const finish = (val) => {
+            if (done) return;
+            done = true;
+            clearTimeout(t);
+            resolve(val);
+          };
+          const t = setTimeout(() => finish(''), 4000);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const size = 320;
+              const c = document.createElement('canvas');
+              c.width = size;
+              c.height = size;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, size, size);
+              ctx.drawImage(img, 0, 0, size, size);
+              finish(c.toDataURL('image/jpeg', 0.85));
+            } catch (e) {
+              finish('');
+            }
+          };
+          img.onerror = () => finish('');
+          img.src = 'assets/avatars/' + item.file;
+        });
+        if (dataUrl) {
+          cachedDefaultAvatars[item.file] = dataUrl;
+          updated = true;
+        }
+      } catch (e) { /* lanjutkan item berikutnya */ }
+    }
 
-  if (updated) {
-    await JurnalDB.set('cached_default_avatars_v23', cachedDefaultAvatars);
-  }
+    if (updated) {
+      await JurnalDB.set('cached_default_avatars_v23', cachedDefaultAvatars);
+    }
+  };
+  _avatarPreloadPromise = run().finally(() => { _avatarPreloadPromise = null; });
+  return _avatarPreloadPromise;
 }
 
 // ==========================================
@@ -275,8 +339,10 @@ async function syncMediaToStatePayload() {
   state.customMediaSync.studentPhotos = customStPhotos;
 }
 
-async function hydrateLocalMediaFromState(targetState = state) {
-  await preloadDefaultAvatarsToIDB(false);
+async function hydrateLocalMediaFromState(targetState = state, options = {}) {
+  if (!options || !options.skipPreload) {
+    await preloadDefaultAvatarsToIDB(false);
+  }
   if (!localMedia.studentPhotos) localMedia.studentPhotos = {};
   const cms = targetState.customMediaSync || {};
 
@@ -304,8 +370,12 @@ async function hydrateLocalMediaFromState(targetState = state) {
 
   // 4. Gabungkan Logo, Alamat & TTD Kepala Madrasah Terpusat dari Pimpinan jika ada
   if (targetState.kodeLembaga) {
-    const meta = await muatMetadataLembaga(targetState.kodeLembaga, false);
+    const kode = String(targetState.kodeLembaga || '').trim().toUpperCase();
+    const meta = (options && options.skipNetwork)
+      ? await JurnalDB.get('lembaga_meta_' + kode)
+      : await muatMetadataLembaga(kode, false);
     if (meta) {
+      lembagaMetaCache = meta;
       if (meta.logo && !localMedia.logo) localMedia.logo = meta.logo;
       if (meta.ttdKepsek) localMedia.ttdKepsek = meta.ttdKepsek;
       if (meta.kepsek && !targetState.kepsek) targetState.kepsek = meta.kepsek;

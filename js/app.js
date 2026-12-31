@@ -2,13 +2,21 @@
 // 1. BOOTSTRAP UTAMA APLIKASI SAAT HALAMAN DIMUAT
 // ==========================================
 window.addEventListener('DOMContentLoaded', async () => {
+  const startupWatchdog = setTimeout(() => {
+    const el = document.getElementById('loadingScreen');
+    if (!el || el.style.display === 'none') return;
+    const txt = document.getElementById('loadingText');
+    if (txt) txt.textContent = 'Pemuatan lokal terlalu lama. Membuka tampilan awal…';
+    try { renderLayarAwal(); } catch (e) {}
+    hideLoading();
+  }, 7000);
   try {
-    // 1. Muat cache offline (20 avatar & teks Mushaf) dari IndexedDB
+    // 1. Muat cache offline (avatar & teks Mushaf) dari IndexedDB
     showLoading('Membaca data lokal…');
     await initOfflineCachesFromIDB();
     showLoading('Memuat jurnal dan daftar murid…');
 
-    // 2. Muat state & media lokal terakhir
+    // 2. Muat state & media lokal terakhir (tanpa menahan layar untuk download avatar / fetch Cloud)
     const savedState = await JurnalDB.get('app_state_v21');
     const savedMedia = await JurnalDB.get('app_media_v21');
 
@@ -19,7 +27,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     if (savedState && typeof savedState === 'object') {
       state = { ...state, ...savedState };
-      await pulihkanMediaDariCloud(state);
+      await pulihkanMediaDariCloud(state, { skipPreload: true, skipNetwork: true });
     }
 
     showLoading('Memeriksa semester dan setoran…');
@@ -76,7 +84,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (err) {
     console.error('Init error:', err);
     renderLayarAwal();
-  } finally { hideLoading(); }
+  } finally {
+    clearTimeout(startupWatchdog);
+    hideLoading();
+  }
 });
 
 // ==========================================
@@ -194,8 +205,8 @@ async function initOfflineCachesFromIDB() {
   } catch (e) { /* cache avatar bersifat opsional saat offline pertama */ }
 }
 
-async function pulihkanMediaDariCloud(targetState) {
-  return hydrateLocalMediaFromState(targetState || state);
+async function pulihkanMediaDariCloud(targetState, options = {}) {
+  return hydrateLocalMediaFromState(targetState || state, options);
 }
 
 function precacheAllAvatarsToIDB() {
