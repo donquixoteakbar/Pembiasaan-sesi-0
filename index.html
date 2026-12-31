@@ -10,7 +10,7 @@
   <meta property="og:description" content="Buku Digital Tahfidz & Tilawah Al-Qur'an untuk pencatatan capaian hafalan, presensi, mushaf digital, dan laporan wali murid.">
 
   <!-- v2.9.4: PWA — manifest, ikon aplikasi & favicon (aktifkan Install App di Chrome Android) -->
-  <link rel="manifest" href="manifest.json?v=3.0.7">
+  <link rel="manifest" href="manifest.json?v=3.0.8">
   <link rel="icon" type="image/png" sizes="192x192" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
   <link rel="apple-touch-icon" href="https://jurnal-hafalan-icons.donquixoteakbar70.workers.dev/icon-192.png">
 
@@ -24,13 +24,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=3.0.7">
-  <link rel="stylesheet" href="css/print.css?v=3.0.7">
-  <link rel="stylesheet" href="css/export-fix.css?v=3.0.7">
-  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.7">
-  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.7">
-  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.7">
-  <link rel="stylesheet" href="css/header-anims.css?v=3.0.7">
+  <link rel="stylesheet" href="css/main.css?v=3.0.8">
+  <link rel="stylesheet" href="css/print.css?v=3.0.8">
+  <link rel="stylesheet" href="css/export-fix.css?v=3.0.8">
+  <link rel="stylesheet" href="css/nav-guard.css?v=3.0.8">
+  <link rel="stylesheet" href="css/v26-addon.css?v=3.0.8">
+  <link rel="stylesheet" href="css/v28-addon.css?v=3.0.8">
+  <link rel="stylesheet" href="css/header-anims.css?v=3.0.8">
   <style>
     #syncDot.pending { background:#f59e0b }
     .btn-modal-close,.btn-modal-back,#inpQuickSearch,.btn-random-mini { min-height:44px; min-width:44px }
@@ -40,7 +40,7 @@
 <body>
   <script>
 window.onerror = function(msg, src, line) {
-  alert('Error JS: ' + msg + ' | File: ' + src + ' | Baris: ' + line);
+  console.error('[Jurnal] Error JS:', msg, '| File:', src, '| Baris:', line);
 };
 </script>
 
@@ -109,7 +109,7 @@ window.onerror = function(msg, src, line) {
       <div id="wizardContainer" class="hidden"></div>
 
       <div class="app-watermark">
-        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.7</span>
+        Dikembangkan oleh <b>Ali Akbar</b> &bull; v<span id="welcomeVerLabel">3.0.8</span>
       </div>
     </div>
   </div>
@@ -216,7 +216,7 @@ window.onerror = function(msg, src, line) {
             </div>
             <div class="toolbar-quick-pair">
               <button type="button" class="btn-random-mini btn-ekstra-mini" title="Simak Hafalan Ekstra (Tabel Kotak)" onclick="bukaSimakEkstraTabel()">🚀 Hafalan Ekstra</button>
-              <button type="button" class="btn-random-mini btn-quran-mini" title="Baca Al-Qur'an Mushaf 15 Baris Offline" onclick="bukaQuranMushaf15()">📖 Al-Qur'an 15 Baris</button>
+              <button type="button" class="btn-random-mini btn-quran-mini" title="Kalender Pertemuan, Hari Libur &amp; Rekap" onclick="bukaKalenderRekap()">📅 Kalender</button>
             </div>
           </div>
         </div>
@@ -286,9 +286,9 @@ window.onerror = function(msg, src, line) {
         <span class="nav-ico" aria-hidden="true">🎤</span>
         <span class="nav-lbl">Simak</span>
       </button>
-      <button type="button" id="navKalender" class="nav-item" onclick="bukaKalenderRekap()">
-        <span class="nav-ico" aria-hidden="true">📅</span>
-        <span class="nav-lbl">Kalender</span>
+      <button type="button" id="navQuran" class="nav-item" onclick="bukaQuranMushaf15()">
+        <span class="nav-ico" aria-hidden="true">📖</span>
+        <span class="nav-lbl">Al-Qur'an</span>
       </button>
       <button type="button" id="navBagikan" class="nav-item" onclick="bukaMenuBagikan()">
         <span class="nav-ico" aria-hidden="true">📤</span>
@@ -324,47 +324,50 @@ window.onerror = function(msg, src, line) {
   <!-- ========================================================= -->
   <!-- URUTAN PEMUATAN MODUL JAVASCRIPT                          -->
   <!-- ========================================================= -->
-  <script src="js/config.js?v=3.0.7"></script>
-  <script src="js/studio-rules.js?v=3.0.7"></script>
-  <script src="js/studio-art.js?v=3.0.7"></script>
-  <script src="js/ummi-data.js?v=3.0.7"></script>
-  <script src="js/storage.js?v=3.0.7"></script>
-  <script src="js/mushaf.js?v=3.0.7"></script>
-  <script src="js/quran-mushaf15.js?v=3.0.7"></script>
-  <script src="js/table-simak.js?v=3.0.7"></script>
-  <script src="js/export-print.js?v=3.0.7"></script>
-  <script src="js/panduan-data.js?v=3.0.7"></script>
-  <script src="js/settings-guide.js?v=3.0.7"></script>
-  <script src="js/auth-portals.js?v=3.0.7"></script>
-  <script src="js/fitur-tambahan.js?v=3.0.7"></script>
-  <script src="js/app.js?v=3.0.7"></script>
-  <script src="js/v26-addon.js?v=3.0.7"></script>
-  <script src="js/v27-addon.js?v=3.0.7"></script>
-  <script src="js/v28-addon.js?v=3.0.7"></script>
-  <script src="js/v29-addon.js?v=3.0.7"></script>
-  <script src="js/v292-addon.js?v=3.0.7"></script>
-  <script src="js/v293-addon.js?v=3.0.7"></script>
-  <script src="js/v294-addon.js?v=3.0.7"></script>
-  <script src="js/nav-guard.js?v=3.0.7"></script>
-  <script src="js/v295-semester.js?v=3.0.7"></script>
-  <script src="js/v296-addon.js?v=3.0.7"></script>
-  <script src="js/v297-addon.js?v=3.0.7"></script>
-  <script src="js/v2910-addon.js?v=3.0.7"></script>
-  <script src="js/v300-addon.js?v=3.0.7"></script>
-  <script src="js/v301-addon.js?v=3.0.7"></script>
-  <script src="js/v302-addon.js?v=3.0.7"></script>
-  <script src="js/v303-addon.js?v=3.0.7"></script>
-  <script src="js/v304-addon.js?v=3.0.7"></script>
-  <script src="js/v305-addon.js?v=3.0.7"></script>
-  <script src="js/studio-profil.js?v=3.0.7"></script>
-  <script src="js/studio-online.js?v=3.0.7"></script>
-  <script src="js/header-anims.js?v=3.0.7"></script>
+  <script src="js/config.js?v=3.0.8"></script>
+  <script src="js/studio-rules.js?v=3.0.8"></script>
+  <script src="js/studio-art.js?v=3.0.8"></script>
+  <script src="js/ummi-data.js?v=3.0.8"></script>
+  <script src="js/storage.js?v=3.0.8"></script>
+  <script src="js/mushaf.js?v=3.0.8"></script>
+  <script src="js/quran-mushaf15.js?v=3.0.8"></script>
+  <script src="js/table-simak.js?v=3.0.8"></script>
+  <script src="js/export-print.js?v=3.0.8"></script>
+  <script src="js/panduan-data.js?v=3.0.8"></script>
+  <script src="js/settings-guide.js?v=3.0.8"></script>
+  <script src="js/auth-portals.js?v=3.0.8"></script>
+  <script src="js/fitur-tambahan.js?v=3.0.8"></script>
+  <script src="js/app.js?v=3.0.8"></script>
+  <script src="js/v26-addon.js?v=3.0.8"></script>
+  <script src="js/v27-addon.js?v=3.0.8"></script>
+  <script src="js/v28-addon.js?v=3.0.8"></script>
+  <script src="js/v29-addon.js?v=3.0.8"></script>
+  <script src="js/v292-addon.js?v=3.0.8"></script>
+  <script src="js/v293-addon.js?v=3.0.8"></script>
+  <script src="js/v294-addon.js?v=3.0.8"></script>
+  <script src="js/nav-guard.js?v=3.0.8"></script>
+  <script src="js/v295-semester.js?v=3.0.8"></script>
+  <script src="js/v296-addon.js?v=3.0.8"></script>
+  <script src="js/v297-addon.js?v=3.0.8"></script>
+  <script src="js/v2910-addon.js?v=3.0.8"></script>
+  <script src="js/v300-addon.js?v=3.0.8"></script>
+  <script src="js/v301-addon.js?v=3.0.8"></script>
+  <script src="js/v302-addon.js?v=3.0.8"></script>
+  <script src="js/v303-addon.js?v=3.0.8"></script>
+  <script src="js/v304-addon.js?v=3.0.8"></script>
+  <script src="js/v305-addon.js?v=3.0.8"></script>
+  <script src="js/v306-addon.js?v=3.0.8"></script>
+  <script src="js/v307-addon.js?v=3.0.8"></script>
+  <script src="js/v308-addon.js?v=3.0.8"></script>
+  <script src="js/studio-profil.js?v=3.0.8"></script>
+  <script src="js/studio-online.js?v=3.0.8"></script>
+  <script src="js/header-anims.js?v=3.0.8"></script>
 
   <!-- v2.9.4: PWA — daftarkan Service Worker agar aplikasi bisa diinstall & dibuka offline -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=3.0.7', {updateViaCache:'none'}).catch(function (err) {
+        navigator.serviceWorker.register('sw.js?v=3.0.8', {updateViaCache:'none'}).catch(function (err) {
           console.warn('[PWA] Service Worker gagal didaftarkan:', err);
         });
       });

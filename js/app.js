@@ -293,51 +293,16 @@ function initDraggableFocusExit() {
   }
 }
 
+// Auto-fullscreen dimatikan agar interaksi tombol, dropdown, modal, dan fitur
+// tetap nyaman tanpa kedipan/toast layar penuh dari browser. Fullscreen kini
+// murni aktif ketika pengguna menekan tombol ⛶ secara manual.
 function aktifkanFullscreenOtomatis() {
-  try {
-    const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
-    if (isNativeFs) return;
-    const el = document.documentElement;
-    if (!el) return;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-    if (typeof req === 'function') {
-      const p = req.call(el);
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    }
-  } catch (e) { /* abaikan bila browser/WebView menolak fullscreen otomatis */ }
+  /* sengaja tidak memaksa fullscreen otomatis */
 }
 window.aktifkanFullscreenOtomatis = aktifkanFullscreenOtomatis;
 
-// v3.0.2: saat berada di mode penilaian (Tabel / Simak), ketuk tombol/kontrol apa pun
-// otomatis memicu fullscreen bila belum fullscreen (aman try/catch, abaikan input/select/textarea
-// serta tombol keluar fullscreen agar tidak konflik dengan keyboard HP atau tombol keluar).
 function pasangAutoFullscreenModePenilaian() {
-  if (window._autoFsListenerInstalled) return;
-  window._autoFsListenerInstalled = true;
-  document.addEventListener('click', (evt) => {
-    try {
-      const target = evt && evt.target;
-      if (!target || typeof target.closest !== 'function') return;
-      if (target.closest('input, select, textarea, [contenteditable="true"], #btnExitFullscreenFloat')) return;
-      const ctrl = target.closest('button, a, .cell, .cell-head, .name-cell, .nav-item, .simak-btn, [role="button"]');
-      if (!ctrl) return;
-      const mainApp = document.getElementById('mainApp');
-      if (!mainApp || mainApp.classList.contains('hidden')) return;
-      const ov = document.getElementById('modalOverlay');
-      const modalOpen = !!(ov && ov.classList.contains('show'));
-      if (modalOpen) {
-        const titleEl = document.getElementById('modalTitle');
-        const titleTxt = titleEl ? String(titleEl.textContent || '') : '';
-        if (titleTxt.indexOf('Mode Simak') === -1) return;
-      }
-      aktifkanFullscreenOtomatis();
-    } catch (e) { /* abaikan bila browser menolak */ }
-  }, true);
-}
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', pasangAutoFullscreenModePenilaian);
-} else {
-  pasangAutoFullscreenModePenilaian();
+  /* sengaja dinonaktifkan untuk kenyamanan navigasi */
 }
 
 function masukKeAplikasi() {
@@ -347,7 +312,6 @@ function masukKeAplikasi() {
   if (!isPeerReadOnlyMode && !isPimpinanMode && state && state.setupDone) {
     try { localStorage.setItem('jhp_last_portal', 'guru'); } catch (e) {}
   }
-  aktifkanFullscreenOtomatis();
 
   const roBanner = document.getElementById('readOnlyBanner');
   const roText = document.getElementById('readOnlyBannerText');
@@ -469,13 +433,12 @@ function geserTanggal(deltaDays) {
 
 function fokusKeTabel() {
   tutupModal();
-  aktifkanFullscreenOtomatis();
   const wrap = document.getElementById('workspace');
   if (wrap) wrap.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }
 
 // ==========================================
-// 3. MODE LAYAR PENUH & TOMBOL KELUAR BISA DIGESER
+// 3. MODE LAYAR PENUH MANUAL & TOMBOL KELUAR BISA DIGESER
 // ==========================================
 function toggleFullscreenMode() {
   const isFs = document.body.classList.toggle('fullscreen-mode');
@@ -483,7 +446,13 @@ function toggleFullscreenMode() {
   if (exitBtn) {
     exitBtn.classList.toggle('hidden', !isFs);
   }
-  if (isFs) {
+  if (!isFs) {
+    try {
+      const nativeFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (nativeFs && typeof exitFn === 'function') exitFn.call(document);
+    } catch (e) { /* abaikan bila tidak didukung */ }
+  } else {
     showToast('⛶ Mode Layar Penuh aktif. Ketuk tombol ✕ (bisa digeser) untuk keluar.');
   }
 }

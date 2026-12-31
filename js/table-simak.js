@@ -205,15 +205,30 @@ function _labelNilaiSingkat(v) {
   return 'kosong';
 }
 
+let _undoAnimBusy = false;
+let _undoBannerTimer = null;
+
 function snapshotHari(date, meta = null) {
-  const rec = ensureDayHistory(date);
+  const m = meta || {};
+  const targetDate = (m.date && /^\d{4}-\d{2}-\d{2}$/.test(String(m.date))) ? String(m.date) : date;
+  const rec = ensureDayHistory(targetDate);
+  const kalBefore = Array.isArray(m.kalenderBefore)
+    ? JSON.parse(JSON.stringify(m.kalenderBefore))
+    : ((state && state.kalenderKelas && Array.isArray(state.kalenderKelas.libur))
+        ? JSON.parse(JSON.stringify(state.kalenderKelas.libur))
+        : []);
   return {
-    date,
+    kind: m.kind || (m.cell ? 'cell' : 'generic'),
+    date: targetDate,
     history: state.history,
-    marks: { ...rec.marks },
-    attendance: { ...rec.attendance },
-    label: (meta && meta.label) ? String(meta.label) : '',
-    cell: (meta && meta.cell) ? meta.cell : null
+    marks: { ...(rec.marks || {}) },
+    attendance: { ...(rec.attendance || {}) },
+    attendanceNotes: { ...(rec.attendanceNotes || {}) },
+    kalenderLibur: kalBefore,
+    label: m.label ? String(m.label) : '',
+    cell: m.cell || null,
+    stId: m.stId !== undefined ? m.stId : (m.cell ? m.cell.stId : null),
+    simakIdx: typeof m.simakIdx === 'number' ? m.simakIdx : null
   };
 }
 
@@ -320,21 +335,93 @@ function initDraggableUndoRedo() {
   _pulihkanPosisiFabUndoRedo(fab);
 }
 
+function _tampilBannerUndoStage(teks, selesai = false) {
+  let el = document.getElementById('undoStageBanner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'undoStageBanner';
+    el.className = 'undo-stage-banner';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  if (_undoBannerTimer) clearTimeout(_undoBannerTimer);
+  el.textContent = teks;
+  el.classList.toggle('is-done', !!selesai);
+  el.classList.add('show');
+  if (selesai) {
+    _undoBannerTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, 2000);
+  }
+}
+
+function _isAnimasiHematAktif() {
+  try {
+    return document.body.classList.contains('v292-hemat-animasi') ||
+      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) {
+    return false;
+  }
+}
+
+function _sorotElemenUndo(el, cls = 'undo-target-pulse') {
+  if (!el) return;
+  try {
+    el.scrollIntoView({ behavior: _isAnimasiHematAktif() ? 'auto' : 'smooth', block: 'center', inline: 'center' });
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 1400);
+  } catch (e) {}
+}
+
 function _sorotSelUndoRedo(cellInfo) {
   if (!cellInfo || cellInfo.stId === undefined || !cellInfo.surahId) return;
-  setTimeout(() => {
-    try {
-      const safeSurah = String(cellInfo.surahId).replace(/"/g, '\\"');
-      const sel = `td.cell[data-stid="${cellInfo.stId}"][data-surah-id="${safeSurah}"][data-ridx="${cellInfo.rIdx}"]`;
-      const td = document.querySelector(sel);
-      if (!td) return;
-      td.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-      td.classList.remove('cell-undo-flash');
-      void td.offsetWidth;
-      td.classList.add('cell-undo-flash');
-      setTimeout(() => td.classList.remove('cell-undo-flash'), 1400);
-    } catch (e) {}
-  }, 80);
+  try {
+    const safeSurah = String(cellInfo.surahId).replace(/"/g, '\\"');
+    const sel = `td.cell[data-stid="${cellInfo.stId}"][data-surah-id="${safeSurah}"][data-ridx="${cellInfo.rIdx}"]`;
+    const td = document.querySelector(sel);
+    if (td) _sorotElemenUndo(td, 'cell-undo-flash');
+  } catch (e) {}
+}
+
+function _bukaLokasiUndo(snap) {
+  currentDate = snap.date;
+  const kind = snap.kind || (snap.cell ? 'cell' : 'generic');
+  if (kind === 'kalender' && typeof bukaKalenderRekap === 'function') {
+    const p = String(snap.date || '').split('-');
+    if (p.length === 3) bukaKalenderRekap(parseInt(p[0], 10), parseInt(p[1], 10) - 1);
+    else bukaKalenderRekap();
+    const calCell = document.querySelector(`.cal-cell[data-cal-ymd="${snap.date}"]`);
+    if (calCell) _sorotElemenUndo(calCell, 'cal-undo-flash');
+    return;
+  }
+  if (kind === 'absensi' && typeof bukaAbsensiHarian === 'function') {
+    perbaruiHeaderUI();
+    renderTabel();
+    bukaAbsensiHarian();
+    if (snap.stId !== null && snap.stId !== undefined) {
+      const card = document.querySelector(`.abs-card[data-abs-card="${snap.stId}"]`);
+      if (card) _sorotElemenUndo(card, 'undo-target-pulse');
+    }
+    return;
+  }
+  if (kind === 'simak' && typeof bukaModeSimak === 'function') {
+    perbaruiHeaderUI();
+    renderTabel();
+    const idx = typeof snap.simakIdx === 'number' ? snap.simakIdx : Math.max(0, (state.students || []).findIndex(s => s.id === snap.stId));
+    bukaModeSimak(idx >= 0 ? idx : 0);
+    if (snap.cell) {
+      const box = document.querySelector(`.simak-card, #modalBody .card`);
+      if (box) _sorotElemenUndo(box, 'undo-target-pulse');
+    }
+    return;
+  }
+  // Default: Tabel penilaian (cell / massal / generic)
+  if (typeof tutupModal === 'function') tutupModal();
+  perbaruiHeaderUI();
+  renderTabel();
+  if (snap.cell) _sorotSelUndoRedo(snap.cell);
 }
 
 function updateUndoFab() {
@@ -347,20 +434,72 @@ function updateUndoFab() {
   const undoCnt = document.getElementById('undoCount');
   const redoCnt = document.getElementById('redoCount');
 
-  if (isPeerReadOnlyMode || (undoStack.length === 0 && rStack.length === 0)) {
+  if (isPeerReadOnlyMode) {
     fab.classList.add('hidden-fab');
     return;
   }
+  const kosong = undoStack.length === 0 && rStack.length === 0;
+  fab.classList.remove('hidden-fab');
+  fab.classList.toggle('is-empty', kosong);
   if (undoCnt) undoCnt.textContent = undoStack.length;
   if (redoCnt) redoCnt.textContent = rStack.length;
   if (undoBtn) undoBtn.disabled = undoStack.length === 0;
   if (redoBtn) redoBtn.disabled = rStack.length === 0;
-  fab.classList.remove('hidden-fab');
   _pulihkanPosisiFabUndoRedo(fab);
 }
 
+function _tungguMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function _jalankanUndoRedoBeranimasi(isRedo, snap) {
+  const arahIco = isRedo ? '↪️' : '↩️';
+  const arahKerja = isRedo ? 'Mengulang' : 'Membuka';
+  const arahSelesai = isRedo ? 'Diulang' : 'Dibatalkan';
+  const desc = snap.label || (snap.kind === 'kalender' ? 'Perubahan Kalender' : 'Perubahan terakhir');
+  const jeda = _isAnimasiHematAktif() ? 60 : 420;
+
+  _undoAnimBusy = true;
+  try {
+    // Tahap 1: Arahkan layar / buka fitur & tanggal tempat perubahan terjadi
+    _tampilBannerUndoStage(`${arahIco} ${arahKerja}: ${desc}…`, false);
+    _bukaLokasiUndo(snap);
+    await _tungguMs(jeda);
+
+    // Tahap 2: Terapkan pengembalian / pengulangan nilai lalu animasikan sorotannya
+    currentDate = snap.date;
+    if (snap.kind === 'kalender') {
+      if (!state.kalenderKelas || typeof state.kalenderKelas !== 'object') state.kalenderKelas = { libur: [] };
+      state.kalenderKelas.libur = Array.isArray(snap.kalenderLibur) ? JSON.parse(JSON.stringify(snap.kalenderLibur)) : [];
+      perbaruiHeaderUI();
+      renderTabel();
+    } else {
+      const rec = ensureDayHistory(currentDate);
+      rec.marks = { ...(snap.marks || {}) };
+      rec.attendance = { ...(snap.attendance || {}) };
+      rec.attendanceNotes = { ...(snap.attendanceNotes || {}) };
+      rec.touched = true;
+      perbaruiHeaderUI();
+      renderTabel();
+    }
+    updateUndoFab();
+    await saveState(false);
+
+    // Segarkan tampilan fitur aktif dan beri animasi sorot tegas
+    _bukaLokasiUndo(snap);
+    _tampilBannerUndoStage(`✅ ${arahSelesai}: ${desc}`, true);
+    showToast(`${arahIco} ${arahSelesai}: ${desc}`);
+  } finally {
+    _undoAnimBusy = false;
+  }
+}
+
 async function undoLastAction() {
-  if (isPeerReadOnlyMode || undoStack.length === 0) return;
+  if (isPeerReadOnlyMode || _undoAnimBusy) return;
+  if (undoStack.length === 0) {
+    showToast('Belum ada aksi yang bisa diurungkan.');
+    return;
+  }
   const snap = undoStack.pop();
   if (snap.history !== state.history) {
     undoStack.length = 0;
@@ -370,42 +509,47 @@ async function undoLastAction() {
   }
   // Simpan kondisi sekarang ke redoStack agar bisa diulang kembali
   if (Array.isArray(redoStack)) {
-    redoStack.push(snapshotHari(snap.date, { label: snap.label, cell: snap.cell }));
+    redoStack.push(snapshotHari(snap.date, {
+      kind: snap.kind,
+      date: snap.date,
+      label: snap.label,
+      cell: snap.cell,
+      stId: snap.stId,
+      simakIdx: snap.simakIdx
+    }));
     if (redoStack.length > 30) redoStack.shift();
   }
-  currentDate = snap.date;
-  const rec = ensureDayHistory(currentDate);
-  Object.assign(rec, { marks: snap.marks, attendance: snap.attendance, touched: true });
   updateUndoFab();
-  perbaruiHeaderUI();
-  renderTabel();
-  await saveState(false);
-  _sorotSelUndoRedo(snap.cell);
-  showToast(snap.label ? `↩️ Dibatalkan: ${snap.label}` : '↩️ Perubahan terakhir dibatalkan.');
+  await _jalankanUndoRedoBeranimasi(false, snap);
 }
 
 async function redoLastAction() {
-  if (isPeerReadOnlyMode || !Array.isArray(redoStack) || redoStack.length === 0) return;
+  if (isPeerReadOnlyMode || _undoAnimBusy) return;
+  if (!Array.isArray(redoStack) || redoStack.length === 0) {
+    showToast('Belum ada aksi yang bisa diulang.');
+    return;
+  }
   const snap = redoStack.pop();
   if (snap.history !== state.history) {
     redoStack.length = 0;
     updateUndoFab();
     return showToast('Riwayat jurnal sudah berubah.');
   }
-  undoStack.push(snapshotHari(snap.date, { label: snap.label, cell: snap.cell }));
+  undoStack.push(snapshotHari(snap.date, {
+    kind: snap.kind,
+    date: snap.date,
+    label: snap.label,
+    cell: snap.cell,
+    stId: snap.stId,
+    simakIdx: snap.simakIdx
+  }));
   if (undoStack.length > 30) undoStack.shift();
-  currentDate = snap.date;
-  const rec = ensureDayHistory(currentDate);
-  Object.assign(rec, { marks: snap.marks, attendance: snap.attendance, touched: true });
   updateUndoFab();
-  perbaruiHeaderUI();
-  renderTabel();
-  await saveState(false);
-  _sorotSelUndoRedo(snap.cell);
-  showToast(snap.label ? `↪️ Diulang: ${snap.label}` : '↪️ Perubahan diulang kembali.');
+  await _jalankanUndoRedoBeranimasi(true, snap);
 }
 
 window.initDraggableUndoRedo = initDraggableUndoRedo;
+window.undoLastAction = undoLastAction;
 window.redoLastAction = redoLastAction;
 
 // ==========================================
@@ -744,6 +888,7 @@ async function onCellTap(pointEvt, tdEl, stId, surahId, rIdx) {
   const sObj = (state.surahs || []).find(s => s.id === surahId);
   const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
   pushUndoSnapshot({
+    kind: 'cell',
     label: `${stObj ? stObj.name : 'Murid'} • ${sObj ? sObj.name : ''}${rngTxt} (${_labelNilaiSingkat(curVal)} → ${_labelNilaiSingkat(nextVal)})`,
     cell: { stId, surahId, rIdx }
   });
@@ -819,7 +964,8 @@ async function terapkanNilaiMassal(surahId, rIdx, val) {
   }
   const sObj = (state.surahs || []).find(s => s.id === surahId);
   const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
-  pushUndoSnapshot({ label: `Massal ${sObj ? sObj.name : 'Kolom'}${rngTxt} → ${_labelNilaiSingkat(val)}` });
+  const firstStId = (state.students && state.students[0]) ? state.students[0].id : null;
+  pushUndoSnapshot({ kind: 'massal', label: `Massal ${sObj ? sObj.name : 'Kolom'}${rngTxt} → ${_labelNilaiSingkat(val)}`, cell: firstStId !== null ? { stId: firstStId, surahId, rIdx } : null });
   const dayRec = ensureDayHistory(currentDate);
   const attMap = dayRec.attendance || {};
 
@@ -848,7 +994,8 @@ async function hapusNilaiMassal(surahId, rIdx) {
   }
   const sObj = (state.surahs || []).find(s => s.id === surahId);
   const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
-  pushUndoSnapshot({ label: `Kosongkan kolom ${sObj ? sObj.name : ''}${rngTxt}` });
+  const firstStId = (state.students && state.students[0]) ? state.students[0].id : null;
+  pushUndoSnapshot({ kind: 'massal', label: `Kosongkan kolom ${sObj ? sObj.name : ''}${rngTxt}`, cell: firstStId !== null ? { stId: firstStId, surahId, rIdx } : null });
   const dayRec = ensureDayHistory(currentDate);
   state.students.forEach(st => {
     dayRec.marks[`${st.id}_${surahId}_${rIdx}`] = '';
@@ -976,7 +1123,10 @@ async function ketukSimakKotak(idx, surahId, rIdx) {
   const sObj = (state.surahs || []).find(s => s.id === surahId);
   const rngTxt = sObj && sObj.ranges && sObj.ranges[rIdx] ? ` ${sObj.ranges[rIdx]}` : '';
   pushUndoSnapshot({
-    label: `${st.name} • ${sObj ? sObj.name : ''}${rngTxt} (${_labelNilaiSingkat(curVal)} → ${_labelNilaiSingkat(nextVal)})`,
+    kind: 'simak',
+    simakIdx: idx,
+    stId: st.id,
+    label: `Simak ${st.name} • ${sObj ? sObj.name : ''}${rngTxt} (${_labelNilaiSingkat(curVal)} → ${_labelNilaiSingkat(nextVal)})`,
     cell: { stId: st.id, surahId, rIdx }
   });
   dayRec.marks[key] = nextVal || '';
@@ -998,6 +1148,15 @@ async function setAbsensiSimak(idx, code) {
   const st = state.students[idx];
   if (!st) return;
   const dayRec = ensureDayHistory(currentDate);
+  const prevCode = (dayRec.attendance && dayRec.attendance[st.id]) || 'H';
+  if (prevCode !== code) {
+    pushUndoSnapshot({
+      kind: 'simak',
+      simakIdx: idx,
+      stId: st.id,
+      label: `Absensi ${st.name} di Simak (${prevCode} → ${code})`
+    });
+  }
   dayRec.attendance[st.id] = code;
   dayRec.touched = true;
   renderTabel();
@@ -1188,7 +1347,7 @@ function bukaAbsensiHarian() {
           </button>
         `).join('');
         return `
-          <div class="abs-card">
+          <div class="abs-card" data-abs-card="${st.id}">
             <div class="abs-card-head">
               <span style="font-size:11px; font-weight:800; color:var(--muted); width:20px; flex-shrink:0;">${idx + 1}.</span>
               ${avatarHTML}
@@ -1259,6 +1418,15 @@ async function setAbsensiHarian(stId, code) {
   if (!isValidAttValue(cleanCode)) return;
   const dayRec = ensureDayHistory(currentDate);
   if (!dayRec.attendance || typeof dayRec.attendance !== 'object') dayRec.attendance = {};
+  const prevCode = String(dayRec.attendance[stId] || 'H').toUpperCase();
+  if (prevCode !== cleanCode) {
+    const stObj = (state.students || []).find(s => s.id === stId);
+    pushUndoSnapshot({
+      kind: 'absensi',
+      stId: stId,
+      label: `Absensi ${stObj ? stObj.name : 'Murid'} (${prevCode} → ${cleanCode})`
+    });
+  }
   dayRec.attendance[stId] = cleanCode;
   dayRec.touched = true;
 
@@ -1292,9 +1460,12 @@ function setCatatanAbsensiHarian(stId, val) {
 
 async function tandaiSemuaHadirHariIni() {
   if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) return;
-  if (!confirm('Tandai seluruh murid sebagai Hadir (H) pada ' + formatTanggalIndo(currentDate) + '?')) return;
   const dayRec = ensureDayHistory(currentDate);
   if (!dayRec.attendance || typeof dayRec.attendance !== 'object') dayRec.attendance = {};
+  pushUndoSnapshot({
+    kind: 'absensi',
+    label: `Reset Semua Hadir (${formatTanggalPendek(currentDate)})`
+  });
   (state.students || []).forEach(st => {
     dayRec.attendance[st.id] = 'H';
   });
@@ -1302,7 +1473,7 @@ async function tandaiSemuaHadirHariIni() {
   renderTabel();
   await saveState(true);
   bukaAbsensiHarian();
-  showToast('✅ Semua murid ditandai Hadir (H).');
+  showToast('✅ Semua murid ditandai Hadir (H) — bisa di-Undo.');
 }
 
 window.bukaAbsensiHarian = bukaAbsensiHarian;

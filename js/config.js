@@ -5,13 +5,32 @@ const CLOUD_API_URL = 'https://jurnal-hafalan-api.donquixoteakbar70.workers.dev'
 
 // Aturan penomoran versi: MAJOR.MINOR.PATCH — digit PATCH dan MINOR maksimal 9
 // (x.x.9 → x.(x+1).0, x.9.9 → (x+1).0.0). Contoh: 2.9.10 dinormalisasi menjadi 3.0.0.
-const APP_VERSION = '3.0.7';
-const APP_RELEASE_DATETIME = '30 Desember 2026 • Pukul 22:45 WIB';
+const APP_VERSION = '3.0.8';
+const APP_RELEASE_DATETIME = '31 Desember 2026 • Pukul 02:54 WIB';
 
 const CHANGELOG_DATA = [
   {
-    ver: 'Versi 3.0.7 (Rilis Terbaru)',
+    ver: 'Versi 3.0.8 (Rilis Terbaru)',
     date: APP_RELEASE_DATETIME,
+    added: [
+      'Perbaikan penuh hapus Sesi Pengganti & menu tanggal Kalender: menghapus ketergantungan pada dialog konfirmasi bawaan browser (window.confirm) yang diblokir di preview/WebView. Mengetuk Hapus Sesi Pengganti langsung mengembalikan tanggal (mis. 31 Des di rentang Libur Semester 18 Des–3 Jan) ke status aslinya disertai info status tujuan dan tombol Urungkan.',
+      'Tab navigasi bawah 📅 Kalender diganti menjadi 📖 Al-Qur\'an untuk akses 1 ketuk langsung ke Mushaf 15 Baris offline. Akses Kalender tetap tersedia di tombol tanggal atas (Hari Ini) serta dipindahkan ke menu lipat.',
+      'Tombol Undo & Redo melayang (#fabUndoRedo) kini selalu terlihat saat mode guru (bisa digeser bebas). Saat menekan Undo/Redo, aplikasi menjalankan animasi 2 tahap: mengarahkan layar / membuka fitur dan tanggal tempat perubahan terjadi terlebih dahulu (Tabel, Massal, Mode Simak, Absensi Harian, maupun Kalender), baru memainkan animasi pengembalian/sorotan yang tegas.',
+      'Zoom Mushaf 15 Baris diperbarui: seluruh baris pada satu halaman dikunci ke satu ukuran font seragam, dilengkapi tombol Zoom In / Zoom Out proporsional (🔍−, 100%, 🔍+, rentang 80%–220%).',
+      'Kelengkapan rantai dokumentasi addon: menambahkan js/v306-addon.js, js/v307-addon.js, dan js/v308-addon.js secara berurutan di index.html dan cache offline sw.js.'
+    ],
+    simplified: [
+      'Auto-fullscreen paksa saat mengetuk layar atau masuk aplikasi dinonaktifkan agar interaksi fitur terasa nyaman; tombol layar penuh manual (⛶) tetap berfungsi penuh dan aman saat keluar.',
+      'Hapus penanda Libur / Jam Kosong / Kelola Penanda memakai modal konfirmasi di dalam aplikasi (aman di iframe preview & Android WebView) dan tetap menjaga bulan kalender yang sedang dibuka.',
+      'Seluruh aksi perubahan di Absensi Harian, Reset Semua Hadir, Mode Simak, dan penanda Kalender kini ikut tercatat di stack Undo/Redo.',
+      'Geser ganti halaman Mushaf otomatis dinonaktifkan saat sedang di-zoom agar menggeser bacaan tidak salah membalik halaman.',
+      'Penanganan error JavaScript global di index.html diubah menjadi console.error agar tidak memunculkan popup alert yang mengganggu di HP.',
+      'Tetap menggunakan Cloudflare Worker/D1 yang hemat bandwidth ingress/egress (kompresi gzip otomatis, skip hash sama, resize media, Mushaf & sampul kustom 0% ke Cloud, dan antrean Studio <= 1800 byte).'
+    ]
+  },
+  {
+    ver: 'Versi 3.0.7',
+    date: '30 Desember 2026 • Pukul 22:45 WIB',
     added: [
       'Di tautan kelas, murid membuka namanya di Daftar Hafalan Kelas lalu mengetuk Studio Profil untuk mencoba dan mengajukan desain. Satu permintaan dapat menunggu per murid. Cek status atau tarik permintaan dengan kode Studio pribadi.',
       'Kotak Desain di Setelan menampilkan antrean kelas, pratinjau, Setujui, Kembalikan, Kode Murid dan penggantian kode. Saat jurnal aktif dan online, pemberitahuan dalam aplikasi diperiksa berkala dan ketika kembali ke layar jurnal.',
@@ -995,7 +1014,7 @@ function hideLoading() {
   const namaHal = (location.pathname.split('/').pop() || '').toLowerCase();
   if (namaHal.indexOf('lihat.html') === -1 && namaHal.indexOf('wali.html') === -1) return;
   const s = document.createElement('script');
-  s.src = 'js/v292-readonly.js?v=3.0.7';
+  s.src = 'js/v292-readonly.js?v=3.0.8';
   s.async = false;
   document.head.appendChild(s);
 })();

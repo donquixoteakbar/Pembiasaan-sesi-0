@@ -2756,6 +2756,10 @@ svg.nav-ico {
   display: none !important;
 }
 
+.fab-undo-redo.is-empty {
+  opacity: 0.6;
+}
+
 .fab-undo-redo.is-dragging {
   opacity: 0.88;
   transform: scale(1.04);
@@ -2788,7 +2792,7 @@ svg.nav-ico {
 }
 
 .fab-ur-btn:disabled {
-  opacity: 0.32;
+  opacity: 0.38;
   cursor: default;
 }
 
@@ -2814,14 +2818,73 @@ svg.nav-ico {
   padding-right: 2px;
 }
 
+.undo-stage-banner {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 400;
+  max-width: min(92vw, 420px);
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+  border: 1.5px solid #38bdf8;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.22s ease;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.undo-stage-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.undo-stage-banner.is-done {
+  border-color: #34d399;
+}
+
 @keyframes cellUndoPulse {
-  0% { box-shadow: inset 0 0 0 3px #f59e0b; background-color: #fef3c7; }
-  55% { box-shadow: inset 0 0 0 2px #0284c7; background-color: #e0f2fe; }
-  100% { box-shadow: inset 0 0 0 0 transparent; }
+  0% { box-shadow: inset 0 0 0 3px #f59e0b; background-color: #fef3c7; transform: scale(1.06); }
+  45% { box-shadow: inset 0 0 0 3px #0284c7; background-color: #e0f2fe; transform: scale(0.96); }
+  75% { box-shadow: inset 0 0 0 2px #10b981; background-color: #dcfce7; transform: scale(1.03); }
+  100% { box-shadow: inset 0 0 0 0 transparent; transform: scale(1); }
+}
+
+@keyframes undoTargetRing {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85), inset 0 0 0 3px #f59e0b; transform: scale(1.02); }
+  50% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.35), inset 0 0 0 3px #0284c7; transform: scale(0.985); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), inset 0 0 0 0 transparent; transform: scale(1); }
 }
 
 .cell-undo-flash {
   animation: cellUndoPulse 1.35s ease-out !important;
+  position: relative;
+  z-index: 2;
+}
+
+.undo-target-pulse,
+.cal-undo-flash {
+  animation: undoTargetRing 1.35s ease-out !important;
+  position: relative;
+  z-index: 3;
+}
+
+body.v292-hemat-animasi .undo-stage-banner {
+  transition: none !important;
+}
+
+body.v292-hemat-animasi .cell-undo-flash,
+body.v292-hemat-animasi .undo-target-pulse,
+body.v292-hemat-animasi .cal-undo-flash {
+  animation: none !important;
+  outline: 3px solid #f59e0b;
 }
 
 /* --- 3. Al-Qur'an Mushaf 15 Baris Offline (Gaya Cordoba) --- */
@@ -2918,16 +2981,25 @@ svg.nav-ico {
   -webkit-overflow-scrolling: touch;
 }
 
-.q15-page-wrap {
+.q15-zoom-viewport {
   width: 100%;
   max-width: 540px;
   flex: 1;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
-  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.q15-zoom-sizer {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0 auto;
 }
 
 .q15-page-frame {
-  flex: 1;
   display: flex;
   flex-direction: column;
   background: #fdf9ee;
@@ -2937,9 +3009,10 @@ svg.nav-ico {
   border-radius: 10px;
   padding: 12px 10px 10px;
   box-shadow: 0 6px 20px rgba(6, 95, 70, 0.1);
-  min-height: calc(100vh - 134px);
+  min-height: calc(100vh - 148px);
   overflow: hidden;
   box-sizing: border-box;
+  transform-origin: top left;
 }
 
 .q15-theme-sepia .q15-page-frame {
@@ -2993,7 +3066,7 @@ svg.nav-ico {
 
 .q15-line {
   font-family: var(--q15-font, 'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', serif);
-  font-size: var(--q15-size, 22px);
+  font-size: var(--q15-locked-size, var(--q15-size, 22px));
   line-height: 1.62;
   text-align: center;
   word-spacing: 1px;

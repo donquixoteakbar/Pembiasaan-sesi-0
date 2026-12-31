@@ -319,7 +319,7 @@ ${progress >= 10 ? at(110, 190, 1, jewel) : ''}${progress >= 25 ? pair(at(66, 17
           const bg = safePhoto(d.upload) ? uploaded({ src: d.upload, x: 50, y: 50, z: 100 }) : art(d.cover);
           const style = document.createElement('link');
           style.rel = 'stylesheet';
-          style.href = 'css/studio.css?v=3.0.7';
+          style.href = 'css/studio.css?v=3.0.8';
           const root = this.attachShadow({ mode: 'open' });
           root.innerHTML = `<div class="preview" style="visibility:hidden"><div class="cover">${bg}${aura(d.cover, d.motion && !quiet)}${quiet ? '' : effect([1, 2, 3].includes(d.fx) ? d.fx : 0)}</div>
    ${figure({ ...d, face, motion: d.motion && !quiet }, d.progress, d.letter)}</div>`;

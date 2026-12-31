@@ -1,6 +1,6 @@
 // ==========================================
-// V2.9.2 ADD-ON — DIMUAT PALING AKHIR DALAM RANTAI ADD-ON (v2.6 → v3.0.4)
-// Status katalog versi aplikasi aktif: v3.0.4 (30 Desember 2026 • Pukul 03:01 WIB)
+// V2.9.2 ADD-ON — DIMUAT DALAM RANTAI ADD-ON (v2.6 → v3.0.8)
+// Status katalog versi aplikasi aktif: v3.0.8 (31 Desember 2026 • Pukul 02:54 WIB)
 // ==========================================
 // Isi inti modul v2.9.2 (19 Desember 2026):
 //   1. KALENDER v2.9.2: 3 status sel ramah mata (WCAG AA) — hijau pertemuan
@@ -25,7 +25,7 @@
 //   7. Pengingat validasi peran sisi Worker pada tab 👔 Tim dasbor pimpinan.
 //
 // ==========================================
-// KATALOG LENGKAP RANTAI ADD-ON & VERSI (v2.6.0 – v3.0.4)
+// KATALOG LENGKAP RANTAI ADD-ON & VERSI (v2.6.0 – v3.0.8)
 // ==========================================
 //  • v26-addon.js      (v2.6.0) : Setoran Ekstra, unduh awal ayat target ke
 //                                 IndexedDB, perayaan surah selesai & Buku Panduan.
@@ -59,12 +59,19 @@
 //  • v3.0.3                     : Perbaikan darurat riwayat progres per tanggal
 //                                 (ymd <= activeDate), penghentian hapus nilai
 //                                 retroaktif & pengamanan tanggal extraSetoran.
-//  • v3.0.4 (Aktif)             : Antrean pengiriman Cloud & kirim ulang otomatis,
-//                                 status sinkronisasi (dot & pembaca layar),
-//                                 pratinjau Tarik dari Cloud, deteksi konflik
-//                                 antarperangkat, cadangan lokal wajib sebelum
-//                                 timpa, 2 opsi unduh cadangan/konflik, cache
-//                                 offline ketat, zoom 2 jari & perluasan Panduan.
+//  • v3.0.4                     : Antrean pengiriman Cloud, status sinkronisasi,
+//                                 pratinjau Tarik, deteksi konflik, cadangan lokal
+//                                 wajib, cache offline ketat & perluasan Panduan.
+//  • v3.0.5                     : Navigasi klasik, Undo/Redo melayang, Mushaf 15
+//                                 Baris offline, kunci libur/akhir pekan/Jum'at &
+//                                 tampilan lihat.html ramah anak.
+//  • v3.0.6                     : Studio Profil 95 paket, 20 avatar, bingkai evolusi.
+//  • v3.0.7                     : Kotak Desain online lintas perangkat, 24 avatar,
+//                                 12 paket Prestasi & Worker Studio D1.
+//  • v3.0.8 (Aktif)             : Perbaikan kalender Jum'at/Sesi Pengganti/hapus
+//                                 penanda, font Mushaf seragam + zoom halaman,
+//                                 fullscreen manual nyaman, error non-blokir &
+//                                 kelengkapan rantai addon (v306–v308).
 // ==========================================
 
 (function v292Addon() {
@@ -151,6 +158,12 @@
       state.kalenderKelas = { libur: [] };
     }
     if (!Array.isArray(state.kalenderKelas.libur)) state.kalenderKelas.libur = [];
+    // Pastikan setiap penanda (termasuk data lama/impor) memiliki id unik
+    state.kalenderKelas.libur.forEach((f, idx) => {
+      if (f && typeof f === 'object' && !f.id) {
+        f.id = 'legacy_' + (f.jenis || 'x') + '_' + (f.mulai || '0') + '_' + idx;
+      }
+    });
     return state.kalenderKelas;
   }
 
@@ -160,8 +173,11 @@
   }
 
   function v292DalamRentang(ymd, mulai, selesai) {
-    const akhir = selesai || mulai;
-    return String(ymd) >= String(mulai) && String(ymd) <= String(akhir);
+    const t = String(ymd || '').trim();
+    const m = String(mulai || '').trim();
+    const akhir = String(selesai || mulai || '').trim();
+    if (!t || !m) return false;
+    return t >= m && t <= akhir;
   }
 
   function v292CariEntri(flags, ymd, jenis) {
@@ -169,16 +185,10 @@
       f && (!jenis || f.jenis === jenis) && v292DalamRentang(ymd, f.mulai, f.selesai)) || null;
   }
 
-  // Status satu tanggal (dua lapis: guru + pimpinan + libur akhir pekan & Jum'at opsional).
-  // Prioritas: Sesi Pengganti (guru) > Libur (guru/madrasah) > Jam Kosong (guru)
-  //            > Sabtu/Minggu (akhir pekan) > Jum'at (opsional, default libur)
-  //            > Hari Non-Sesi rutin mingguan (pimpinan) > Efektif.
-  function v292StatusTanggal(ymd) {
+  // Hitung status dasar tanggal SEANDAINYA Sesi Pengganti tidak ada (dipakai saat info hapus)
+  function v292StatusTanggalTanpaGanti(ymd) {
     const kal = v292KalenderGuru();
     const meta = v292MetaKal();
-
-    const ganti = v292CariEntri(kal.libur, ymd, 'ganti');
-    if (ganti) return { status: 'efektif', jenis: 'ganti', alasan: ganti.alasan || '', entri: ganti };
 
     const liburGuru = v292CariEntri(kal.libur, ymd, 'libur');
     if (liburGuru) return { status: 'libur', jenis: 'libur', alasan: liburGuru.alasan || '', entri: liburGuru, sumber: 'Guru' };
@@ -220,6 +230,55 @@
     return { status: 'efektif', jenis: '', alasan: '' };
   }
 
+  // Status satu tanggal (dua lapis: guru + pimpinan + libur akhir pekan & Jum'at opsional).
+  // Prioritas: Sesi Pengganti (guru) > Libur (guru/madrasah) > Jam Kosong (guru)
+  //            > Sabtu/Minggu (akhir pekan) > Jum'at (opsional, default libur)
+  //            > Hari Non-Sesi rutin mingguan (pimpinan) > Efektif.
+  function v292StatusTanggal(ymd) {
+    const kal = v292KalenderGuru();
+    const ganti = v292CariEntri(kal.libur, ymd, 'ganti');
+    if (ganti) return { status: 'efektif', jenis: 'ganti', alasan: ganti.alasan || '', entri: ganti, sumber: 'Guru' };
+    return v292StatusTanggalTanpaGanti(ymd);
+  }
+
+  // Helper: buka ulang kalender pada bulan yang sedang dilihat
+  function v292MuatUlangKalender() {
+    if (typeof bukaKalenderRekap === 'function') {
+      const y = (typeof calViewYear === 'number') ? calViewYear : undefined;
+      const m = (typeof calViewMonth === 'number') ? calViewMonth : undefined;
+      bukaKalenderRekap(y, m);
+    }
+  }
+
+  // Helper: konfirmasi dalam aplikasi (pengganti window.confirm() yang sering diblokir di iframe preview / WebView)
+  function v292TampilKonfirmasiModal(judul, pesanHtml, labelYa, onYa, onBatal) {
+    showModal(judul, `
+      <div class="card" style="background:#fffbeb; border-color:#fde68a; font-size:12.5px; line-height:1.55; color:#78350f;">
+        ${pesanHtml}
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="btn alt" style="flex:1; margin:0;" id="v292BtnKonfBatal">Batal</button>
+        <button type="button" class="btn danger" style="flex:1; margin:0;" id="v292BtnKonfYa">${escapeHTML(labelYa || 'Ya, Lanjutkan')}</button>
+      </div>
+    `, { center: true });
+    const bBatal = document.getElementById('v292BtnKonfBatal');
+    const bYa = document.getElementById('v292BtnKonfYa');
+    if (bBatal) bBatal.onclick = () => { if (typeof onBatal === 'function') onBatal(); else v292MuatUlangKalender(); };
+    if (bYa) bYa.onclick = () => { if (typeof onYa === 'function') onYa(); };
+  }
+
+  // Helper: rekam perubahan kalender ke stack Undo/Redo utama
+  function v292PushUndoKalender(targetYmd, label) {
+    if (typeof pushUndoSnapshot === 'function') {
+      pushUndoSnapshot({
+        kind: 'kalender',
+        date: targetYmd,
+        label: label,
+        kalenderBefore: JSON.parse(JSON.stringify(v292KalenderGuru().libur || []))
+      });
+    }
+  }
+
   // API terpadu pengecekan kunci penilaian (dipakai table-simak.js & v295-semester.js)
   window.cekHariTanpaPenilaian = function (ymd) {
     const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? String(ymd) : (typeof currentDate !== 'undefined' ? currentDate : getTodayYMD());
@@ -246,6 +305,23 @@
   };
 
   // Aktifkan penilaian 1 ketuk (mis. Hari Jum'at / sesi pengganti) tanpa menghapus riwayat apa pun
+  async function v292TerapkanAktifkanPenilaian(target, labelDefault) {
+    const kal = v292KalenderGuru();
+    if (!kal.libur.some(f => f && f.jenis === 'ganti' && v292DalamRentang(target, f.mulai, f.selesai))) {
+      v292PushUndoKalender(target, labelDefault + ' (' + formatTanggalPendek(target) + ')');
+      kal.libur.push({
+        id: 'gnt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        jenis: 'ganti',
+        mulai: target,
+        selesai: target,
+        alasan: labelDefault
+      });
+    }
+    if (typeof renderTabel === 'function') renderTabel();
+    if (typeof saveState === 'function') await saveState(false);
+    if (typeof showToast === 'function') showToast('✅ Penilaian diaktifkan untuk ' + formatTanggalIndo(target) + ' (' + labelDefault + ').', 'online');
+  }
+
   window.v292AktifkanPenilaianHariIni = async function (ymd) {
     if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
       if (typeof showToast === 'function') showToast('👁️ Mode Pantau (Read-Only).');
@@ -253,24 +329,21 @@
     }
     const target = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? String(ymd) : currentDate;
     const st = v292StatusTanggal(target);
-    const kal = v292KalenderGuru();
     const labelDefault = st.isJumat ? 'Sesi Penilaian Jum\'at' : (st.akhirPekan ? 'Sesi Pengganti Akhir Pekan' : 'Sesi Pengganti');
     if (st.sumber === 'Pimpinan' && !st.isJumat && !st.akhirPekan) {
-      const ok = confirm('Tanggal ini ditandai "' + (st.alasan || 'Libur Madrasah') + '" oleh Pimpinan.\n\nAktifkan sebagai Sesi Pengganti khusus kelas ini?');
-      if (!ok) return;
+      v292TampilKonfirmasiModal(
+        '🔁 Aktifkan Sesi Pengganti?',
+        'Tanggal <b>' + escapeHTML(formatTanggalIndo(target)) + '</b> ditandai <b>"' + escapeHTML(st.alasan || 'Libur Madrasah') + '"</b> oleh Pimpinan.<br><br>Aktifkan sebagai <b>Sesi Pengganti</b> khusus kelas ini?',
+        '🔁 Ya, Aktifkan',
+        async () => {
+          tutupModal();
+          await v292TerapkanAktifkanPenilaian(target, labelDefault);
+        },
+        () => tutupModal()
+      );
+      return;
     }
-    if (!kal.libur.some(f => f && f.jenis === 'ganti' && v292DalamRentang(target, f.mulai, f.selesai))) {
-      kal.libur.push({
-        id: 'gnt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-        jenis: 'ganti',
-        mulai: target,
-        selesai: '',
-        alasan: labelDefault
-      });
-    }
-    if (typeof renderTabel === 'function') renderTabel();
-    if (typeof saveState === 'function') await saveState(false);
-    if (typeof showToast === 'function') showToast('✅ Penilaian diaktifkan untuk ' + formatTanggalIndo(target) + ' (' + labelDefault + ').', 'online');
+    await v292TerapkanAktifkanPenilaian(target, labelDefault);
   };
 
   // Rekap satu bulan: { efektif, libur, jamkosong }
@@ -466,7 +539,7 @@
         ? "bukaOpsiTanggalV292('" + ymd + "')"
         : (isFilled && bolehUbah ? "bukaOpsiTanggalKalender('" + ymd + "')" : "pilihTanggalKalender('" + ymd + "')");
 
-      cellsHTML += '<div class="' + cls + titik + '" onclick="' + aksi + '">' + day + '</div>';
+      cellsHTML += '<div class="' + cls + titik + '" data-cal-ymd="' + ymd + '" onclick="' + aksi + '">' + day + '</div>';
     }
 
     const chipsRekap =
@@ -485,7 +558,7 @@
           const rentang = (f.selesai && f.selesai !== f.mulai) ? formatTanggalIndo(f.mulai) + ' – ' + formatTanggalIndo(f.selesai) : formatTanggalIndo(f.mulai);
           return '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 2px; border-bottom:1px dashed var(--line);">' +
             '<span style="font-size:11.5px; font-weight:700; color:var(--ink); min-width:0;">' + j.emoji + ' ' + rentang + (f.alasan ? ' — ' + escapeHTML(f.alasan) : '') + '</span>' +
-            '<button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px; flex-shrink:0;" onclick="v292HapusPenanda(\'' + f.id + '\')">🗑️ Hapus</button>' +
+            '<button type="button" class="btn-small danger" style="padding:3px 9px; font-size:10px; flex-shrink:0;" onclick="v292HapusPenandaId(\'' + escapeHTML(f.id) + '\')">🗑️ Hapus</button>' +
           '</div>';
         }).join('')}
       </div>
@@ -556,8 +629,14 @@
   // Dialog opsi tanggal berpenanda (libur / jam kosong / sesi pengganti)
   window.bukaOpsiTanggalV292 = function (ymd) {
     const st = v292StatusTanggal(ymd);
+    const balik = st.jenis === 'ganti' ? v292StatusTanggalTanpaGanti(ymd) : null;
     const isFilled = apakahTanggalTerisi(ymd);
+    const bolehUbah = typeof isPeerReadOnlyMode !== 'undefined' && !isPeerReadOnlyMode;
     const j = V292_JENIS[st.jenis] || V292_JENIS.libur;
+    const hapusLabel = st.jenis === 'ganti'
+      ? '↩️ Hapus Sesi Pengganti (Kembalikan ke Status Awal)'
+      : ('🗑️ Hapus Penanda ' + j.emoji + ' ' + j.label);
+    const infoBalikTxt = balik ? v292LabelStatus(balik, ymd) : '';
 
     const infoHTML = (st.status === 'libur')
       ? '<div class="card" style="background:#eff6ff; border-color:#93c5fd;"><b style="font-size:12.5px; color:#1e40af;">🌸 Hari Libur' + (st.sumber === 'Pimpinan' ? ' Madrasah (dari Pimpinan)' : '') + '</b>' +
@@ -565,17 +644,29 @@
       : (st.status === 'jamkosong')
         ? '<div class="card" style="background:#fff7ed; border-color:#fdba74;"><b style="font-size:12.5px; color:#9a3412;">⏰ Jam Kosong' + (st.rutin ? ' (hari non-sesi rutin)' : '') + '</b>' +
           '<div style="font-size:11.5px; color:#7c2d12; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tidak ada sesi hafalan pada tanggal ini.') + '</div></div>'
-        : '<div class="card" style="background:#f5f3ff; border-color:#c4b5fd;"><b style="font-size:12.5px; color:#5b21b6;">🔁 Sesi Pengganti</b>' +
-          '<div style="font-size:11.5px; color:#4c1d95; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tanggal ini menggantikan sesi yang terlewat.') + '</div></div>';
+        : '<div class="card" style="background:#f5f3ff; border-color:#c4b5fd;"><b style="font-size:12.5px; color:#5b21b6;">🔁 Sesi Pengganti / Hari Aktif</b>' +
+          '<div style="font-size:11.5px; color:#4c1d95; margin-top:4px;">' + (st.alasan ? escapeHTML(st.alasan) : 'Tanggal ini dibuka sebagai hari penilaian normal.') + '</div>' +
+          (balik && balik.status !== 'efektif'
+            ? '<div style="font-size:11px; color:#5b21b6; margin-top:6px; padding-top:6px; border-top:1px dashed #c4b5fd;">Jika dihapus, tanggal ini otomatis kembali menjadi:<br><b>' + escapeHTML(infoBalikTxt) + '</b></div>'
+            : '') +
+          '</div>';
+
+    const tombolHapusPenanda = !bolehUbah ? '' : (
+      st.jenis === 'ganti'
+        ? '<button type="button" class="btn alt" style="margin-bottom:0;" onclick="v292HapusSesiPengganti(\'' + ymd + '\')">' + hapusLabel + '</button>'
+        : ((st.entri && st.entri.id && st.sumber === 'Guru')
+            ? '<button type="button" class="btn alt" style="margin-bottom:0;" onclick="v292HapusPenandaId(\'' + escapeHTML(st.entri.id) + '\')">' + hapusLabel + '</button>'
+            : '')
+    );
 
     showModal('📅 ' + formatTanggalIndo(ymd), `
       ${infoHTML}
       ${isFilled ? '<div class="card"><b style="font-size:12px; color:var(--green);">📋 Tanggal ini juga punya catatan nilai</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">Buka untuk melihat atau menghapus catatannya.</div></div>' : ''}
       <button type="button" class="btn" style="margin-bottom:0;" onclick="pilihTanggalKalender('${ymd}')">📋 Buka Tanggal Ini</button>
-      ${(bolehUbah && st.status !== 'efektif') ? '<button type="button" class="btn success" style="margin-bottom:0;" onclick="tutupModal(); v292AktifkanPenilaianHariIni(\'' + ymd + '\')">' + (st.isJumat ? '✅ Aktifkan Penilaian Jum\'at' : '🔁 Aktifkan Sesi Pengganti') + '</button>' : ''}
-      ${(st.entri && st.entri.id && (st.sumber === 'Guru' || st.jenis === 'ganti')) ? '<button type="button" class="btn alt" style="margin-bottom:0;" onclick="v292HapusPenandaId(\'' + st.entri.id + '\')">🗑️ Hapus Penanda ' + j.emoji + ' ' + j.label + '</button>' : ''}
-      ${isFilled ? '<button type="button" class="btn danger" style="margin-bottom:0;" onclick="hapusTanggalKalender(\'' + ymd + '\')">🗑️ Hapus Catatan Tanggal Ini</button>' : ''}
-      <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Penanda libur/jam kosong tidak menghapus catatan nilai — hanya mengunci penilaian baru &amp; menandai kalender.</p>
+      ${(bolehUbah && st.status !== 'efektif') ? '<button type="button" class="btn success" style="margin-bottom:0;" onclick="tutupModal(); v292AktifkanPenilaianHariIni(\'' + ymd + '\')">' + (st.isJumat ? '✅ Aktifkan Penilaian Jum\'at (Hari Biasa)' : '🔁 Aktifkan Sesi Pengganti') + '</button>' : ''}
+      ${tombolHapusPenanda}
+      ${(bolehUbah && isFilled) ? '<button type="button" class="btn danger" style="margin-bottom:0;" onclick="hapusTanggalKalender(\'' + ymd + '\')">🗑️ Hapus Catatan Tanggal Ini</button>' : ''}
+      <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0;">Penanda libur/jam kosong/sesi pengganti tidak menghapus catatan nilai — hanya mengatur kunci penilaian &amp; penanda di kalender.</p>
     `);
   };
 
@@ -655,6 +746,7 @@
       if (!lanjut) return;
     }
 
+    v292PushUndoKalender(mulai, 'Penanda ' + (V292_JENIS[jenis] || V292_JENIS.libur).label + ' ' + formatTanggalPendek(mulai));
     v292KalenderGuru().libur.push({
       id: 'K' + Date.now(),
       mulai: mulai,
@@ -667,10 +759,43 @@
     tutupModal();
     renderTabel();
     showToast('✅ Penanda ' + (V292_JENIS[jenis] || V292_JENIS.libur).label + ' tersimpan & tersinkron.', 'online');
-    bukaKalenderRekap();
+    const pm = mulai.split('-');
+    if (typeof bukaKalenderRekap === 'function') bukaKalenderRekap(parseInt(pm[0], 10), parseInt(pm[1], 10) - 1);
   };
 
-  // Hapus penanda berdasarkan ID (dari daftar kelola / dialog opsi)
+  // Hapus SEMUA penanda Sesi Pengganti yang menutupi tanggal tertentu (1 ketuk, tanpa native confirm, bisa Undo!)
+  window.v292HapusSesiPengganti = async function (ymd) {
+    if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
+      showToast('👁️ Mode Pantau (Read-Only).');
+      return;
+    }
+    const kal = v292KalenderGuru();
+    const target = String(ymd || '').trim();
+    const kena = (kal.libur || []).filter(f => f && f.jenis === 'ganti' && v292DalamRentang(target, f.mulai, f.selesai));
+    if (kena.length === 0) {
+      showToast('Tidak ada Sesi Pengganti pada tanggal ini.');
+      return;
+    }
+    v292PushUndoKalender(target, 'Hapus Sesi Pengganti ' + formatTanggalPendek(target));
+    const backupLibur = JSON.parse(JSON.stringify(kal.libur));
+
+    kal.libur = kal.libur.filter(f => !(f && f.jenis === 'ganti' && v292DalamRentang(target, f.mulai, f.selesai)));
+    const kembali = v292StatusTanggal(target);
+    await saveState(false);
+    renderTabel();
+    const pm = target.split('-');
+    if (typeof bukaKalenderRekap === 'function') bukaKalenderRekap(parseInt(pm[0], 10), parseInt(pm[1], 10) - 1);
+    const labelKembali = kembali.status === 'efektif' ? 'hari efektif normal' : v292LabelStatus(kembali, target);
+    showToast('↩️ Sesi Pengganti ' + formatTanggalPendek(target) + ' dihapus — kembali ke: ' + labelKembali, 'online');
+    v292TampilkanFabUndo('Sesi Pengganti ' + formatTanggalPendek(target), async () => {
+      v292KalenderGuru().libur = backupLibur;
+      await saveState(false);
+      renderTabel();
+      v292MuatUlangKalender();
+    });
+  };
+
+  // Hapus penanda berdasarkan ID (dari daftar kelola / dialog opsi) — tanpa window.confirm() agar aman di iframe/WebView
   window.v292HapusPenandaId = async function (id) {
     if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
       showToast('👁️ Mode Pantau (Read-Only).');
@@ -679,17 +804,38 @@
     const kal = v292KalenderGuru();
     const f = (kal.libur || []).find(x => x && x.id === id);
     if (!f) { showToast('Penanda sudah tidak ada.'); return; }
-    const j = V292_JENIS[f.jenis] || V292_JENIS.libur;
-    if (!confirm('Hapus penanda ' + j.label + ' (' + formatTanggalPendek(f.mulai) + (f.selesai && f.selesai !== f.mulai ? ' – ' + formatTanggalPendek(f.selesai) : '') + ')?\n\nKalender & laporan akan kembali menganggap tanggal ini hari efektif normal. Catatan nilai tidak terpengaruh.')) return;
 
-    kal.libur = kal.libur.filter(x => x && x.id !== id);
-    await saveState(false);
-    renderTabel();
-    showToast('🗑️ Penanda dihapus.', 'online');
-    bukaKalenderRekap();
+    // Jika Sesi Pengganti, hapus langsung (aman + bisa di-Undo)
+    if (f.jenis === 'ganti') {
+      await window.v292HapusSesiPengganti(f.mulai);
+      return;
+    }
+
+    const j = V292_JENIS[f.jenis] || V292_JENIS.libur;
+    const rentangTxt = formatTanggalPendek(f.mulai) + (f.selesai && f.selesai !== f.mulai ? ' – ' + formatTanggalPendek(f.selesai) : '');
+    v292TampilKonfirmasiModal(
+      '🗑️ Hapus Penanda ' + j.label,
+      'Hapus penanda <b>' + escapeHTML(j.emoji + ' ' + j.label) + '</b> (<b>' + escapeHTML(rentangTxt) + '</b>)' + (f.alasan ? ' — ' + escapeHTML(f.alasan) : '') + '?<br><br>Catatan nilai murid <b>tidak akan terhapus</b>.',
+      '🗑️ Ya, Hapus',
+      async () => {
+        v292PushUndoKalender(f.mulai, 'Hapus ' + j.label + ' ' + rentangTxt);
+        const backupLibur = JSON.parse(JSON.stringify(kal.libur));
+        kal.libur = kal.libur.filter(x => x && x.id !== id);
+        await saveState(false);
+        renderTabel();
+        showToast('🗑️ Penanda dihapus.', 'online');
+        v292MuatUlangKalender();
+        v292TampilkanFabUndo(j.label + ' ' + rentangTxt, async () => {
+          v292KalenderGuru().libur = backupLibur;
+          await saveState(false);
+          renderTabel();
+          v292MuatUlangKalender();
+        });
+      }
+    );
   };
 
-  // Hapus SEMUA penanda yang menyentuh satu tanggal (dari dialog opsi tanggal)
+  // Hapus SEMUA penanda yang menyentuh satu tanggal (tanpa window.confirm() agar aman di iframe/WebView)
   window.v292HapusPenanda = async function (ymd) {
     if (typeof isPeerReadOnlyMode !== 'undefined' && isPeerReadOnlyMode) {
       showToast('👁️ Mode Pantau (Read-Only).');
@@ -698,13 +844,26 @@
     const kal = v292KalenderGuru();
     const kena = (kal.libur || []).filter(f => f && v292DalamRentang(ymd, f.mulai, f.selesai));
     if (kena.length === 0) { showToast('Tanggal ini tidak berpenanda.'); return; }
-    if (!confirm('Hapus penanda pada tanggal ini (' + kena.length + ' penanda)?\n\nCatatan nilai tidak terpengaruh.')) return;
-
-    kal.libur = kal.libur.filter(f => !(f && v292DalamRentang(ymd, f.mulai, f.selesai)));
-    await saveState(false);
-    renderTabel();
-    showToast('🗑️ Penanda tanggal dihapus.', 'online');
-    bukaKalenderRekap();
+    v292TampilKonfirmasiModal(
+      '🗑️ Hapus Penanda Tanggal',
+      'Hapus <b>' + kena.length + ' penanda</b> pada tanggal <b>' + escapeHTML(formatTanggalIndo(ymd)) + '</b>?<br><br>Catatan nilai murid tidak terpengaruh.',
+      '🗑️ Ya, Hapus',
+      async () => {
+        v292PushUndoKalender(ymd, 'Hapus penanda ' + formatTanggalPendek(ymd));
+        const backupLibur = JSON.parse(JSON.stringify(kal.libur));
+        kal.libur = kal.libur.filter(f => !(f && v292DalamRentang(ymd, f.mulai, f.selesai)));
+        await saveState(false);
+        renderTabel();
+        showToast('🗑️ Penanda tanggal dihapus.', 'online');
+        v292MuatUlangKalender();
+        v292TampilkanFabUndo('Penanda ' + formatTanggalPendek(ymd), async () => {
+          v292KalenderGuru().libur = backupLibur;
+          await saveState(false);
+          renderTabel();
+          v292MuatUlangKalender();
+        });
+      }
+    );
   };
 
   // ==========================================

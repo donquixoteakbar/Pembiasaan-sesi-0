@@ -114,32 +114,74 @@
     </div>`;
   }
 
+  // Samakan & kunci SATU ukuran khat untuk seluruh 15 baris agar serasi dan tidak terpotong.
+  // Pembesaran/pengecilan memakai zoom halaman menyeluruh (proporsional).
+  function _applyZoomTransform() {
+    if (!_overlayEl) return;
+    const viewport = _overlayEl.querySelector('.q15-zoom-viewport');
+    const sizer = _overlayEl.querySelector('.q15-zoom-sizer');
+    const frame = _overlayEl.querySelector('.q15-page-frame');
+    if (!viewport || !sizer || !frame) return;
+
+    const zoom = Math.max(0.8, Math.min(2.2, Number(_prefs.zoom) || 1));
+    const baseW = Math.min(540, Math.max(260, viewport.clientWidth - 2));
+    frame.style.width = baseW + 'px';
+    frame.style.transformOrigin = 'top left';
+    frame.style.transform = zoom === 1 ? 'none' : `scale(${zoom})`;
+
+    const baseH = frame.offsetHeight || 560;
+    sizer.style.width = Math.ceil(baseW * zoom) + 'px';
+    sizer.style.height = Math.ceil(baseH * zoom) + 'px';
+  }
+
   function _autoFitMushafLines() {
     if (!_overlayEl) return;
     const apply = () => {
       if (!_overlayEl) return;
+      const linesWrap = _overlayEl.querySelector('.q15-lines');
       const lines = _overlayEl.querySelectorAll('.q15-line:not(.q15-line-wrap)');
+      if (!linesWrap || !lines.length) {
+        _applyZoomTransform();
+        return;
+      }
+
+      // Reset dulu agar pengukuran lebar asli seragam
+      const basePx = 22;
+      linesWrap.style.setProperty('--q15-locked-size', basePx + 'px');
       lines.forEach(line => {
         line.classList.remove('q15-line-autofit-wrap');
         line.style.fontSize = '';
-        const boxW = line.clientWidth;
-        if (!boxW || boxW < 40) return;
-        const basePx = _prefs.size || 22;
-        if (line.scrollWidth > boxW + 1) {
-          const ratio = (boxW - 4) / line.scrollWidth;
-          const nextPx = Math.max(12.5, Math.floor(basePx * ratio * 10) / 10);
-          line.style.fontSize = nextPx + 'px';
-          if (line.scrollWidth > boxW + 2) {
-            const ratio2 = (boxW - 4) / line.scrollWidth;
-            const nextPx2 = Math.max(12, Math.floor(nextPx * ratio2 * 10) / 10);
-            line.style.fontSize = nextPx2 + 'px';
-          }
-          if (line.scrollWidth > boxW + 4) {
-            line.classList.add('q15-line-autofit-wrap');
-            line.style.fontSize = Math.max(15, Math.min(basePx, 19)) + 'px';
-          }
-        }
       });
+
+      const boxW = linesWrap.clientWidth;
+      if (boxW && boxW >= 40) {
+        let minRatio = 1;
+        lines.forEach(line => {
+          const sw = line.scrollWidth;
+          if (sw > boxW + 1) {
+            const r = (boxW - 6) / sw;
+            if (r < minRatio) minRatio = r;
+          }
+        });
+        // Kunci SATU ukuran font untuk SEMUA baris di halaman ini
+        const lockedPx = Math.max(13, Math.floor(basePx * minRatio * 10) / 10);
+        linesWrap.style.setProperty('--q15-locked-size', lockedPx + 'px');
+
+        // Jika font Arab tetap sedikit melebihi batas pada layar sangat sempit, lakukan pass ke-2 seragam
+        let minRatio2 = 1;
+        lines.forEach(line => {
+          const sw = line.scrollWidth;
+          if (sw > boxW + 1) {
+            const r = (boxW - 6) / sw;
+            if (r < minRatio2) minRatio2 = r;
+          }
+        });
+        if (minRatio2 < 0.995) {
+          const lockedPx2 = Math.max(12, Math.floor(lockedPx * minRatio2 * 10) / 10);
+          linesWrap.style.setProperty('--q15-locked-size', lockedPx2 + 'px');
+        }
+      }
+      _applyZoomTransform();
     };
     requestAnimationFrame(() => {
       apply();
@@ -153,13 +195,15 @@
     try {
       const raw = localStorage.getItem(PREF_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
+      const zoomNum = Number(parsed.zoom);
       return {
         font: FONT_OPTIONS[parsed.font] ? parsed.font : 'cordoba',
-        size: Math.max(17, Math.min(32, Number(parsed.size) || 22)),
+        size: 22,
+        zoom: Number.isFinite(zoomNum) ? Math.max(0.8, Math.min(2.2, zoomNum)) : 1,
         theme: ['day', 'sepia', 'night'].includes(parsed.theme) ? parsed.theme : 'day'
       };
     } catch (e) {
-      return { font: 'cordoba', size: 22, theme: 'day' };
+      return { font: 'cordoba', size: 22, zoom: 1, theme: 'day' };
     }
   }
 
@@ -433,14 +477,16 @@
       }
 
       return `
-        <div class="q15-page-wrap" id="q15PageSwipe">
-          <div class="q15-page-frame">
-            <div class="q15-page-head">
-              <span>${_esc(surahNames)}</span>
-              <span>Juz ${juzNum}</span>
+        <div class="q15-zoom-viewport" id="q15PageSwipe">
+          <div class="q15-zoom-sizer">
+            <div class="q15-page-frame">
+              <div class="q15-page-head">
+                <span>${_esc(surahNames)}</span>
+                <span>Juz ${juzNum}</span>
+              </div>
+              <div class="q15-lines">${rows.join('')}</div>
+              <div class="q15-page-foot">${pageNum} / 604</div>
             </div>
-            <div class="q15-lines">${rows.join('')}</div>
-            <div class="q15-page-foot">${pageNum} / 604</div>
           </div>
         </div>
       `;
@@ -462,16 +508,18 @@
     });
 
     return `
-      <div class="q15-page-wrap" id="q15PageSwipe">
-        <div class="q15-page-frame">
-          <div class="q15-page-head">
-            <span>${_esc(surahNames)}</span>
-            <span>Juz ${juzNum}</span>
+      <div class="q15-zoom-viewport" id="q15PageSwipe">
+        <div class="q15-zoom-sizer">
+          <div class="q15-page-frame">
+            <div class="q15-page-head">
+              <span>${_esc(surahNames)}</span>
+              <span>Juz ${juzNum}</span>
+            </div>
+            <div class="q15-lines">
+              <div class="q15-line q15-line-wrap">${blocks.join(' ')}</div>
+            </div>
+            <div class="q15-page-foot">${pageNum} / 604</div>
           </div>
-          <div class="q15-lines">
-            <div class="q15-line q15-line-wrap">${blocks.join(' ')}</div>
-          </div>
-          <div class="q15-page-foot">${pageNum} / 604</div>
         </div>
       </div>
     `;
@@ -545,8 +593,9 @@
               <option value="sepia" ${_prefs.theme === 'sepia' ? 'selected' : ''}>📜 Kertas Sepia</option>
               <option value="night" ${_prefs.theme === 'night' ? 'selected' : ''}>🌙 Mode Malam</option>
             </select>
-            <button type="button" class="btn-small alt" style="min-height:38px;" onclick="q15UbahUkuran(-1)">A-</button>
-            <button type="button" class="btn-small alt" style="min-height:38px;" onclick="q15UbahUkuran(1)">A+</button>
+            <button type="button" class="btn-small alt" style="min-height:38px;" onclick="q15UbahUkuran(-1)" aria-label="Zoom keluar">🔍−</button>
+            <button type="button" class="btn-small alt" style="min-height:38px;" onclick="q15ResetZoom()">${Math.round((_prefs.zoom || 1) * 100)}%</button>
+            <button type="button" class="btn-small alt" style="min-height:38px;" onclick="q15UbahUkuran(1)" aria-label="Zoom masuk">🔍+</button>
           </div>` : ''}
           <div class="q15-juz-grid">${cards.join('')}</div>
         </div>
@@ -586,8 +635,9 @@
       ${topbar}
       <div class="q15-body">
         <div class="q15-toolbar-row" style="margin-bottom:6px;">
-          <button type="button" class="btn-small alt" style="min-height:36px;" onclick="q15UbahUkuran(-1)">A-</button>
-          <button type="button" class="btn-small alt" style="min-height:36px;" onclick="q15UbahUkuran(1)">A+</button>
+          <button type="button" class="btn-small alt" style="min-height:36px;" onclick="q15UbahUkuran(-1)" aria-label="Perkecil zoom">🔍−</button>
+          <button type="button" id="q15ZoomPctBtn" class="btn-small alt" style="min-height:36px; min-width:54px;" onclick="q15ResetZoom()" title="Ketuk untuk kembalikan ke 100%">${Math.round((_prefs.zoom || 1) * 100)}%</button>
+          <button type="button" class="btn-small alt" style="min-height:36px;" onclick="q15UbahUkuran(1)" aria-label="Perbesar zoom">🔍+</button>
           <button type="button" class="btn-small alt" style="min-height:36px;" onclick="q15CycleFont()">Khat: ${_esc(FONT_OPTIONS[_prefs.font].label)}</button>
           <button type="button" class="btn-small alt" style="min-height:36px; margin-left:auto;" onclick="q15CycleTheme()">${_prefs.theme === 'night' ? '🌙' : (_prefs.theme === 'sepia' ? '📜' : '☀️')}</button>
         </div>
@@ -600,13 +650,14 @@
       </div>
     `;
 
-    // Geser halaman dengan sentuhan (arah RTL Mushaf: geser kanan = halaman berikutnya)
+    // Geser halaman dengan sentuhan hanya saat zoom normal (agar saat zoom in tidak salah pindah halaman)
     const swipeBox = document.getElementById('q15PageSwipe');
     if (swipeBox) {
       swipeBox.addEventListener('touchstart', (e) => {
         if (e.touches && e.touches[0]) _touchStartX = e.touches[0].clientX;
       }, { passive: true });
       swipeBox.addEventListener('touchend', (e) => {
+        if ((_prefs.zoom || 1) > 1.05) return;
         if (!e.changedTouches || !e.changedTouches[0]) return;
         const dx = e.changedTouches[0].clientX - _touchStartX;
         if (dx > 60 && _currentPage < 604) q15GeserHalaman(1);
@@ -689,10 +740,21 @@
   }
 
   function q15UbahUkuran(delta) {
-    _prefs.size = Math.max(15, Math.min(30, _prefs.size + delta));
+    const cur = Number(_prefs.zoom) || 1;
+    const step = delta > 0 ? 0.15 : -0.15;
+    _prefs.zoom = Math.round(Math.max(0.8, Math.min(2.2, cur + step)) * 100) / 100;
     _savePrefs();
-    _applyPrefsToOverlay();
-    _autoFitMushafLines();
+    const pctBtn = document.getElementById('q15ZoomPctBtn');
+    if (pctBtn) pctBtn.textContent = Math.round(_prefs.zoom * 100) + '%';
+    _applyZoomTransform();
+  }
+
+  function q15ResetZoom() {
+    _prefs.zoom = 1;
+    _savePrefs();
+    const pctBtn = document.getElementById('q15ZoomPctBtn');
+    if (pctBtn) pctBtn.textContent = '100%';
+    _applyZoomTransform();
   }
 
   let _resizeTimer = null;
@@ -715,4 +777,5 @@
   window.q15SetTheme = q15SetTheme;
   window.q15CycleTheme = q15CycleTheme;
   window.q15UbahUkuran = q15UbahUkuran;
+  window.q15ResetZoom = q15ResetZoom;
 })();
