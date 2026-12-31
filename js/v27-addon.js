@@ -63,8 +63,12 @@ function renderKartuSetoranEkstra(st, dis = false) {
 // 2. FUNGSI TAUTAN HASIL UNTUK MURID & WALI KELAS (halaman lihat.html)
 // ==========================================
 function bangunUrlLihat(syncId, role) {
-  const dasar = (location.origin + location.pathname).replace(/[^/]*$/, '');
-  return dasar + 'lihat.html#k=' + encodeURIComponent(String(syncId || '').toUpperCase()) + '&r=' + encodeURIComponent(role);
+  // v3.0.9: tautan pendek via Cloudflare Worker "murid" — murid/wali tetap
+  // mendarat di lihat.html GitHub Pages (origin sama dengan aplikasi utama)
+  // sehingga Studio Profil, PWA offline & data tetap 100% berfungsi.
+  // /m/<KODE> = murid, /w/<KODE> = wali kelas (sumber worker: worker/murid-link.mjs).
+  const kode = encodeURIComponent(String(syncId || '').toUpperCase());
+  return 'https://murid.donquixoteakbar70.workers.dev' + (role === 'walikelas' ? '/w/' : '/m/') + kode;
 }
 
 function salinDariInput(inputId) {
