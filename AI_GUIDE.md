@@ -3,6 +3,7 @@
 Repositori: `donquixoteakbar/Pembiasaan-sesi-0`
 Live Web: `https://donquixoteakbar.github.io/Pembiasaan-sesi-0/`
 Backend: Cloudflare Worker (`jurnal-hafalan-api.donquixoteakbar70.workers.dev`) + D1
+Link Pendek Murid/Wali: `https://murid.donquixoteakbar70.workers.dev` (Worker `murid`, sumber: `worker/murid-link.mjs`) — redirect 302 `/m/<KODE>` & `/w/<KODE>` ke lihat.html, `/o/<KODE>/<ID>` ke wali.html; dibangun oleh `js/v27-addon.js` & `js/fitur-tambahan.js`. Halaman tujuan harus tetap origin GitHub Pages (Studio Profil hanya menerima origin itu).
 
 ## 0. Standar Kualitas Wajib (`anti-ui-slop` & `find-skills`) — BERLAKU PERMANEN
 Setiap AI yang mengerjakan pembaruan aplikasi ini **WAJIB** mematuhi standar berikut tanpa pengecualian:
