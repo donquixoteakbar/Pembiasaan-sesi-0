@@ -821,11 +821,8 @@ async function jalankanBackupOtomatis() {
 // ==========================================
 // 7. FITUR 12 — LINK LAPORAN UNTUK WALI MURID (halaman wali.html baca-saja)
 // ==========================================
-function bangunUrlWali(syncId, muridId) {
-  // v3.0.9: tautan pendek laporan wali murid via Cloudflare Worker "murid"
-  // (/o/<KODE>/<ID-Murid>) — tetap mendarat di wali.html GitHub Pages.
-  const kode = encodeURIComponent(String(syncId || '').toUpperCase());
-  return 'https://murid.donquixoteakbar70.workers.dev/o/' + kode + '/' + encodeURIComponent(String(muridId));
+function bangunUrlWali(syncId, muridId, langsung = false) {
+  return tautanHasil(syncId, 'ortu', muridId, langsung);
 }
 
 function bukaLinkWaliMurid(stId, clsState = null, subJudul = '') {
@@ -855,6 +852,7 @@ function bukaLinkWaliMurid(stId, clsState = null, subJudul = '') {
         <button type="button" class="btn-small alt" style="padding:6px 10px;" onclick="window.open(document.getElementById('inpLinkWali').value, '_blank')">👁️ Pratinjau</button>
         <button type="button" class="btn-small success" style="padding:6px 10px; background:#dcfce7; color:#166534;"
           onclick="window.open('https://wa.me/?text=' + encodeURIComponent(document.getElementById('waTeks').value), '_blank')">💬 Kirim via WhatsApp</button>
+        ${tombolTautanLangsung('langsungOrtu', url, bangunUrlWali(cls.syncId, st.id, true))}
       </div>
       <textarea id="waTeks" class="hidden">${escapeHTML(teksWA)}</textarea>
     </div>

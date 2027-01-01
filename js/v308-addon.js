@@ -1,5 +1,5 @@
 // ==========================================
-// V3.0.8 ADD-ON — CATATAN RILIS & DOKUMENTASI TEKNIS LENGKAP (RILIS AKTIF)
+// V3.0.8 ADD-ON — CATATAN RILIS & DOKUMENTASI TEKNIS LENGKAP
 // Rilis: 31 Desember 2026 • Pukul 02:54 WIB
 // ==========================================
 // Dokumen ini mencatat seluruh penyempurnaan, perbaikan bug nyata,
@@ -74,7 +74,7 @@
     file: 'js/v308-addon.js',
     date: '31 Desember 2026 • Pukul 02:54 WIB',
     title: 'Perbaikan Kalender Jum\'at & Sesi Pengganti, Zoom Mushaf Seragam, Fullscreen Manual Nyaman & Addon v3.0.8',
-    active: true,
+    active: false,
     modules: [
       'index.html',
       'lihat.html',

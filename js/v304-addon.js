@@ -1,5 +1,5 @@
 // ==========================================
-// V3.0.4 ADD-ON — CATATAN RILIS & REGISTRI MODUL (RILIS AKTIF)
+// V3.0.4 ADD-ON — CATATAN RILIS & REGISTRI MODUL
 // Rilis: 30 Desember 2026 • Pukul 03:01 WIB
 // ==========================================
 // Ringkasan pembaruan v3.0.4 (sudah terintegrasi di modul inti aplikasi):

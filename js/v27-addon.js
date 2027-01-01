@@ -62,13 +62,32 @@ function renderKartuSetoranEkstra(st, dis = false) {
 // ==========================================
 // 2. FUNGSI TAUTAN HASIL UNTUK MURID & WALI KELAS (halaman lihat.html)
 // ==========================================
-function bangunUrlLihat(syncId, role) {
-  // v3.0.9: tautan pendek via Cloudflare Worker "murid" — murid/wali tetap
-  // mendarat di lihat.html GitHub Pages (origin sama dengan aplikasi utama)
-  // sehingga Studio Profil, PWA offline & data tetap 100% berfungsi.
-  // /m/<KODE> = murid, /w/<KODE> = wali kelas (sumber worker: worker/murid-link.mjs).
-  const kode = encodeURIComponent(String(syncId || '').toUpperCase());
-  return 'https://murid.donquixoteakbar70.workers.dev' + (role === 'walikelas' ? '/w/' : '/m/') + kode;
+// Format singkat mengikuti worker/murid-link.mjs. Pertahankan kode lama
+// yang tidak diterima Worker dengan membuka halaman tujuan secara langsung.
+function tautanHasil(syncId, role, muridId, langsung) {
+  const kode = String(syncId || '').trim().toUpperCase();
+  const id = String(muridId ?? '');
+  const ortu = role === 'ortu';
+  const waliKelas = role === 'walikelas';
+  if (!langsung && /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(kode) &&
+      (!ortu || /^[A-Za-z0-9_-]{1,64}$/.test(id))) {
+    const awalan = ortu ? '/o/' : waliKelas ? '/w/' : '/m/';
+    return 'https://murid.donquixoteakbar70.workers.dev' + awalan + kode + (ortu ? '/' + id : '');
+  }
+  const dasar = new URL('./', location.href).href;
+  return ortu
+    ? dasar + 'wali.html#w=' + encodeURIComponent(kode) + '&m=' + encodeURIComponent(id)
+    : dasar + 'lihat.html#k=' + encodeURIComponent(kode) + '&r=' + (waliKelas ? 'walikelas' : 'murid');
+}
+
+function bangunUrlLihat(syncId, role, langsung = false) {
+  return tautanHasil(syncId, role === 'walikelas' ? role : 'murid', null, langsung);
+}
+
+function tombolTautanLangsung(inputId, url, langsung) {
+  if (url === langsung) return '';
+  return `<input type="hidden" id="${inputId}" value="${escapeHTML(langsung)}">
+    <button type="button" class="btn-small alt" onclick="salinDariInput('${inputId}')">Salin tautan langsung</button>`;
 }
 
 function salinDariInput(inputId) {
@@ -93,7 +112,7 @@ function bukaTautanMuridWaliKelas() {
 
   showModal('👤 Tautan Hasil — Murid & Wali Kelas', `
     <div class="card" style="background:var(--th-surah); border-color:var(--green);">
-      <b style="font-size:12px; color:var(--th-surah-ink);">Halaman baca-saja (v2.9.0)</b>
+      <b style="font-size:12px; color:var(--th-surah-ink);">Nilai hanya bisa dilihat</b>
       <div style="font-size:10.5px; color:var(--ink); margin-top:3px;">
         Data diambil langsung dari Cloudflare (Kode Jurnal ${escapeHTML(String(state.syncId).toUpperCase())}) setiap halaman dibuka.
         Tampilannya kini <b>tabel penuh seperti aplikasi utama</b> — lengkap dengan kop surat, avatar murid,
@@ -110,6 +129,7 @@ function bukaTautanMuridWaliKelas() {
         <button type="button" class="btn-small alt" style="padding:6px 10px;" onclick="window.open(document.getElementById('inpLihatMurid').value, '_blank')">👁️ Pratinjau</button>
         <button type="button" class="btn-small success" style="padding:6px 10px; background:#dcfce7; color:#166534;"
           onclick="window.open('https://wa.me/?text=' + encodeURIComponent(document.getElementById('waTeksMurid').value), '_blank')">💬 Kirim via WhatsApp</button>
+        ${tombolTautanLangsung('langsungMurid', urlMurid, bangunUrlLihat(state.syncId, 'murid', true))}
       </div>
       <textarea id="waTeksMurid" class="hidden">${escapeHTML(teksWAMurid)}</textarea>
     </div>
@@ -122,13 +142,14 @@ function bukaTautanMuridWaliKelas() {
         <button type="button" class="btn-small alt" style="padding:6px 10px;" onclick="window.open(document.getElementById('inpLihatWali').value, '_blank')">👁️ Pratinjau</button>
         <button type="button" class="btn-small success" style="padding:6px 10px; background:#dcfce7; color:#166534;"
           onclick="window.open('https://wa.me/?text=' + encodeURIComponent(document.getElementById('waTeksWali').value), '_blank')">💬 Kirim via WhatsApp</button>
+        ${tombolTautanLangsung('langsungWali', urlWaliKelas, bangunUrlLihat(state.syncId, 'walikelas', true))}
       </div>
       <textarea id="waTeksWali" class="hidden">${escapeHTML(teksWAWaliKelas)}</textarea>
     </div>
 
     <p style="font-size:10px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:9px; padding:7px 9px; margin:8px 0 0 0;">
       ⚠️ Perhatian: siapa pun yang memegang tautan ini dapat melihat capaian seluruh murid di kelas ini
-      (nilai tanpa nama orang tua/alamat). Bagikan hanya ke murid &amp; wali kelas kelas Anda.
+      (nilai tanpa nama orang tua/alamat). Bagikan hanya ke murid &amp; wali kelas Anda.
     </p>
   `);
 }

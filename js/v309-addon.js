@@ -76,6 +76,8 @@
       'Worker juga menerima /<KODE> tanpa awalan (dianggap peran murid) serta /murid/, /wali/, /ortu/ sebagai bentuk panjang awalan.'
     ],
     improvements: [
+      'Pulihkan konfigurasi lengkap dan periksa isinya sebelum menyimpan cache. Sinkronkan halaman guru, murid, wali dan Studio.',
+      'Tambahkan Salin tautan langsung dan panduan berbagi. Kode lama di luar format Worker otomatis memakai tautan langsung.',
       'Kode Jurnal divalidasi ketat di worker (A-Z, 0-9, tanda hubung, maks. 32 karakter) dan ID murid ([A-Za-z0-9_-]) untuk menolak tautan jahat; respons selalu Cache-Control: no-store.',
       'Rantai dokumen addon lengkap dari v2.6 hingga v3.0.9 (v309 ditambahkan di index.html & CORE_ASSETS sw.js).',
       'Seluruh cache-busting, Service Worker (jurnal-hafalan-v3.0.9), package.json, dan pengujian otomatis diselaraskan ke v3.0.9.'

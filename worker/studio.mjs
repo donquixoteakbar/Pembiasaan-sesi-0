@@ -14,7 +14,7 @@ const uid = () => crypto.randomUUID();
 const newCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
 async function route(req, db) {
   if (req.method === 'OPTIONS') return new Response(null, { headers });
-  if (new URL(req.url).pathname !== '/studio') return fail('Studio Profil 3.0.8', 404);
+  if (new URL(req.url).pathname !== '/studio') return fail('Studio Profil', 404);
   if (req.method !== 'POST' || req.headers.get('Origin') !== web) return fail('Gunakan tautan kelas.', 403);
   const n = Number(req.headers.get('Content-Length'));
   if (!n || n > 1800) return fail('Permintaan tidak sesuai.', 413);

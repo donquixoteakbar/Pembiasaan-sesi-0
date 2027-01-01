@@ -57,7 +57,7 @@ window.StudioOnline = (() => {
     dialog.style.cssText =
       'position:fixed;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden';
     el.style.cssText = 'display:block;width:100%;height:100%;border:0';
-    el.src = 'studio.html?v=3.0.8';
+    el.src = 'studio.html?v=3.0.9';
     el.title = 'Studio Profil';
     const close = () => {
       dialog.close();

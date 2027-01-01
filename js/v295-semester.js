@@ -2350,7 +2350,7 @@
         file: 'js/v295-semester.js',
         date: '20 Desember 2026 • Pukul 07:35 WIB',
         title: 'Manajemen Semester, Arsip Read-Only, Carry-Over & Migrasi Aman',
-        active: true
+        active: false
       });
     }
   }

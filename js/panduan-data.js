@@ -102,18 +102,18 @@ const PANDUAN_BAB = [
       'Agar jari tidak mudah salah ketuk kolom, setiap pergantian surah diberi <b>sekat antar-surah</b> berupa <b>garis vertikal tipis berwarna abu-abu</b> yang tegas (baik di bagian judul atas maupun di baris murid). Jadi batas akhir satu surah dengan awal surah berikutnya langsung kelihatan jelas.',
       'Kalau kelas sudah pernah menutup minimal satu semester, tombol pilihan <b>Room: Sem 1 | Sem 2 | Semua (Sem 1 | Sem 2)</b> tersedia rapi di dalam <b>menu lipat (≡)</b> di atas tabel supaya layar penilaian di HP tetap lega. Di tombol menu lipat juga tampil penanda singkat room yang sedang aktif (contoh: <b>Sem 2</b>).',
       'Pada tampilan gabungan <b>Semua (Sem 1 | Sem 2)</b>, perbedaan batasnya dibuat sangat mencolok: garis tipis abu-abu artinya <b>pindah surah</b>, sedangkan <b>sekat garis tebal berwarna emas</b> dengan tulisan <b>SEM 1 ▏SEM 2</b> artinya <b>pindah semester</b>. Di ketiga room nilai dapat diketuk langsung dan tersimpan aman ke semester pemiliknya.',
-      'Di dalam <b>menu lipat atas (≡)</b> susunannya sudah diringkas agar rapi dan hemat layar: baris pertama berisi <b>Cari nama murid</b> &amp; <b>Pencarian Global (🌐)</b>, baris kedua berisi <b>Urutkan</b>, <b>🎲 Acak</b>, dan <b>📝 Absen</b> dalam satu baris, baris ketiga berisi <b>🚀 Hafalan Ekstra</b> dan <b>📖 Al-Qur\'an 15 Baris</b> berdampingan, lalu baris <b>Room (Sem 1 | Sem 2 | Semua)</b> dan strip ringkas <b>Hari Libur &amp; Rekap</b>.'
+      'Di dalam <b>menu lipat atas (≡)</b> susunannya sudah diringkas agar rapi dan hemat layar: baris pertama berisi <b>Cari nama murid</b> &amp; <b>Pencarian Global (🌐)</b>, baris kedua berisi <b>Urutkan</b>, <b>🎲 Acak</b>, dan <b>📝 Absen</b> dalam satu baris, baris ketiga berisi <b>🚀 Hafalan Ekstra</b> dan <b>📅 Kalender</b> berdampingan, lalu baris <b>Room (Sem 1 | Sem 2 | Semua)</b> dan strip ringkas <b>Hari Libur &amp; Rekap</b>.'
     ]
   },
   {
     ico: '✍️',
-    title: 'Menilai Setoran Harian, Isi Cepat, Auto Fullscreen & Undo/Redo Melayang',
+    title: 'Menilai Setoran Harian, Isi Cepat, Layar Penuh & Undo/Redo Melayang',
     langkah: [
       'Untuk memberi nilai setoran seorang murid, cukup ketuk kotak kosong pada baris nama murid dan kolom blok ayat yang baru disetorkan. Urutan nilai pada setiap ketukan kini lebih ringkas tanpa simbol <b>X</b>: <b>kosong → ✓ (Lancar) → B (Baik) → -b (Belum lancar) → kosong</b>. Legenda keterangan nilai untuk laporan cetak juga hanya menampilkan <b>✓</b>, <b>B</b>, dan <b>-b</b>.',
       'Perlu diingat: aplikasi hanya menghitung kotak yang berstatus <b>Lancar (✓)</b> atau <b>Baik (B)</b> sebagai blok yang sudah tuntas. Kalau seluruh blok di target semester aktif sudah tuntas semua, baris murid tersebut otomatis berubah jadi <b>warna emas (Mumtaz 100%)</b> lengkap dengan mahkota 👑 (dan tombol pilih <b>Bingkai</b> ikut terbuka untuk room tersebut).',
       'Kalau pada satu blok ayat banyak murid yang hasilnya sama (misalnya hampir sekelas sudah Lancar), gunakan fitur <b>Isi Cepat Satu Kolom</b> dengan mengetuk judul kolom ayat di bagian atas agar tidak perlu mengetuk satu per satu.',
-      '<b>Auto Fullscreen di Mode Penilaian:</b> saat ustadz/ustadzah sudah berada di halaman <b>Tabel</b> atau <b>Mode Simak</b>, mengetuk tombol atau kotak penilaian otomatis mengaktifkan <b>Mode Layar Penuh</b> (jika browser/HP mengizinkan) agar area penilaian makin luas. Ketuk tombol silang mengambang (<b>✕</b>) kapan saja untuk keluar dari layar penuh.',
-      '<b>Tombol Undo &amp; Redo Melayang:</b> salah tekan nilai? Gunakan tombol <b>↩️ Undo / ↪️ Redo</b> melayang yang muncul otomatis saat ada perubahan. Tombol ini <b>bisa digeser bebas</b> ke sisi layar mana pun dengan jari (posisinya tersimpan di perangkat). Setiap kali menekan Undo/Redo, muncul pemberitahuan aksi mana yang dibatalkan/diulang dan sel tabelnya berkedip sebentar sebagai penanda.'
+      "<b>Layar penuh</b> diaktifkan secara manual. Ketuk <b>⛶</b> di kanan atas jika browser mendukungnya. Gunakan tombol keluar yang melayang untuk kembali. Mengetuk nilai di Tabel atau Simak tidak mengubah ukuran layar.",
+      '<b>Tombol Undo &amp; Redo Melayang:</b> salah tekan nilai? Gunakan tombol <b>↩️ Undo / ↪️ Redo</b> melayang yang tersedia di mode guru. Tombol ini <b>bisa digeser bebas</b> ke sisi layar mana pun dengan jari (posisinya tersimpan di perangkat). Setiap kali menekan Undo/Redo, muncul pemberitahuan aksi mana yang dibatalkan/diulang dan sel tabelnya berkedip sebentar sebagai penanda.'
     ]
   },
   {
@@ -130,9 +130,9 @@ const PANDUAN_BAB = [
     ico: '📗',
     title: 'Al-Qur\'an Mushaf 15 Baris Offline (Tanpa Aplikasi Tambahan)',
     langkah: [
-      'Sekarang ustadz/ustadzah tidak perlu memasang aplikasi Al-Qur\'an terpisah. Buka tombol <b>📖 Al-Qur\'an 15 Baris</b> di <b>menu lipat atas (≡)</b> atau dari menu <b>Setelan</b>.',
+      "Ketuk <b>📖 Al-Qur'an</b> pada bilah bawah untuk membuka Mushaf 15 Baris. Saat pertama kali mengunduh, gunakan koneksi internet.",
       '<b>Unduh per Juz &amp; Simpan Lokal (Bukan di Cloud):</b> pilih Juz yang ingin dibaca (Juz 1–30), lalu ketuk <b>⬇️ Unduh</b>. Data Al-Qur\'an disimpan langsung di memori HP (<b>IndexedDB lokal</b>) sehingga bisa dibaca offline dan <b>tidak dikirim ke Cloudflare</b>. Jika ganti atau hilang HP, cukup unduh ulang Juz yang dibutuhkan.',
-      '<b>Tampilan 15 Baris Jelas &amp; Pas Batas:</b> tersedia pilihan khat yang nyaman dibaca seperti <b>Khat Cordoba</b>, <b>Utsmani</b>, dan <b>Naskh</b>. Ukuran huruf (<b>A- / A+</b>) otomatis menyesuaikan lebar bingkai halaman supaya tulisan Arab tidak pernah terpotong ke kiri atau keluar garis.',
+      "<b>Perbesar seluruh halaman.</b> Ketuk <b>+</b> atau <b>−</b> untuk menyesuaikan ukuran semua baris secara seragam. Saat diperbesar, geser untuk membaca bagian di luar layar. Ketuk angka persentase untuk kembali ke <b>100%</b> sebelum menggeser ke halaman lain.",
       '<b>Info Surah &amp; Tampilan Bersih:</b> tiap awal surah menampilkan <b>nomor surah, nama, arti bahasa Indonesia, dan jumlah ayat</b>. Tanda kecil yang kerap menyerupai sukun pada huruf alif awal kata sudah dibersihkan agar lebih nyaman dibaca. Tersedia juga tema <b>Siang</b>, <b>Sepia</b>, dan <b>Malam</b>, serta geser layar untuk berpindah halaman (1–604).'
     ]
   },
@@ -180,7 +180,7 @@ const PANDUAN_BAB = [
     ico: '📅',
     title: 'Navigasi Bawah, Absensi, Hari Libur, Akhir Pekan & Kunci Penilaian',
     langkah: [
-      'Navigasi bawah memakai <b>5 tombol emoji klasik</b> yang ringkas dan akrab: <b>📋 Tabel</b>, <b>🎤 Simak</b>, <b>📅 Kalender</b>, <b>📤 Bagikan</b>, dan <b>⚙️ Setelan</b>. Untuk mencatat kehadiran harian, buka <b>📝 Absen</b> dari <b>menu lipat atas (≡)</b> atau dari tombol <b>Buka Absensi Harian</b> di dalam modal <b>Kalender</b>.',
+      "Lima tombol bawah adalah <b>📋 Tabel</b>, <b>🎤 Simak</b>, <b>📖 Al-Qur'an</b>, <b>📤 Bagikan</b> dan <b>⚙️ Setelan</b>. Ketuk tanggal di atas tabel atau buka <b>≡ → 📅 Kalender</b>. Untuk mencatat kehadiran, pilih <b>≡ → 📝 Absen</b> atau <b>Buka Absensi Harian</b> di Kalender.",
       'Di halaman <b>Absensi Harian</b>, status awal setiap murid otomatis <b>H (Hadir)</b> sehingga guru cukup menandai murid yang tidak hadir atau dispensasi: <b>H</b> (Hadir), <b>S</b> (Sakit), <b>I</b> (Izin), <b>A</b> (Alpha), dan <b>D</b> (Dispensasi / Tidak Ikut TM) beserta catatan singkat opsional per tanggal.',
       '<b>Kunci Penilaian Otomatis di Hari Tanpa Sesi:</b> pada <b>Hari Libur</b> (Guru maupun Pimpinan), <b>Jam Kosong</b>, <b>Sabtu</b>, <b>Minggu</b>, dan <b>Jum\'at (opsional — bawaannya libur)</b>, penilaian dikunci agar guru tidak salah mengisi nilai. Akan muncul pita pemberitahuan di bawah bilah tanggal. Nilai lama dari tanggal sebelumnya tetap aman dan tetap bisa dilihat.',
       '<b>Cara Mengaktifkan Penilaian Hari Jum\'at / Sesi Pengganti:</b> jika pada hari Jum\'at atau hari libur tertentu ternyata ada sesi setoran, cukup ketuk tombol <b>✅ Aktifkan Jum\'at</b> (atau <b>🔁 Sesi Pengganti</b>) pada pita pemberitahuan atau dari dalam modal <b>Kalender</b>.',
@@ -189,10 +189,12 @@ const PANDUAN_BAB = [
   },
   {
     ico: '👨‍👩‍👧',
-    title: 'Bagikan Link untuk Murid & Orang Tua (Tampilan Ceria Ramah Anak)',
+    title: 'Bagikan Tautan untuk Murid, Wali Kelas dan Orang Tua',
     langkah: [
-      'Untuk membagikan perkembangan hafalan ke orang tua atau murid tanpa membuat mereka bingung dengan tombol guru, buka menu <b>Bagikan</b> di bagian bawah layar. Salin dan kirimkan link khusus tersebut ke grup WhatsApp atau pesan pribadi orang tua.',
-      'Link untuk murid/umum (<b>lihat.html</b>) dan link untuk orang tua/wali kelas (<b>wali.html</b>) bersifat <b>hanya bisa dilihat</b> — jadi tidak mungkin ada nilai yang terhapus atau berubah tidak sengaja.',
+      "Pastikan kelas sudah memiliki <b>Kode Jurnal Cloud</b> dan perubahan terakhir sudah tersinkron. Buka <b>Bagikan → Buat &amp; Bagikan Tautan Murid / Wali Kelas</b>. Ketuk <b>Pratinjau</b> untuk memeriksa hasil, lalu pilih <b>Salin</b> atau <b>Kirim via WhatsApp</b>.",
+      "<b>Murid · /m/KODE</b> boleh dibagikan ke grup kelas. Murid dapat melihat nilai dan profil teman serta mengajukan desain lewat Studio Profil. Gunakan <b>/w/KODE</b> khusus untuk wali kelas. Kedua tautan membuka <b>lihat.html</b> dengan nilai yang hanya bisa dibaca.",
+      "<b>Orang tua · /o/KODE/ID</b> membuka laporan satu anak di <b>wali.html</b>. Dari <b>Tabel → nama murid → Link Wali</b>, cek nama anak di pratinjau. Kirim secara pribadi ke orang tua yang bersangkutan. Siapa pun yang menerima tautan bisa melihat laporan tanpa login.",
+      "<b>Jika tautan pendek tidak terbuka</b>, periksa koneksi internet. Di kartu penerima yang sama, pilih <b>Salin tautan langsung</b> dan kirim ulang. Untuk kode lama tertentu, tombol Salin sudah memberikan tautan langsung. Tautan panjang yang pernah dibagikan tetap berlaku.",
       'Tampilan <b>lihat.html</b> untuk murid kini sudah <b>dirombak ceria, penuh animasi bergerak yang ringan &amp; ramah anak</b> dengan warna cerah, huruf bulat yang nyaman dibaca, efek kilau bintang saat mengetuk menu, sapaan penyemangat (seperti <i>"MasyaAllah, semangat terus menghafal ya!"</i>), lencana pencapaian berwarna, serta <b>Tabel Kelas Lengkap</b> di mana setiap nama murid dapat diketuk langsung untuk membuka profilnya. Fitur cetak disembunyikan khusus untuk murid agar tampilannya lebih ringkas dan menyenangkan (tetap tersedia untuk Wali Kelas).',
       'Di bagian atas halaman murid &amp; orang tua tersedia <b>pilihan Semester</b> berwarna cerah agar mudah berpindah antara Semester Aktif dan arsip semester sebelumnya (misalnya Sem 1 / Sem 2).',
       'Khusus untuk menjaga kenyamanan keluarga di <b>halaman Wali (wali.html)</b>, bagian <b>Perlu Dibimbing Lebih (&lt; 50%)</b> sengaja hanya menampilkan <b>jumlah muridnya saja</b> tanpa membuka daftar nama anak orang lain.'

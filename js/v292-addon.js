@@ -1,6 +1,6 @@
 // ==========================================
-// V2.9.2 ADD-ON — DIMUAT DALAM RANTAI ADD-ON (v2.6 → v3.0.8)
-// Status katalog versi aplikasi aktif: v3.0.8 (31 Desember 2026 • Pukul 02:54 WIB)
+// V2.9.2 ADD-ON — DIMUAT DALAM RANTAI ADD-ON (v2.6 → v3.0.9)
+// Status katalog versi aplikasi aktif: v3.0.9 (31 Desember 2026 • Pukul 15:41 WIB)
 // ==========================================
 // Isi inti modul v2.9.2 (19 Desember 2026):
 //   1. KALENDER v2.9.2: 3 status sel ramah mata (WCAG AA) — hijau pertemuan
@@ -25,7 +25,7 @@
 //   7. Pengingat validasi peran sisi Worker pada tab 👔 Tim dasbor pimpinan.
 //
 // ==========================================
-// KATALOG LENGKAP RANTAI ADD-ON & VERSI (v2.6.0 – v3.0.8)
+// KATALOG LENGKAP RANTAI ADD-ON & VERSI (v2.6.0 – v3.0.9)
 // ==========================================
 //  • v26-addon.js      (v2.6.0) : Setoran Ekstra, unduh awal ayat target ke
 //                                 IndexedDB, perayaan surah selesai & Buku Panduan.
@@ -68,10 +68,13 @@
 //  • v3.0.6                     : Studio Profil 95 paket, 20 avatar, bingkai evolusi.
 //  • v3.0.7                     : Kotak Desain online lintas perangkat, 24 avatar,
 //                                 12 paket Prestasi & Worker Studio D1.
-//  • v3.0.8 (Aktif)             : Perbaikan kalender Jum'at/Sesi Pengganti/hapus
+//  • v3.0.8                     : Perbaikan kalender Jum'at/Sesi Pengganti/hapus
 //                                 penanda, font Mushaf seragam + zoom halaman,
 //                                 fullscreen manual nyaman, error non-blokir &
 //                                 kelengkapan rantai addon (v306–v308).
+//  • v3.0.9 (Aktif)             : Tautan pendek dan langsung untuk murid, wali
+//                                 kelas dan orang tua, pemulihan konfigurasi,
+//                                 pemeriksaan cache offline dan panduan.
 // ==========================================
 
 (function v292Addon() {
@@ -1368,7 +1371,7 @@
         file: 'js/v292-addon.js',
         date: '19 Desember 2026 • Pukul 01:45 WIB',
         title: 'Kalender 3 Status, Libur Dua Lapis, Strip Rekap & Mode Hemat Animasi',
-        active: true
+        active: false
       });
     }
   }

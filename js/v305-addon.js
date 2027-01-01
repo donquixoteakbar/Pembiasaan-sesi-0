@@ -1,5 +1,5 @@
 // ==========================================
-// V3.0.5 ADD-ON — CATATAN RILIS & DOKUMENTASI TEKNIS LENGKAP (RILIS AKTIF)
+// V3.0.5 ADD-ON — CATATAN RILIS & DOKUMENTASI TEKNIS LENGKAP
 // Rilis: 30 Desember 2026 • Pukul 11:47 WIB
 // ==========================================
 // Dokumen ini mencatat seluruh perubahan, nama fungsi, penyimpanan lokal,
@@ -135,7 +135,7 @@
     file: 'js/v305-addon.js',
     date: '30 Desember 2026 • Pukul 11:47 WIB',
     title: 'Navigasi Emoji Klasik, Menu Lipat Rapi, Undo/Redo Melayang, Al-Qur\'an 15 Baris Offline & Auto-Sesi Akun',
-    active: true,
+    active: false,
     modules: [
       'index.html',
       'css/main.css',

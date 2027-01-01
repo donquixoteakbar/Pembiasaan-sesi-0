@@ -28,6 +28,7 @@ const CACHE_NAME = 'jurnal-hafalan-v3.0.9';
 //  dimuat lewat tautan guru — otomatis di-cache networkFirst saat pertama
 //  kali dikunjungi. Ikon aplikasi dilayani worker ikon lintas-origin —
 //  Chrome mengambilnya langsung saat install, jadi tidak di-pra-cache di sini.)
+const CONFIG_URL = 'js/config.js?v=3.0.9&rev=2';
 const CORE_ASSETS = [
   './',
   'index.html',
@@ -54,7 +55,7 @@ const CORE_ASSETS = [
   'css/v26-addon.css',
   'css/v28-addon.css',
   'css/header-anims.css',
-  'js/config.js?v=3.0.9',
+  CONFIG_URL,
   'js/ummi-data.js',
   'js/storage.js',
   'js/mushaf.js',
@@ -94,13 +95,29 @@ const CORE_ASSETS = [
   'assets/header-anims/index.json'
 ];
 
+// Rilis 3.0.9 sempat berisi komentar dan PLACEHOLDER dengan status HTTP 200.
+// Jangan sampai salinan itu menggantikan konfigurasi offline yang valid.
+async function ambilKonfigurasi(req) {
+  const response = await fetch(req);
+  const source = response.ok ? await response.clone().text() : '';
+  if (!/^const APP_VERSION\s*=/m.test(source) || !/^const CHANGELOG_DATA\s*=/m.test(source) ||
+      /^PLACEHOLDER\s*$/m.test(source)) {
+    throw new Error('Konfigurasi jurnal belum lengkap');
+  }
+  return response;
+}
+
 // ============ INSTALL: pasang aset inti ============
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => Promise.all(
         // cache: 'reload' = ambil langsung dari jaringan, bukan cache HTTP lama
-        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })))
+        CORE_ASSETS.map(async (url) => {
+          const req = new Request(url, { cache: 'reload' });
+          if (url === CONFIG_URL) return cache.put(req, await ambilKonfigurasi(req));
+          return cache.add(req);
+        })
       ))
       .then(() => self.skipWaiting())
   );
@@ -159,7 +176,12 @@ self.addEventListener('fetch', (event) => {
 async function networkFirst(req, isHalaman) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const segar = await fetch(req);
+    // Halaman 3.0.9 yang masih tersimpan tanpa rev juga memakai salinan baru.
+    const config = new URL(CONFIG_URL, self.registration.scope);
+    const url = new URL(req.url);
+    const isConfig = url.pathname === config.pathname && url.searchParams.get('v') === config.searchParams.get('v');
+    if (isConfig) req = new Request(config.href, { cache: 'no-cache' });
+    const segar = isConfig ? await ambilKonfigurasi(req) : await fetch(req);
     if (segar && segar.ok) {
       // Request mode 'navigate' tidak boleh dipakai sebagai kunci cache.put
       const kunci = (req.mode === 'navigate')
